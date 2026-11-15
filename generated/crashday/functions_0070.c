@@ -1,6 +1,7 @@
 #define RECOMP_GENERATED_CODE
 
 #include "functions.h"
+#include "crashday_thunks.h"
 
 void sub_0077F5D8(void) {
     uint32_t _cf = 0;
@@ -6126,51 +6127,11 @@ L_00781698:
 }
 
 void sub_00781699(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x00781699u);
-
-    goto L_00781699;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_00781699:
-    edx = MEM32(esp + 0x8); /* 0x00781699: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x0078169D: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0x10)); /* 0x007816A0: mov ecx, dword ptr [edx - 0x10] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007816A3: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007816A5: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x0080E958u; /* 0x007816AA: mov eax, 0x80e958 */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007816AF: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookie [edx - 0x10] from [edx + 0xC], vtable 0x0080E958, tail deleting destructor */
+    cd_gs_cookie(0x00781699u, 0xC, -0x10, 0x0080E958u);
 }
 
 void sub_007816C0(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007816C0u);
-
-L_007816C0:
-    ecx = MEM32(ebp + (-0x10)); /* 0x007816C0: mov ecx, dword ptr [ebp - 0x10] */
-    goto L_004099E0; /* 0x007816C3: jmp 0x4099e0 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_004099E0: RECOMP_ITAIL(0x004099E0u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = *(ebp - 0x10); tail 0x004099E0 */
+    cd_ebp_load(0x007816C0u, -0x10, 0x004099E0u);
 }

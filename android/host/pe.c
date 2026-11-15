@@ -149,6 +149,12 @@ const void_shim *void_shim_find(const char *dll, const char *name, uint32_t ordi
     if ((!strcasecmp(dll, "d3dx9_35.dll") || !strcasecmp(dll, "d3dx9_31.dll")) && name &&
         (!strcmp(name, "D3DXCompileShader") || !strcmp(name, "D3DXDisassembleShader")))
         return void_shim_find("d3dx9_25.dll", name, ordinal);
+#ifdef CRASHDAY_NATIVE_D3DX9
+    if (!strcasecmp(dll, "d3dx9_43.dll") && name &&
+        (!strcmp(name, "D3DXCompileShader") || !strcmp(name, "D3DXCompileShaderFromFileA") ||
+         !strcmp(name, "D3DXAssembleShader")))
+        return void_shim_find("d3dx9_25.dll", name, ordinal);
+#endif
     if (name && !strcmp(name, "D3DXMatrixInverse") &&
         (!strcasecmp(dll, "d3dx9_35.dll") || !strcasecmp(dll, "d3dx10_35.dll")))
         return void_shim_find("d3dx9_25.dll", name, ordinal);
@@ -365,9 +371,27 @@ uint32_t void_original_export(uint32_t base, const char *name)
 static int d3dx43_texture_name(const char *dll, const char *name)
 {
     if (!dll || !name || strcasecmp(dll, "d3dx9_43.dll")) return 0;
+    if (!strcmp(name, "D3DXLoadSurfaceFromSurface")) {
+        const char *mode = getenv("CRASHDAY_D3DX_TEXTURES");
+        return mode && (*mode == '1' || *mode == '2');
+    }
     return !strcmp(name, "D3DXCreateTextureFromFileExA") || !strcmp(name, "D3DXCreateTextureFromFileExW") ||
         !strcmp(name, "D3DXCreateTextureFromFileInMemoryEx") || !strcmp(name, "D3DXCreateCubeTextureFromFileExA") ||
         !strcmp(name, "D3DXCreateCubeTextureFromFileExW") || !strcmp(name, "D3DXCreateCubeTextureFromFileInMemoryEx");
+}
+
+static int d3dx43_effect_name(const char *dll, const char *name)
+{
+    if (!dll || !name || strcasecmp(dll, "d3dx9_43.dll")) return 0;
+    return !strcmp(name, "D3DXCreateEffect") || !strcmp(name, "D3DXCreateEffectFromFileA");
+}
+
+static int d3dx43_math_name(const char *dll, const char *name)
+{
+    if (!dll || !name || strcasecmp(dll, "d3dx9_43.dll")) return 0;
+    if (strcmp(name, "D3DXMatrixLookAtLH") && strcmp(name, "D3DXMatrixPerspectiveFovLH")) return 0;
+    const char *mode = getenv("CRASHDAY_D3DX_MATH");
+    return mode && (*mode == '1' || *mode == '2');
 }
 
 static int bind_table(void_module *m, uint32_t dll_va, uint32_t names, uint32_t slots,
@@ -376,6 +400,8 @@ static int bind_table(void_module *m, uint32_t dll_va, uint32_t names, uint32_t 
     if (!image_string(m, dll_va) || !MEM8(dll_va) || !names || !slots) return 0;
     const char *dll = (const char *)GPTR(dll_va);
     void_module *target = find_by_name(dll);
+    const char *count = getenv("VOID_COUNT_THUNKS");
+    int census = count && *count == '1' && !strcasecmp(dll, "d3dx9_43.dll");
     if (!delayed && target && target->kind != MOD_PSEUDO) {
         int index = (int)(target - modules), known = 0;
         for (int i = 0; i < m->dep_count; ++i) known |= m->deps[i] == index;
@@ -401,7 +427,9 @@ static int bind_table(void_module *m, uint32_t dll_va, uint32_t names, uint32_t 
                 value = thunk_for(target->name, (const char *)GPTR(name), 0, 0);
             else if (!name && !strcasecmp(target->name, "D3DCompiler_43.dll") && (entry & 0xFFFFu) == 3)
                 value = thunk_for(target->name, "D3DCompile", 0, 0);
-            else if (name && d3dx43_texture_name(target->name, (const char *)GPTR(name)))
+            else if (name && (d3dx43_texture_name(target->name, (const char *)GPTR(name)) ||
+                              d3dx43_effect_name(target->name, (const char *)GPTR(name)) ||
+                              d3dx43_math_name(target->name, (const char *)GPTR(name))))
                 value = thunk_for(target->name, (const char *)GPTR(name), 0, 0);
             else value = export_lookup(target->base, name ? name : entry & 0xFFFFu);
             if (!value) {
@@ -412,6 +440,12 @@ static int bind_table(void_module *m, uint32_t dll_va, uint32_t names, uint32_t 
         } else {
             value = thunk_for(dll, name ? (const char *)GPTR(name) : NULL,
                               name ? 0 : entry & 0xFFFFu, 1);
+        }
+        if (census && name) {
+            const char *symbol = (const char *)GPTR(name);
+            uint32_t lifted = target && target->kind != MOD_PSEUDO ? export_lookup(target->base, name) : 0;
+            void_d3dx_census_track(lifted, symbol, "lifted");
+            if (lifted != value) void_d3dx_census_track(value, symbol, "import");
         }
         MEM32(slots + 4 * i) = value;
     }
@@ -495,12 +529,21 @@ static void add_system_pseudos(void)
 {
     for (size_t i = 0; i < sizeof pseudo_names / sizeof pseudo_names[0]; ++i)
         if (!is_lifted_name(pseudo_names[i])) add_pseudo(pseudo_names[i]);
+#ifdef CRASHDAY_NATIVE_D3DX9
+    add_pseudo("d3dx9_43.dll");
+#endif
 }
 
 int void_modules_init(const char *image_dir)
 {
     add_system_pseudos();
     for (size_t i = 0; i < sizeof lifted / sizeof lifted[0]; ++i) {
+#ifdef CRASHDAY_STOCK_SHADERS
+        if (!strncasecmp(lifted[i].name, "D3DCompiler_", 12) || !strcasecmp(lifted[i].name, "d3dx9_31.dll")) continue;
+#endif
+#ifdef CRASHDAY_NATIVE_D3DX9
+        if (!strcasecmp(lifted[i].name, "d3dx9_43.dll")) continue;
+#endif
         if (module_count >= MAX_MODULES) void_fatal("module table full");
         void_module *m = &modules[module_count++];
         memset(m, 0, sizeof *m);
@@ -704,7 +747,8 @@ uint32_t void_module_proc(uint32_t handle, uint32_t name_or_ordinal)
             if (!strcmp(name, "D3DCompile")) VLOG("[d3dx] D3DCompile lookup module=%s base=%08X", m->name, m->base);
             if (!strcasecmp(m->name, "D3DCompiler_43.dll") && !strcmp(name, "D3DCompile"))
                 address = thunk_for(m->name, name, 0, 0);
-            else if (d3dx43_texture_name(m->name, name)) address = thunk_for(m->name, name, 0, 0);
+            else if (d3dx43_texture_name(m->name, name) || d3dx43_effect_name(m->name, name) || d3dx43_math_name(m->name, name))
+                address = thunk_for(m->name, name, 0, 0);
             else address = export_lookup(m->base, name_or_ordinal);
         } else if (!strcasecmp(m->name, "D3DCompiler_43.dll") && name_or_ordinal == 3) {
             address = thunk_for(m->name, "D3DCompile", 0, 0);
@@ -736,6 +780,7 @@ void void_modules_detach_all(uint32_t reserved)
     for (int i = 0; i < module_count; ++i) (void)module_release(&modules[i], reserved, 0);
 }
 
+#ifndef CRASHDAY_STOCK_SHADERS
 WINAPI_EXPORT("D3DCompiler_43.dll", D3DCompile, 11)
 {
     uint32_t module = void_module_load("D3DCompiler_43.dll");
@@ -754,6 +799,9 @@ WINAPI_EXPORT("D3DCompiler_43.dll", D3DCompile, 11)
     if (legacy) void_log("[d3dx] D3DCompile ps_1_x compatibility result=%08X", result);
     return result;
 }
+#endif
+
+#include "cdr_effect_export.inc"
 
 /* ------------------------------------------------------- kernel32 exports */
 #define K32 "kernel32.dll"

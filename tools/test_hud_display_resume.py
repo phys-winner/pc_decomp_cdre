@@ -361,9 +361,17 @@ public class DisplayResumeProbe {
  static void nativeConfigure(float hz){paced=hz;}
  static int nativeRefreshRequest(){int r=request;request=0;return r;}
  int pulseKey;void pulse(int key){pulseKey=key;}
- static class Intent {static final int FLAG_ACTIVITY_REORDER_TO_FRONT=0x20000,FLAG_ACTIVITY_SINGLE_TOP=0x20000000;int flags;String name;
-  Intent setClassName(String p,String n){name=n;return this;}Intent addFlags(int f){flags|=f;return this;}}
- static class Activity {Intent intent;String getPackageName(){return "game";}void startActivity(Intent i){intent=i;}}
+ static class Context {static final String ACTIVITY_SERVICE="activity";}
+ static class Component {String name;Component(String name){this.name=name;}String getClassName(){return name;}}
+ static class ActivityManager {
+  static class RecentTaskInfo {Component baseActivity,topActivity;int persistentId;}
+  static class AppTask {RecentTaskInfo info=new RecentTaskInfo();boolean front;
+   RecentTaskInfo getTaskInfo(){return info;}void moveToFront(){front=true;}}
+  List<AppTask> tasks=new ArrayList<>();List<AppTask> getAppTasks(){return tasks;}
+ }
+ static class Activity {ActivityManager manager=new ActivityManager();boolean finished;
+  Object getSystemService(String name){check(name.equals(Context.ACTIVITY_SERVICE));return manager;}
+  int getTaskId(){return 3;}void finish(){finished=true;}}
  static class Spec {static class Distribution {String activity="GameActivity";}}
  /* FUNCTIONS */
  static void check(boolean b){if(!b)throw new AssertionError();}
@@ -377,9 +385,12 @@ public class DisplayResumeProbe {
   p.fpsLimit=0;p.applyFps();check(paced==90);
   request=144;p.pollRefreshRate();check(p.displayRate==90);
   p.displayRate=144;p.applyFps();check(p.displayRate==0&&p.window.p.preferredDisplayModeId==0&&selected==60);
-  Activity launcher=new Activity();resume(launcher,new Spec.Distribution());
-  check(launcher.intent.name.equals("GameActivity"));
-  check(launcher.intent.flags==(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT|Intent.FLAG_ACTIVITY_SINGLE_TOP));
+  Activity launcher=new Activity();ActivityManager.AppTask task=new ActivityManager.AppTask();
+  launcher.manager.tasks.add(task);resume(launcher,new Spec.Distribution());check(!task.front&&!launcher.finished);
+  task.info.baseActivity=new Component("GameActivity");task.info.persistentId=2;
+  resume(launcher,new Spec.Distribution());check(task.front&&!launcher.finished);
+  task.front=false;task.info.baseActivity=null;task.info.topActivity=new Component("GameActivity");
+  task.info.persistentId=3;resume(launcher,new Spec.Distribution());check(task.front&&launcher.finished);
   p.onHudTap(1);check(p.pulseKey==0x18000);p.onHudTap(2);check(p.pulseKey==0x14000);
   p.manager.display.modes=new Display.Mode[]{new Display.Mode(1,1080,2424,60.000004f),new Display.Mode(2,1080,2424,120.00001f)};
   p.displayRate=120;p.fpsLimit=60;p.applyFps();

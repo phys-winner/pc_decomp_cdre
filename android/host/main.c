@@ -30,9 +30,198 @@ static void selftest_asset_entry(const char *name, unsigned char kind, void *opa
 void void_process_exit(uint32_t code, int run_detach)
 {
     if (run_detach) void_modules_detach_all(1);
+    extern void crashday_adpf_thread_close(void);
+    crashday_adpf_thread_close(); /* the calling thread's own ADPF session only (adpf.c) */
     void_log("[crashday] process exit %u", code);
     void_log_flush();
     _exit((int)code);
+}
+
+/* msvcr120 has two CRT helpers between lifted entries. They are only reached
+ * from a vtable, so the lifter never saw a direct call:
+ *   10033F21  release a pointer member, then free the object
+ *   10033F34  push [ecx+0xC]; call [ecx+0x10]; pop ecx; ret
+ * A guest call of either used to trap as "not lifted" while leaving the intro. */
+static void crt_guest_call(uint32_t va)
+{
+    PUSH32(g_esp, RECOMP_RETADDR);
+    void_resolve(va)();
+}
+
+static void crt_msvcr_10033F21(void)
+{
+    PUSH32(g_esp, g_esi);
+    g_esi = g_ecx;
+    PUSH32(g_esp, 0);
+    g_eax = MEM32(g_esi);
+    crt_guest_call(MEM32(g_eax + 8));
+    PUSH32(g_esp, g_esi);
+    crt_guest_call(0x1000ECE0u);
+    g_ecx = POP32_VAL(g_esp);
+    g_esi = POP32_VAL(g_esp);
+    g_esp += 4;
+}
+
+static void crt_msvcr_10033F34(void)
+{
+    uint32_t obj = g_ecx;
+    PUSH32(g_esp, MEM32(obj + 0xc));
+    crt_guest_call(MEM32(obj + 0x10));
+    g_ecx = POP32_VAL(g_esp);
+    g_esp += 4;
+}
+
+/* Destructor thunks the lifter never saw (no direct call). Each stores a
+ * vtable and tail-jumps into an already lifted body, so the caller's return
+ * address stays on the guest stack for that body to pop. */
+static void crt_tail_vtable(uint32_t vtbl, uint32_t target)
+{
+    MEM32(g_ecx) = vtbl;
+    void_resolve(target)();
+}
+
+static void crt_msvcr_10033CC0(void)
+{
+    crt_tail_vtable(0x1002D1CCu, 0x10033A65u);
+}
+
+static void crt_msvcr_1007B54C(void)
+{
+    crt_tail_vtable(0x1006174Cu, 0x10033A65u);
+}
+
+/* Scalar deleting destructor. The out-of-line arm is push esi; call free;
+ * pop ecx; jmp epilogue. The flag lives at [esp+4] on entry (the stdcall
+ * argument); ret 4 drops it with the dummy return address. */
+static void crt_msvcr_10033EB1(void)
+{
+    uint32_t flag = MEM32(g_esp + 4);
+    uint32_t saved_esi = g_esi;
+    uint32_t obj = g_ecx;
+    g_esi = obj;
+    MEM32(obj) = 0x10033ED4u;
+    if (flag & 1u) {
+        PUSH32(g_esp, obj);
+        crt_guest_call(0x1000ECE0u);
+        (void)POP32_VAL(g_esp);
+    }
+    g_eax = obj;
+    g_esi = saved_esi;
+    g_esp += 8;
+}
+
+/* CRT initializer cookies. -1 and -2 mean "nothing to run"; any other value
+ * is handed to the stdcall import at the IAT slot, which pops it. */
+static void crt_cookie_import(uint32_t slot)
+{
+    uint32_t value = MEM32(slot);
+    g_eax = value;
+    if (value != 0xFFFFFFFFu && value != 0xFFFFFFFEu) {
+        PUSH32(g_esp, value);
+        crt_guest_call(MEM32(0x100E5074u));
+    }
+    g_esp += 4;
+}
+
+static void crt_msvcr_10035310(void) { crt_cookie_import(0x100E142Cu); }
+static void crt_msvcr_10035324(void) { crt_cookie_import(0x100E1430u); }
+
+/* Locale initializer. When the pointer still names the static locale the
+ * body does nothing but an SEH frame; building that frame by hand corrupted
+ * the caller's ebp. The copy arm is the same pointer assignment the image
+ * already has, so a plain return matches the stock data. */
+static void crt_msvcr_10035439(void)
+{
+    g_esp += 4;
+}
+
+/* atexit/flush terminator: flushall, fcloseall when the commode flag is set,
+ * then free the saved pointer. */
+static void crt_msvcr_10034318(void)
+{
+    crt_guest_call(0x10030EDDu);
+    if (MEM8(0x100E1438u)) crt_guest_call(0x1005533Au);
+    PUSH32(g_esp, MEM32(0x100DFDF8u));
+    crt_guest_call(0x1000ECE0u);
+    MEM32(0x100DFDF8u) = 0;
+    (void)POP32_VAL(g_esp);
+    g_esp += 4;
+}
+
+/* msvcrt (old CRT, image base relocated to 0x15000000). Same shape as the
+ * msvcr120 member-pointer call, plus a null check before delete. */
+static void crt_msvcrt_15042DD0(void)
+{
+    uint32_t saved = g_esi;
+    uint32_t pointer = MEM32(g_ecx + 0xc);
+    g_esi = pointer;
+    if (pointer) {
+        g_ecx = pointer;
+        crt_guest_call(0x150426DDu);
+        PUSH32(g_esp, pointer);
+        crt_guest_call(0x150460C0u);
+        (void)POP32_VAL(g_esp);
+    }
+    g_esi = saved;
+    g_esp += 4;
+}
+
+static void crt_msvcrt_15042DF0(void)
+{
+    uint32_t obj = g_ecx;
+    uint32_t saved = g_esi;
+    uint32_t fn = MEM32(obj + 0x10);
+    PUSH32(g_esp, MEM32(obj + 0xc));
+    g_esi = fn;
+    g_ecx = fn;
+    crt_guest_call(MEM32(0x150C02B0u));
+    crt_guest_call(g_esi);
+    (void)POP32_VAL(g_esp);
+    g_esi = saved;
+    g_esp += 4;
+}
+
+static void crt_msvcrt_150427B0(void) { crt_tail_vtable(0x1500120Cu, 0x15039B30u); }
+static void crt_msvcrt_1503A180(void) { crt_tail_vtable(0x15001028u, 0x15039B30u); }
+static void crt_msvcrt_150427D0(void) { void_resolve(0x15039B30u)(); }
+static void crt_msvcrt_15078650(void) { void_resolve(0x15078660u)(); }
+
+/* Two CloseHandle cookies. -1 and -2 mean the handle was never opened.
+ * CloseHandle is stdcall and pops the handle itself. */
+static void crt_msvcrt_1504F740(void)
+{
+    uint32_t first = MEM32(0x150BCED4u);
+    if (first != 0xFFFFFFFFu && first != 0xFFFFFFFEu) {
+        PUSH32(g_esp, first);
+        crt_guest_call(MEM32(0x150C0124u));
+    }
+    uint32_t second = MEM32(0x150BCED0u);
+    g_eax = second;
+    if (second != 0xFFFFFFFFu && second != 0xFFFFFFFEu) {
+        PUSH32(g_esp, second);
+        crt_guest_call(MEM32(0x150C0124u));
+    }
+    g_esp += 4;
+}
+
+static void crt_missing_entries(void)
+{
+    void_dispatch_add(0x10033F21u, crt_msvcr_10033F21);
+    void_dispatch_add(0x10033F34u, crt_msvcr_10033F34);
+    void_dispatch_add(0x10033CC0u, crt_msvcr_10033CC0);
+    void_dispatch_add(0x1007B54Cu, crt_msvcr_1007B54C);
+    void_dispatch_add(0x10033EB1u, crt_msvcr_10033EB1);
+    void_dispatch_add(0x10035310u, crt_msvcr_10035310);
+    void_dispatch_add(0x10035324u, crt_msvcr_10035324);
+    void_dispatch_add(0x10035439u, crt_msvcr_10035439);
+    void_dispatch_add(0x10034318u, crt_msvcr_10034318);
+    void_dispatch_add(0x15042DD0u, crt_msvcrt_15042DD0);
+    void_dispatch_add(0x15042DF0u, crt_msvcrt_15042DF0);
+    void_dispatch_add(0x150427B0u, crt_msvcrt_150427B0);
+    void_dispatch_add(0x150427D0u, crt_msvcrt_150427D0);
+    void_dispatch_add(0x1503A180u, crt_msvcrt_1503A180);
+    void_dispatch_add(0x1504F740u, crt_msvcrt_1504F740);
+    void_dispatch_add(0x15078650u, crt_msvcrt_15078650);
 }
 
 int crashday_game_main(const char *game, const char *data, const char *images, int selftest)
@@ -56,6 +245,7 @@ int crashday_game_main(const char *game, const char *data, const char *images, i
     if (!void_guest_reserve()) return 65;
     void_threads_init();
     void_dispatch_init();
+    crt_missing_entries();
 #ifdef CRASHDAY_ANDROID_APP
     char overlay[1100];
     if (snprintf(overlay, sizeof overlay, "%s/overlay", data) >= (int)sizeof overlay) return 64;
@@ -191,16 +381,18 @@ int crashday_game_main(const char *game, const char *data, const char *images, i
             void_fatal("setjmp/longjmp context restore failed");
         void_gfree(env);
         void_log("[selftest] setjmp/longjmp guest context PASS");
+        extern void d3d_device_lifecycle_selftest(void);
+        d3d_device_lifecycle_selftest();
+#ifndef CRASHDAY_STOCK_SHADERS
         extern int d3d_compile_selftest(void);
         if (d3d_compile_selftest()) void_fatal("D3DCompile HLSL selftest failed");
         void_log("[selftest] D3DCompile HLSL bytecode PASS");
-        extern void d3d_device_lifecycle_selftest(void);
-        d3d_device_lifecycle_selftest();
         name = void_gstrdup("D3DXCompileShader");
         uint32_t compile31 = void_module_proc(void_module_load("d3dx9_31.dll"), name);
         void_gfree(name);
         if (!compile31) void_fatal("d3dx9_31 delay-load alias selftest failed");
         void_log("[selftest] d3dx9_31 delay-load alias PASS");
+#endif
         uint32_t block = void_galloc(32);
         if (!block || !void_vm_writable(block, 32)) void_fatal("guest heap selftest failed");
         MEM32(block) = 0x12345678u;

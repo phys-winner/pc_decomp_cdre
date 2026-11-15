@@ -37,9 +37,19 @@ static int raster_state_valid, window_mode, egl_swap_interval=1, dump_every;
 static _Atomic int surface_live;
 static struct { uint32_t max_texture, max_3d_texture, max_draw_buffers; int astc_ldr; } d3d_gl_limits;
 static void gpu_profile_init(const char *extensions) { (void)extensions; }
+static void gles_level_init(const char *extensions, int cap, int ignore) { (void)extensions; assert(cap == 2 && !ignore); }
+static void find_s3tc_formats(const char *extensions) { (void)extensions; }
 static float max_anisotropy=1;
 static int has_window, failure, initializations, contexts, surfaces, destroyed_surfaces, destroyed_contexts, terminated;
 static int window_refs, window_acquired, window_released, acquire_calls;
+static int cdr_renderer_is_vulkan(void) { return 0; }
+static int cdr_vk_init(void) { abort(); }
+/* cdr_renderer_failure.c: gl_init names the cause of a start failure; d3d_gl_init reports it. */
+static int start_errors;
+static void cdr_start_error(const char *format, ...) { (void)format; ++start_errors; }
+static void d3d_msaa_prefill(void) { abort(); }
+static void d3d_pace_arm(int live) { (void)live; abort(); }
+static void void_android_gpu_strings(const char *name, const char *driver) { assert(name && driver); }
 static void void_log(const char *format, ...) { (void)format; }
 static EGLDisplay eglGetDisplay(int display) { (void)display; return 1; }
 static int eglInitialize(EGLDisplay d, void *a, void *b) { (void)d; (void)a; (void)b; ++initializations; return failure!=6; }
@@ -64,6 +74,8 @@ static int eglDestroyContext(EGLDisplay d, EGLContext c)
 static int eglTerminate(EGLDisplay d) { assert(d); ++terminated; return 1; }
 static int eglGetError(void) { return 0xBAD; }
 static int eglSwapInterval(EGLDisplay d, int interval) { (void)d; (void)interval; return 1; }
+static int eglGetConfigAttrib(EGLDisplay d, EGLConfig c, EGLint attr, EGLint *value)
+{ assert(d && c && (attr == EGL_RED_SIZE || attr == EGL_ALPHA_SIZE)); *value = 8; return 1; }
 static void glGenVertexArrays(int n, GLuint *v) { assert(n==1); *v=9; }
 static void glBindVertexArray(GLuint v) { (void)v; }
 static const unsigned char *glGetString(GLenum e) { (void)e; return (const unsigned char *)""; }

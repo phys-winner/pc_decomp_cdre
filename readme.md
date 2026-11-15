@@ -5,7 +5,7 @@ static recompilation of the original 32-bit Windows program and its runtime
 dependencies. The translated code runs natively on ARM64; the port supplies the
 Windows interfaces, Direct3D 9 renderer, audio, storage and Android integration.
 
-**Port version: `0.2.1-dev` · Android package: `org.crashday.port` · version code: `7`.**
+**Port version: `0.4-dev` · Android package: `org.crashday.port` · version code: `8`.**
 
 Project: [phys-winner/pc_decomp_cdre](https://github.com/phys-winner/pc_decomp_cdre).
 APK releases belong on the project's
@@ -32,18 +32,29 @@ The recovered executable used for recompilation has SHA-256:
 ```
 
 Use your own copy of the compatible game. The source repository excludes game
-executables, DLLs, CPK archives, player profiles and saves. The APK bundles the
-eight prepared program images needed by the recompiled code; the game's resource
+executables, DLLs, CPK archives, player profiles and saves. The standard APK
+bundles four prepared program images. The game's resource
 archives and tracks must be supplied separately. A separate `images` folder is
 not needed on the phone.
 
 ## Requirements and installation
 
 - Android 8.0 (API 26) or later, with an ARM64 CPU and `arm64-v8a` support.
-- OpenGL ES 3.2. The supported renderer is the port's native OpenGL ES backend.
+- The default renderer requires OpenGL ES 3.0 or later. The system Vulkan
+  renderer requires Vulkan 1.0, Android surface and swapchain support, and a
+  graphics queue. Mesa Turnip and PanVK require Vulkan 1.1, Android 11 (API 30)
+  and a compatible GPU. The launcher checks the selected driver and shows why
+  a renderer is unavailable.
 - The compatible PC game's `data/` and `user/` directories.
 - Space for the APK, approximately 531 MiB of original game files, saves and
   additional texture-conversion output. Conversion needs temporary free space.
+
+With OpenGL ES, a readable texture cache takes priority. For original DDS files,
+the port uploads DXT1, DXT3 and DXT5 blocks directly where the driver advertises
+the matching S3TC format. DXT1 requires the RGBA variant to preserve one-bit
+alpha. Drivers with ATC can still use it for eligible DXT3 and DXT5 textures.
+The launcher shows which original formats the selected renderer decodes or
+transcodes and offers conversion when the driver lacks an original format.
 
 The API 26 minimum applies to this build and the previous `0.3-dev` build.
 The existing public `0.2-dev` APK retains its original Android 11/API 30 minimum.
@@ -144,16 +155,14 @@ Above 100%, 3D scale uses supersampling and bypasses FSR while retaining its sav
 choice; at 200%, the 3D scene has four times as many pixels. Changing scale requires
 a restart and leaves the UI at full display resolution.
 
-Upscaling is off by default and sits beside 3D scale. **FSR 1 + MSAA** applies
-geometry antialiasing before AMD's EASU/RCAS spatial reconstruction. **FSR 3.1**
-uses the pinned AMD 3.1.4 temporal upscaler in races/replays with depth, camera jitter, rigid-object
-motion and reactive masks, without frame generation. Both preserve the
-full-resolution UI and require a restart. FSR 3.1 requires GLES 3.2 and sufficient
-compute/image limits; unsupported initialization is reported in settings and
-falls back to ordinary scaling. Its FP32 GLES path is expensive on older GPUs.
-Programmable animated surfaces reject temporal history until previous vertex
-positions are available, avoiding reuse of incorrect motion. Menu previews and
-loading screens bypass temporal reconstruction and jitter.
+On the ONYX GALILEO3 with Android 11, a fresh profile starts system Vulkan at
+50% 3D scale to avoid a driver stall reproduced at full resolution in the replay.
+
+Upscaling is off by default and sits beside 3D scale. In OpenGL ES,
+**FSR 1 + MSAA** applies geometry antialiasing before AMD's EASU/RCAS spatial
+reconstruction. It preserves the full-resolution UI and requires a restart.
+Vulkan uses bilinear scaling. A saved FSR 3.1 selection from an older build
+now loads as Off.
 
 ## Steam Workshop mods
 
@@ -221,7 +230,7 @@ the Android command-line tools directly; Gradle is not required.
 | Python | 3.11 or later; 3.13 used locally |
 | Python packages | Pinned in [requirements.txt](requirements.txt) |
 | Android NDK | `27.2.12479018` |
-| Android platform | API 37; scripts expect `platforms/android-37.0/android.jar` |
+| Android platform | API 37; scripts expect `platforms/android-37.2/android.jar` |
 | Android build-tools | `37.0.0`, or an explicit compatible directory |
 | JDK | 17 or later; `java` and `javac` on `PATH` for tests |
 | Host regression tests | Visual Studio C++ build tools and Windows SDK |
@@ -289,10 +298,43 @@ bundled program-image hashes, signs the APK and checks its signature and 16 KiB
 ZIP alignment. Both native libraries must have ELF LOAD segments compatible with
 16 KiB pages. Only the external game-data distribution is supported.
 
-The launcher snapshot is included in `android/launcher/`. Required compiler,
-renderer and texture-codec sources and their original licenses are under
-`reference/`. DXVK and Turnip research/build helpers are retained for developers;
-the standard APK offers OpenGL ES only.
+Size optimization is opt-in in both entry points. Set `PORT_SIZE_OPT=1` to link
+the engine library (`libcrashday.so`) with `--icf=all` (keeping the MojoShader
+allocator sentinels unique) and package an `llvm-strip --strip-unneeded` copy
+of that library using the same NDK r27 tools. The texture converter and the
+GPU runtime libraries are packaged unchanged. Unset or `0` keeps the original
+link and packages the unmodified library.
+
+```powershell
+$env:PORT_SIZE_OPT = '1'
+python -X utf8 -B tools/build_android.py --shared --jobs 3 --output build/android/libcrashday.so
+python -X utf8 -B tools/build_apk.py --library build/android/libcrashday.so --output build/apk/Crashday.apk
+Remove-Item Env:PORT_SIZE_OPT
+```
+
+The native receipt records the size option and added linker flags. The APK
+receipt keeps `library_sha256` for the source ELF and records the actual payload
+as `packaged_library_sha256` and `packaged_library_size`. The full build output
+stays intact for diagnostics. ICF can merge return-PC histogram buckets and
+change backtrace labels; guest-address dispatch identity must remain unchanged.
+ELF and compressed library-member savings do not establish full APK, RAM or
+CPU improvements. ARM64 EH/callback behavior and gameplay still need device
+validation before enabling this option for distribution.
+
+The standard APK handles the game's D3DX9 imports in native code. Packaging
+checks the signed APK for the D3DX9 image and Direct3D shader bytecode. To
+compare against the original D3DX9 implementation, pass
+`--with-d3dx-reference` to both build commands, then put `1` in the
+`d3dx-textures` and `d3dx-math` files in a development profile. The game
+records comparison counts and mismatches in that profile's `crashday.log`.
+
+The build uses the adjacent `launcher` project when available. The snapshot in
+`android/launcher/` supports standalone builds. Required compiler, renderer and
+texture-codec sources and their original licenses are under `reference/`.
+The standard APK contains the native GLES and Vulkan renderers and the Mesa
+Turnip and PanVK drivers. The bundled stock shaders are GLES GLSL and Vulkan
+SPIR-V prepared offline. The game can read ETC2 and ASTC texture caches in both
+APIs when the selected GPU driver supports those formats.
 
 ### Checks
 
@@ -325,20 +367,20 @@ profiles.
 ## Local release files
 
 `pub/` is ignored by Git. Local release APKs follow the Heroes V convention:
-`crashday-0.2.1-dev-<first-eight-SHA256-characters>.apk`, accompanied by a `.sha256`
+`crashday-0.4-dev-<first-eight-SHA256-characters>.apk`, accompanied by a `.sha256`
 file containing the full checksum and APK basename. For example, after packaging:
 
 ```powershell
 New-Item -ItemType Directory -Force pub
 $apkSource = "build/apk/Crashday.apk"
 $apkHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $apkSource).Hash.ToLowerInvariant()
-$releaseName = "crashday-0.2.1-dev-$($apkHash.Substring(0, 8)).apk"
+$releaseName = "crashday-0.4-dev-$($apkHash.Substring(0, 8)).apk"
 Copy-Item -LiteralPath $apkSource -Destination (Join-Path pub $releaseName)
 "$apkHash  $releaseName" | Set-Content -Encoding ascii -LiteralPath (Join-Path pub ($releaseName -replace '\.apk$', '.sha256'))
 ```
 
 The version is stored in `android/app/AndroidManifest.xml`. This build uses
-`0.2.1-dev` / code `7`, above public `0.1-dev` / code `1`, `0.1.1-dev` / code `4`, `0.2-dev` / code `5`
+`0.4-dev` / code `8`, above public `0.1-dev` / code `1`, `0.1.1-dev` / code `4`, `0.2-dev` / code `5`
 and earlier local codes `2` and `3`, plus the previous `0.3-dev` / code `6`. Increase `versionCode` for each later
 release and retain the same APK signing key.
 Preparing these local files does not publish a GitHub release or create a tag.

@@ -24,8 +24,6 @@ def main():
     a = p.parse_args()
     from fsr_shaders import generate_fsr1
     generate_fsr1(ROOT / "generated")
-    from fsr3_shaders import pack_fsr3
-    pack_fsr3(ROOT / "generated")
     clang = NDK / "toolchains/llvm/prebuilt/windows-x86_64/bin/clang.exe"
     text = a.test.read_text(encoding="utf-8")
     included = {Path(m).name for m in re.findall(r'#include "\.\./\.\./android/host/([a-z0-9_]+\.c)"', text)}

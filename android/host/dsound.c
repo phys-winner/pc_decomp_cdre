@@ -1,15 +1,13 @@
 /* DirectSound 8 on a host software mixer.
  *
  * Secondary buffers live in guest memory (Lock returns pointers into them).
- * A mixer thread advances every playing buffer's play cursor in real time,
- * mixes PCM with volume, pan, frequency and a simple 3D model, fires position
- * notifications, and hands the stereo result to the audio backend (null until
- * an output is attached), so streaming code sees DirectSound's timing. */
+ * The AAudio data callback advances the play cursors and mixes PCM with volume,
+ * pan, frequency and a simple 3D model straight into the device buffer. Position
+ * notifications are queued and delivered to the guest by the audio control thread. */
 #define _GNU_SOURCE
 #include "com.h"
-#include <errno.h>
+#include "audio_gate.h"
 #include <math.h>
-#include <time.h>
 
 #define DS_OK 0u
 #define DSERR_INVALIDPARAM 0x80070057u
@@ -26,9 +24,6 @@
 
 #define MIX_RATE 48000
 #define MIX_CHUNK 480                  /* 10 ms */
-extern int void_native_worker_affinity_apply(void);
-extern uint64_t void_wave_clipped_take(void);
-extern uint64_t void_wave_starved_take(void);
 
 static const uint8_t IID_IUnknown[16] = {0,0,0,0,0,0,0,0,0xC0,0,0,0,0,0,0,0x46};
 static const uint8_t IID_IDirectSound8[16] = {0x93,0x7E,0x0A,0xC5,0x95,0xF3,0x34,0x48,0x9E,0xF6,0x7F,0xA9,0x9D,0xE5,0x09,0x66};   /* {C50A7E93-F395-4834-9EF6-7FA99DE50966} */
@@ -51,6 +46,9 @@ struct dsbuf {
     uint32_t channels, rate, bits, block;
     uint32_t frequency;
     int32_t volume, pan;
+    int32_t gain_volume, gain_pan;
+    float gain_left, gain_right;
+    int gain_valid;
     uint32_t play_pos;              /* bytes */
     double frac;                    /* fractional source position */
     int playing, looping;
@@ -59,22 +57,48 @@ struct dsbuf {
     float pos[3], min_distance, max_distance;
     uint32_t mode3d;
     dsbuf_t *next;
+#ifdef __ANDROID__
+    dsbuf_t *voice, *retired_next, *owner;
+    dsbuf_t *sync_next;
+    int sync_linked;
+    uint64_t play_ns, play_gen;
+    int dead, voice_active, latency_pending;
+    _Atomic uint64_t cmd_gen, stop_notified_gen;
+    _Atomic unsigned published_seq;
+    _Atomic uint64_t published_gen, published_frac;
+    _Atomic uint32_t published_pos;
+    _Atomic int published_playing;
+#endif
 };
 
-static pthread_mutex_t mix_lock = PTHREAD_MUTEX_INITIALIZER;
+static audio_gate mix_lock = AUDIO_GATE_INITIALIZER;
 static dsbuf_t *buffers;
 static float listener_pos[3], listener_front[3] = {0, 0, 1}, listener_top[3] = {0, 1, 0};
 static float rolloff = 1.0f, distance_factor = 1.0f;
-static pthread_t mixer_thread;
-static int mixer_running;
-
-/* Audio backend hook (null by default): receives interleaved stereo int16. */
-__attribute__((weak)) int void_audio_output(const int16_t *frames, uint32_t count) { (void)frames; (void)count; return 0; }
-
+#ifdef __ANDROID__
+/* Voices are allocated with their guest buffer; only the mixer walks this list. */
+static dsbuf_t *voices, *retired;
+/* Gate-owned candidates: Play inserts, sync prunes stopped voices. */
+static dsbuf_t *sync_buffers;
+static _Atomic uint64_t stale_blocks;
+static struct {
+    float pos[3], front[3], top[3], rolloff, distance;
+} voice_listener;
+#endif
 static void signal_event(uint32_t handle)
 {
     void_object *o = void_handle_get(handle, VOID_OBJ_EVENT);
     if (o) void_object_signal(o);
+}
+
+static void deliver_event(const uint32_t *payload)
+{
+    signal_event(payload[0]);
+}
+
+static void defer_event(uint32_t handle)
+{
+    void_audio_defer(deliver_event, &handle, 1);
 }
 
 /* Read one sample (as float, channel c) of buffer b at byte position pos. */
@@ -101,39 +125,163 @@ static void notify_passed(dsbuf_t *b, uint32_t from, uint32_t to, int wrapped)
         uint32_t off = b->notify_offset[i];
         if (off == 0xFFFFFFFFu) continue;
         int hit = wrapped ? (off >= from || off < to) : (off >= from && off < to);
-        if (hit) signal_event(b->notify_event[i]);
+        if (hit) defer_event(b->notify_event[i]);
     }
 }
 
-static void mix_chunk(float *mix, uint32_t frames)
+#ifdef __ANDROID__
+/* Notification intervals are half-open. Split every wrap so a short looping
+ * buffer can fire the same offset several times within a callback chunk. */
+static void notify_advanced(dsbuf_t *b, double from, double advance)
 {
-    memset(mix, 0, sizeof(float) * 2 * frames);
-    for (dsbuf_t *b = buffers; b; b = b->next) {
+    double total = (double)b->size / b->block;
+    while (advance > 0) {
+        if (from >= total) {
+            if (!b->looping) break;
+            from = 0;
+        }
+        double step = fmin(advance, total - from);
+        for (uint32_t i = 0; i < b->notify_count; ++i) {
+            double off = (double)b->notify_offset[i] / b->block;
+            if (b->notify_offset[i] != 0xFFFFFFFFu && off >= from && off < from + step)
+                defer_event(b->notify_event[i]);
+        }
+        advance -= step;
+        from += step;
+    }
+}
+
+static int buffer_claim_stop(dsbuf_t *b)
+{
+    dsbuf_t *owner = b->owner ? b->owner : b;
+    if (owner != b && atomic_load_explicit(&owner->cmd_gen, memory_order_acquire) != b->cmd_gen) return 0;
+    uint64_t old = atomic_load_explicit(&owner->stop_notified_gen, memory_order_relaxed);
+    if (old >= b->play_gen) return 0;
+    return atomic_compare_exchange_strong_explicit(&owner->stop_notified_gen, &old, b->play_gen,
+        memory_order_relaxed, memory_order_relaxed);
+}
+
+/* Cursors are published independently of the guest gate. All fields are atomic:
+ * a guest reader can retry a snapshot while a callback completes a chunk. */
+static void voice_publish(dsbuf_t *voice)
+{
+    dsbuf_t *b = voice->owner;
+    uint64_t fraction;
+    memcpy(&fraction, &voice->frac, sizeof fraction);
+    atomic_fetch_add_explicit(&b->published_seq, 1, memory_order_seq_cst);
+    atomic_store_explicit(&b->published_gen, voice->cmd_gen, memory_order_seq_cst);
+    atomic_store_explicit(&b->published_frac, fraction, memory_order_seq_cst);
+    atomic_store_explicit(&b->published_pos, voice->play_pos, memory_order_seq_cst);
+    atomic_store_explicit(&b->published_playing, voice->playing, memory_order_seq_cst);
+    atomic_fetch_add_explicit(&b->published_seq, 1, memory_order_seq_cst);
+}
+
+static void buffer_refresh(dsbuf_t *b)
+{
+    if (!void_audio_direct()) return;
+    unsigned first, last;
+    uint64_t gen, fraction;
+    uint32_t pos;
+    int playing;
+    do {
+        first = atomic_load_explicit(&b->published_seq, memory_order_seq_cst);
+        if (first & 1u) continue;
+        gen = atomic_load_explicit(&b->published_gen, memory_order_seq_cst);
+        fraction = atomic_load_explicit(&b->published_frac, memory_order_seq_cst);
+        pos = atomic_load_explicit(&b->published_pos, memory_order_seq_cst);
+        playing = atomic_load_explicit(&b->published_playing, memory_order_seq_cst);
+        last = atomic_load_explicit(&b->published_seq, memory_order_seq_cst);
+        if (first == last) break;
+    } while (1);
+    if (gen == b->cmd_gen) {
+        b->play_pos = pos;
+        b->playing = playing;
+        memcpy(&b->frac, &fraction, sizeof fraction);
+    }
+}
+#endif
+
+static void buffer_gains(dsbuf_t *b, float *left, float *right)
+{
+    int32_t volume = b->volume, pan_value = b->pan;
+    if (!b->gain_valid || b->gain_volume != volume || b->gain_pan != pan_value) {
+        float vol = volume <= -10000 ? 0.0f : powf(10.0f, (float)volume / 2000.0f);
+        float pan = (float)pan_value / 10000.0f;
+        b->gain_left = vol * (pan > 0 ? powf(10.0f, -pan * 5.0f) : 1.0f);
+        b->gain_right = vol * (pan < 0 ? powf(10.0f, pan * 5.0f) : 1.0f);
+        b->gain_volume = volume;
+        b->gain_pan = pan_value;
+        b->gain_valid = 1;
+    }
+    *left = b->gain_left;
+    *right = b->gain_right;
+}
+
+static unsigned mix_chunk(float *mix, uint32_t frames)
+{
+    unsigned skipped = 0;
+    dsbuf_t *sources = buffers;
+    const float *lpos = listener_pos, *lfront = listener_front, *ltop = listener_top;
+    float mix_rolloff = rolloff, mix_distance = distance_factor;
+#ifdef __ANDROID__
+    if (void_audio_direct()) {
+        sources = voices;
+        lpos = voice_listener.pos;
+        lfront = voice_listener.front;
+        ltop = voice_listener.top;
+        mix_rolloff = voice_listener.rolloff;
+        mix_distance = voice_listener.distance;
+    }
+#endif
+    for (dsbuf_t *b = sources; b; b = b->next) {
         if (b->primary || !b->playing || !b->size || !b->block) continue;
-        float vol = b->volume <= -10000 ? 0.0f : powf(10.0f, (float)b->volume / 2000.0f);
-        float pan = (float)b->pan / 10000.0f;
-        float gl = vol * (pan > 0 ? powf(10.0f, -pan * 5.0f) : 1.0f);
-        float gr = vol * (pan < 0 ? powf(10.0f, pan * 5.0f) : 1.0f);
+        uint64_t required = b->notify_count;
+        uint32_t mix_frames = frames;
+#ifdef __ANDROID__
+        if (void_audio_direct() && b->looping && b->notify_count) {
+            /* Bound the prefix by the available notices, including partial wraps.
+             * A single high-frequency frame may itself need more than the ring. */
+            unsigned room = void_audio_notice_room();
+            double traversals = ceil((double)mix_frames * b->frequency / MIX_RATE / (b->size / b->block)) + 1;
+            while (mix_frames && traversals * b->notify_count > room) {
+                --mix_frames;
+                traversals = ceil((double)mix_frames * b->frequency / MIX_RATE / (b->size / b->block)) + 1;
+            }
+            required = mix_frames ? (uint64_t)traversals * b->notify_count : 0;
+        }
+#endif
+        if (!mix_frames || (b->notify_count && void_audio_notice_room() < required)) {
+            ++skipped;
+            continue;
+        }
+#ifdef __ANDROID__
+        if (b->latency_pending) {
+            void_audio_latency_sample(b->play_ns);
+            b->latency_pending = 0;
+        }
+#endif
+        float gl, gr;
+        buffer_gains(b, &gl, &gr);
         if (b->flags & DSBCAPS_CTRL3D && b->mode3d != 2) {       /* not DS3DMODE_DISABLE */
             float d[3];
             float dist = 0.0f;
             for (int k = 0; k < 3; ++k) {
-                d[k] = b->mode3d == 1 ? b->pos[k] : (b->pos[k] - listener_pos[k]);   /* HEADRELATIVE */
+                d[k] = b->mode3d == 1 ? b->pos[k] : (b->pos[k] - lpos[k]);   /* HEADRELATIVE */
                 dist += d[k] * d[k];
             }
-            dist = sqrtf(dist) * distance_factor;
+            dist = sqrtf(dist) * mix_distance;
             float atten = 1.0f;
             if (dist > b->min_distance && b->min_distance > 0.0f) {
                 float dd = dist > b->max_distance ? b->max_distance : dist;
-                atten = b->min_distance / (b->min_distance + rolloff * (dd - b->min_distance));
+                atten = b->min_distance / (b->min_distance + mix_rolloff * (dd - b->min_distance));
             }
             /* Right vector = top x front; pan from the projection. */
             float right[3] = {
-                listener_top[1] * listener_front[2] - listener_top[2] * listener_front[1],
-                listener_top[2] * listener_front[0] - listener_top[0] * listener_front[2],
-                listener_top[0] * listener_front[1] - listener_top[1] * listener_front[0] };
+                ltop[1] * lfront[2] - ltop[2] * lfront[1],
+                ltop[2] * lfront[0] - ltop[0] * lfront[2],
+                ltop[0] * lfront[1] - ltop[1] * lfront[0] };
             float side = 0.0f;
-            if (dist > 0.0001f) side = (d[0] * right[0] + d[1] * right[1] + d[2] * right[2]) / (dist / distance_factor);
+            if (dist > 0.0001f) side = (d[0] * right[0] + d[1] * right[1] + d[2] * right[2]) / (dist / mix_distance);
             gl *= atten * (side > 0 ? 1.0f - 0.5f * side : 1.0f);
             gr *= atten * (side < 0 ? 1.0f + 0.5f * side : 1.0f);
         }
@@ -141,13 +289,66 @@ static void mix_chunk(float *mix, uint32_t frames)
         double step = (double)b->frequency / MIX_RATE;
         uint32_t start = b->play_pos;
         double frame = (double)(b->play_pos / b->block) + b->frac;
+#ifdef __ANDROID__
+        if (void_audio_direct() && b->notify_count &&
+            atomic_load_explicit(&b->owner->cmd_gen, memory_order_acquire) == b->cmd_gen)
+            notify_advanced(b, frame, (double)mix_frames * step);
+#endif
         int wrapped = 0, stopped = 0;
-        for (uint32_t i = 0; i < frames; ++i) {
+        for (uint32_t i = 0; i < mix_frames; ++i) {
             uint32_t f = (uint32_t)frame;
             if (f >= total) {
                 if (!b->looping) { stopped = 1; break; }
-                frame -= total; f = (uint32_t)frame; wrapped = 1;
+#ifdef __ANDROID__
+                if (void_audio_direct()) frame = fmod(frame, (double)total);
+                else
+#endif
+                frame -= total;
+                f = (uint32_t)frame; wrapped = 1;
             }
+#ifdef __ANDROID__
+            if (void_audio_direct() && b->bits == 16 &&
+                b->block == b->channels * 2 && (b->channels == 1 || b->channels == 2)) {
+                /* An interior segment needs neither guest-address translation nor
+                 * end/wrap checks per sample. Keep the reference double cursor:
+                 * rounding it to float changes interpolation on long samples. */
+                const int16_t *pcm = (const int16_t *)GPTR(b->data);
+                uint32_t count = 1;
+                if (step > 0 && frame < total - 1.0) {
+                    double span = ceil((total - 1.0 - frame) / step);
+                    count = span < mix_frames - i ? (uint32_t)span : mix_frames - i;
+                    if (!count) count = 1;
+                } else if (step == 0) count = mix_frames - i;
+                if (gl == 0.0f && gr == 0.0f) {
+                    for (uint32_t j = 0; j < count; ++j) frame += step;
+                } else if (b->channels == 2) {
+                    for (uint32_t j = 0; j < count; ++j) {
+                        uint32_t at = (uint32_t)frame;
+                        uint32_t next = at + 1 < total ? at + 1 : b->looping ? 0 : at;
+                        float t = (float)(frame - at);
+                        float l = pcm[2 * at] * (1.0f / 32768.0f);
+                        float r = pcm[2 * at + 1] * (1.0f / 32768.0f);
+                        l += (pcm[2 * next] * (1.0f / 32768.0f) - l) * t;
+                        r += (pcm[2 * next + 1] * (1.0f / 32768.0f) - r) * t;
+                        mix[2 * (i + j)] += l * gl;
+                        mix[2 * (i + j) + 1] += r * gr;
+                        frame += step;
+                    }
+                } else {
+                    for (uint32_t j = 0; j < count; ++j) {
+                        uint32_t at = (uint32_t)frame;
+                        uint32_t next = at + 1 < total ? at + 1 : b->looping ? 0 : at;
+                        float l = pcm[at] * (1.0f / 32768.0f);
+                        l += (pcm[next] * (1.0f / 32768.0f) - l) * (float)(frame - at);
+                        mix[2 * (i + j)] += l * gl;
+                        mix[2 * (i + j) + 1] += l * gr;
+                        frame += step;
+                    }
+                }
+                i += count - 1;
+                continue;
+            }
+#endif
             double fraction = frame - f;
             float l = sample_linear(b, f, fraction, 0), r = b->channels > 1 ? sample_linear(b, f, fraction, 1) : l;
             mix[2 * i] += l * gl;
@@ -169,72 +370,196 @@ static void mix_chunk(float *mix, uint32_t frames)
             b->playing = 0;
             b->play_pos = 0;
             b->frac = 0;
-            for (uint32_t k = 0; k < b->notify_count; ++k) if (b->notify_offset[k] == 0xFFFFFFFFu) signal_event(b->notify_event[k]);
+#ifdef __ANDROID__
+            if (!void_audio_direct() || buffer_claim_stop(b))
+#endif
+            for (uint32_t k = 0; k < b->notify_count; ++k) if (b->notify_offset[k] == 0xFFFFFFFFu) defer_event(b->notify_event[k]);
         }
+#ifdef __ANDROID__
+        if (!void_audio_direct())
+#endif
         notify_passed(b, start, stopped ? b->size : b->play_pos, wrapped);
     }
+    return skipped;
 }
 
-static void *mixer_main(void *arg)
+static float pcm_mixdown(const float *mix, int16_t *out, uint32_t frames, float gain, uint64_t *limited)
 {
-    (void)arg;
-    void_native_worker_affinity_apply();
-    pthread_setname_np(pthread_self(), "crashday-audio");
-    float mix[2 * MIX_CHUNK];
-    int16_t out[2 * MIX_CHUNK];
-    uint64_t clipped = 0, late_blocks = 0, starved = 0;
-    float peak = 0;
-    unsigned blocks = 0;
-    int output_clocked = 0;
-    struct timespec next;
-    clock_gettime(CLOCK_MONOTONIC, &next);
-    while (mixer_running) {
-        next.tv_nsec += 10000000L;
-        if (next.tv_nsec >= 1000000000L) { next.tv_nsec -= 1000000000L; next.tv_sec++; }
-        /* Blocking audio writes provide the hardware clock; a second clock can latch an underrun. */
-        if (!output_clocked)
-            while (clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next, NULL) == EINTR) {}
-        struct timespec now;
-        clock_gettime(CLOCK_MONOTONIC, &now);
-        /* Consume PCM at its normal rate after a late wake, without replaying
-         * the missed deadlines as a burst that can overtake a stream refill. */
-        int64_t late = ((int64_t)now.tv_sec - (int64_t)next.tv_sec) * 1000000000LL + now.tv_nsec - next.tv_nsec;
-        if (late >= 10000000LL) {
-            ++late_blocks;
-            next = now;
-        }
-        pthread_mutex_lock(&mix_lock);
-        mix_chunk(mix, MIX_CHUNK);
-        pthread_mutex_unlock(&mix_lock);
-        for (int i = 0; i < 2 * MIX_CHUNK; ++i) {
-            float v = mix[i] * 32767.0f;
-            if (v > 32767 || v < -32768) ++clipped;
-            out[i] = (int16_t)(v > 32767.0f ? 32767 : v < -32768.0f ? -32768 : (int)v);
-        }
-        void_wave_mix(out, MIX_CHUNK);
-        clipped += void_wave_clipped_take();
-        starved += void_wave_starved_take();
-        for (unsigned i = 0; i < 2 * MIX_CHUNK; ++i) if (abs((int)out[i]) > peak) peak = abs((int)out[i]);
-        output_clocked = void_audio_output(out, MIX_CHUNK);
-        if (!output_clocked) clock_gettime(CLOCK_MONOTONIC, &next);
-        if (++blocks == 500) {
-            void_log("[audio] PCM 5s: peak=%.0f clipped=%llu late=%llu starved=%llu", peak,
-                (unsigned long long)clipped, (unsigned long long)late_blocks, (unsigned long long)starved);
-            blocks = 0; peak = 0; clipped = late_blocks = starved = 0;
-        }
+    float peak = 0.0f;
+    for (uint32_t i = 0; i < 2 * frames; ++i) peak = fmaxf(peak, fabsf(mix[i]));
+    const float ceiling = 32767.0f / 32768.0f;
+    float target = peak > ceiling ? ceiling / peak : 1.0f;
+    if (target < 1.0f) ++*limited;
+    /* Keep the stereo balance and the release rate across different callback lengths. */
+    gain = fminf(gain, target);
+    float release = 0.125f * ((float)frames / MIX_CHUNK);
+    float end = fminf(gain + (1.0f - gain) * release, target);
+    float step = (end - gain) / frames;
+    for (uint32_t i = 0; i < frames; ++i) {
+        float scale = (gain + i * step) * 32768.0f;
+        out[i * 2] = (int16_t)(mix[i * 2] * scale);
+        out[i * 2 + 1] = (int16_t)(mix[i * 2 + 1] * scale);
     }
-    return NULL;
+    return end;
 }
 
-static void start_mixer(void)
+/* The AAudio callback must not sleep on a guest-held mutex. Guest sections under
+ * mix_lock are a few field updates, so spin briefly; if the holder was preempted,
+ * this block plays without effects and the cursors stay where they are.
+ * The writer thread (low-load mode) shares the guest's core, where a spin cannot let a
+ * preempted holder run: it waits for the lock like a guest writer. */
+static int mix_gate_enter(int blocking)
 {
-    if (mixer_running) return;
-    mixer_running = 1;
-    int error = pthread_create(&mixer_thread, NULL, mixer_main, NULL);
-    if (error) { mixer_running = 0; void_log("[audio] mixer thread failed: %s", strerror(error)); }
+    if (blocking) {
+        audio_gate_lock(&mix_lock);
+        return 1;
+    }
+    for (unsigned spin = 0; spin < 4096; ++spin) {
+        if (audio_gate_try(&mix_lock)) return 1;
+#if defined(__aarch64__)
+        __asm__ __volatile__("yield");
+#endif
+    }
+    return 0;
 }
 
-void void_dsound_start_mixer(void) { start_mixer(); }
+static void mix_gate_leave(int blocking)
+{
+    if (blocking) audio_gate_unlock(&mix_lock);
+    else audio_gate_release(&mix_lock);
+}
+
+#ifdef __ANDROID__
+/* A generation applies a guest cursor command exactly once. Parameter-only updates
+ * must never rewind a voice which advanced while the gate was held by the guest. */
+static void voice_sync(dsbuf_t *guest, dsbuf_t *voice)
+{
+    if (guest->voice_active && guest->cmd_gen == voice->cmd_gen) {
+        guest->play_pos = voice->play_pos;
+        guest->frac = voice->frac;
+        guest->playing = voice->playing;
+    }
+    /* A seek/Stop command must not resurrect the already sampled Play. A new
+     * Play has its own generation and retains its pending latency marker. */
+    if (guest->voice_active && guest->play_gen == voice->play_gen)
+        guest->latency_pending = voice->latency_pending;
+    int valid = voice->gain_valid;
+    int32_t volume = voice->gain_volume, pan = voice->gain_pan;
+    float left = voice->gain_left, right = voice->gain_right;
+    /* COM reference counts and publication atomics have independent owners.
+     * Copy only mixer parameters, whose guest writes are protected by the gate. */
+    size_t offset = offsetof(dsbuf_t, primary);
+    memcpy((char *)voice + offset, (const char *)guest + offset,
+        offsetof(dsbuf_t, cmd_gen) - offset);
+    voice->cmd_gen = guest->cmd_gen;
+    voice->gain_valid = valid;
+    voice->gain_volume = volume;
+    voice->gain_pan = pan;
+    voice->gain_left = left;
+    voice->gain_right = right;
+    voice->owner = guest;
+    guest->voice_active = 1;
+}
+
+static void voices_sync(void)
+{
+    voices = NULL;
+    for (dsbuf_t *b = retired; b; b = b->retired_next) b->voice_active = 0;
+    for (dsbuf_t **p = &sync_buffers; *p;) {
+        dsbuf_t *b = *p;
+        voice_sync(b, b->voice);
+        /* Retain a newly stopped voice for publication on this chunk. */
+        b->voice->next = voices;
+        voices = b->voice;
+        if (!b->playing) {
+            *p = b->sync_next;
+            b->sync_next = NULL;
+            b->sync_linked = 0;
+        } else p = &b->sync_next;
+    }
+    memcpy(voice_listener.pos, listener_pos, sizeof listener_pos);
+    memcpy(voice_listener.front, listener_front, sizeof listener_front);
+    memcpy(voice_listener.top, listener_top, sizeof listener_top);
+    voice_listener.rolloff = rolloff;
+    voice_listener.distance = distance_factor;
+}
+
+/* Called only after the output has joined all of its callbacks. */
+void void_dsound_quiesce(void)
+{
+    audio_gate_lock(&mix_lock);
+    for (dsbuf_t *b = buffers; b; b = b->next) {
+        if (b->voice_active) voice_sync(b, b->voice);
+        b->voice_active = 0;
+    }
+    for (dsbuf_t *b = retired; b; b = b->retired_next) b->voice_active = 0;
+    voices = NULL;
+    audio_gate_unlock(&mix_lock);
+}
+
+uint64_t void_dsound_stale_take(void)
+{
+    return atomic_exchange_explicit(&stale_blocks, 0, memory_order_relaxed);
+}
+
+/* Only the control thread frees PCM. A retired buffer stays pinned until a
+ * subsequent mixer synchronization has removed its voice from the active list. */
+void void_dsound_collect(void)
+{
+    dsbuf_t *ready = NULL;
+    audio_gate_lock(&mix_lock);
+    for (dsbuf_t **p = &retired; *p;) {
+        dsbuf_t *b = *p;
+        if (b->voice_active) { p = &b->retired_next; continue; }
+        *p = b->retired_next;
+        b->retired_next = ready;
+        ready = b;
+    }
+    audio_gate_unlock(&mix_lock);
+    while (ready) {
+        dsbuf_t *b = ready;
+        ready = b->retired_next;
+        if (b->data) void_gfree(b->data);
+        free(b);
+    }
+}
+#endif
+
+/* Writes the final PCM16: into AAudio's buffer from the data callback, or into the
+ * writer's block (blocking = 1). */
+void void_dsound_render(int16_t *output, uint32_t frames, int blocking, uint64_t *limited, unsigned *skipped)
+{
+    static float gain = 1.0f;
+    while (frames) {
+        uint32_t count = frames < MIX_CHUNK ? frames : MIX_CHUNK;
+        float mix[MIX_CHUNK * 2] = {0};
+#ifdef __ANDROID__
+        if (void_audio_direct()) {
+            if (audio_gate_try(&mix_lock)) {
+                voices_sync();
+                audio_gate_release(&mix_lock);
+            } else {
+                atomic_fetch_add_explicit(&stale_blocks, 1, memory_order_relaxed);
+            }
+            *skipped += mix_chunk(mix, count);
+            for (dsbuf_t *v = voices; v; v = v->next) voice_publish(v);
+        } else
+#endif
+        if (mix_gate_enter(blocking)) {
+            *skipped += mix_chunk(mix, count);
+            mix_gate_leave(blocking);
+        } else {
+            ++*skipped;
+        }
+        void_wave_mix_buffered(mix, count);
+        gain = pcm_mixdown(mix, output, count, gain, limited);
+        output += count * 2;
+        frames -= count;
+#ifdef __ANDROID__
+        void_audio_advance(count);
+#endif
+    }
+}
 
 /* ------------------------------------------------------------- buffers */
 static void_com_class buffer_class, ds3d_class, notify_class, listener_class;
@@ -242,9 +567,23 @@ static void_com_class buffer_class, ds3d_class, notify_class, listener_class;
 static void buffer_destroy(void_com_object *o)
 {
     dsbuf_t *b = (dsbuf_t *)o;
-    pthread_mutex_lock(&mix_lock);
+    audio_gate_lock(&mix_lock);
     for (dsbuf_t **p = &buffers; *p; p = &(*p)->next) if (*p == b) { *p = b->next; break; }
-    pthread_mutex_unlock(&mix_lock);
+#ifdef __ANDROID__
+    if (void_audio_direct()) {
+        for (dsbuf_t **p = &sync_buffers; *p; p = &(*p)->sync_next)
+            if (*p == b) { *p = b->sync_next; break; }
+        b->sync_linked = 0;
+        b->sync_next = NULL;
+        b->dead = 1;
+        b->retired_next = retired;
+        retired = b;
+        audio_gate_unlock(&mix_lock);
+        void_audio_wake();
+        return;
+    }
+#endif
+    audio_gate_unlock(&mix_lock);
     if (b->data) void_gfree(b->data);
     free(b);
 }
@@ -305,9 +644,12 @@ COM_METHOD(dsb, GetCaps, 2)
 COM_METHOD(dsb, GetCurrentPosition, 3)
 {
     dsbuf_t *b = BUFF;
-    pthread_mutex_lock(&mix_lock);
+    audio_gate_lock(&mix_lock);
+#ifdef __ANDROID__
+    buffer_refresh(b);
+#endif
     uint32_t play = b->play_pos, write = buffer_write_cursor(b);
-    pthread_mutex_unlock(&mix_lock);
+    audio_gate_unlock(&mix_lock);
     if (ARG(1)) MEM32(ARG(1)) = play;
     if (ARG(2)) MEM32(ARG(2)) = write;
     return DS_OK;
@@ -328,7 +670,12 @@ COM_METHOD(dsb, GetFrequency, 2) { MEM32(ARG(1)) = BUFF->frequency; return DS_OK
 COM_METHOD(dsb, GetStatus, 2)
 {
     dsbuf_t *b = BUFF;
+    audio_gate_lock(&mix_lock);
+#ifdef __ANDROID__
+    buffer_refresh(b);
+#endif
     MEM32(ARG(1)) = (b->playing ? DSBSTATUS_PLAYING : 0) | (b->playing && b->looping ? DSBSTATUS_LOOPING : 0);
+    audio_gate_unlock(&mix_lock);
     return DS_OK;
 }
 COM_METHOD(dsb, Initialize, 3) { return DS_OK; }
@@ -339,9 +686,12 @@ COM_METHOD(dsb, Lock, 8)
     uint32_t offset = ARG(1), bytes = ARG(2), flags = ARG(7);
     if (b->primary || !b->size) return DSERR_INVALIDCALL;
     if (flags & 1u) {
-        pthread_mutex_lock(&mix_lock);
+        audio_gate_lock(&mix_lock);
+#ifdef __ANDROID__
+        buffer_refresh(b);
+#endif
         offset = buffer_write_cursor(b);
-        pthread_mutex_unlock(&mix_lock);
+        audio_gate_unlock(&mix_lock);
     }
     if (flags & 2u) bytes = b->size;
     if (offset >= b->size || bytes > b->size) return DSERR_INVALIDPARAM;
@@ -356,43 +706,95 @@ COM_METHOD(dsb, Lock, 8)
 COM_METHOD(dsb, Play, 4)
 {
     dsbuf_t *b = BUFF;
-    pthread_mutex_lock(&mix_lock);
+    audio_gate_lock(&mix_lock);
+#ifdef __ANDROID__
+    buffer_refresh(b);
+#endif
     b->playing = 1;
+#ifdef __ANDROID__
+    if (void_audio_direct() && !b->sync_linked) {
+        b->sync_next = sync_buffers;
+        sync_buffers = b;
+        b->sync_linked = 1;
+    }
+    ++b->cmd_gen;
+    ++b->play_gen;
+    b->play_ns = void_perf_now_ns();
+    b->latency_pending = 1;
+#endif
     b->looping = (ARG(3) & DSBPLAY_LOOPING) != 0;
-    pthread_mutex_unlock(&mix_lock);
-    start_mixer();
+    audio_gate_unlock(&mix_lock);
+    void_audio_start();
     return DS_OK;
 }
 COM_METHOD(dsb, SetCurrentPosition, 2)
 {
     dsbuf_t *b = BUFF;
-    pthread_mutex_lock(&mix_lock);
+    audio_gate_lock(&mix_lock);
+#ifdef __ANDROID__
+    buffer_refresh(b);
+#endif
     b->play_pos = b->size ? (ARG(1) % b->size) / (b->block ? b->block : 1) * (b->block ? b->block : 1) : 0;
     b->frac = 0;
-    pthread_mutex_unlock(&mix_lock);
+#ifdef __ANDROID__
+    ++b->cmd_gen;
+#endif
+    audio_gate_unlock(&mix_lock);
     return DS_OK;
 }
 COM_METHOD(dsb, SetFormat, 2) { return DS_OK; }
-COM_METHOD(dsb, SetVolume, 2) { BUFF->volume = (int32_t)ARG(1); return DS_OK; }
-COM_METHOD(dsb, SetPan, 2) { BUFF->pan = (int32_t)ARG(1); return DS_OK; }
+static void parameter_gate_lock(void)
+{
+#ifdef __ANDROID__
+    if (void_audio_direct()) audio_gate_lock(&mix_lock);
+#endif
+}
+static void parameter_gate_unlock(void)
+{
+#ifdef __ANDROID__
+    if (void_audio_direct()) audio_gate_unlock(&mix_lock);
+#endif
+}
+COM_METHOD(dsb, SetVolume, 2) { parameter_gate_lock(); BUFF->volume = (int32_t)ARG(1); parameter_gate_unlock(); return DS_OK; }
+COM_METHOD(dsb, SetPan, 2) { parameter_gate_lock(); BUFF->pan = (int32_t)ARG(1); parameter_gate_unlock(); return DS_OK; }
 COM_METHOD(dsb, SetFrequency, 2)
 {
     dsbuf_t *b = BUFF;
-    pthread_mutex_lock(&mix_lock);
+    audio_gate_lock(&mix_lock);
     b->frequency = ARG(1) ? ARG(1) : b->rate;
-    pthread_mutex_unlock(&mix_lock);
+    audio_gate_unlock(&mix_lock);
     return DS_OK;
 }
 COM_METHOD(dsb, Stop, 1)
 {
     dsbuf_t *b = BUFF;
-    pthread_mutex_lock(&mix_lock);
+    audio_gate_lock(&mix_lock);
+#ifdef __ANDROID__
+    buffer_refresh(b);
+#endif
     int was = b->playing;
     b->playing = 0;
-    pthread_mutex_unlock(&mix_lock);
+#ifdef __ANDROID__
+    ++b->cmd_gen;
+    uint32_t events[64];
+    unsigned count = 0;
+    int direct = void_audio_direct();
+    if (direct && was && buffer_claim_stop(b)) {
+        for (uint32_t k = 0; k < b->notify_count; ++k)
+            if (b->notify_offset[k] == 0xFFFFFFFFu) events[count++] = b->notify_event[k];
+    }
+#endif
+    audio_gate_unlock(&mix_lock);
+#ifdef __ANDROID__
+    if (direct) {
+        for (unsigned k = 0; k < count; ++k) signal_event(events[k]);
+        return DS_OK;
+    }
+#endif
     if (was) for (uint32_t k = 0; k < b->notify_count; ++k) if (b->notify_offset[k] == 0xFFFFFFFFu) signal_event(b->notify_event[k]);
     return DS_OK;
 }
+
 COM_METHOD(dsb, Unlock, 5) { return DS_OK; }
 COM_METHOD(dsb, Restore, 1) { return DS_OK; }
 COM_METHOD(dsb, SetFX, 4) { return DSERR_CONTROLUNAVAIL; }
@@ -426,19 +828,21 @@ COM_METHOD(d3b, SetAllParameters, 3)
 {
     dsbuf_t *b = B3;
     uint32_t p = ARG(1);
+    parameter_gate_lock();
     memcpy(b->pos, GPTR(p + 4), 12);
     memcpy(&b->min_distance, GPTR(p + 52), 4);
     memcpy(&b->max_distance, GPTR(p + 56), 4);
     b->mode3d = MEM32(p + 60);
+    parameter_gate_unlock();
     return DS_OK;
 }
 COM_METHOD(d3b, SetConeAngles, 4) { return DS_OK; }
 COM_METHOD(d3b, SetConeOrientation, 5) { return DS_OK; }
 COM_METHOD(d3b, SetConeOutsideVolume, 3) { return DS_OK; }
-COM_METHOD(d3b, SetMaxDistance, 3) { B3->max_distance = fval(ARG(1)); return DS_OK; }
-COM_METHOD(d3b, SetMinDistance, 3) { B3->min_distance = fval(ARG(1)); return DS_OK; }
-COM_METHOD(d3b, SetMode, 3) { B3->mode3d = ARG(1); return DS_OK; }
-COM_METHOD(d3b, SetPosition, 5) { dsbuf_t *b = B3; b->pos[0] = fval(ARG(1)); b->pos[1] = fval(ARG(2)); b->pos[2] = fval(ARG(3)); return DS_OK; }
+COM_METHOD(d3b, SetMaxDistance, 3) { parameter_gate_lock(); B3->max_distance = fval(ARG(1)); parameter_gate_unlock(); return DS_OK; }
+COM_METHOD(d3b, SetMinDistance, 3) { parameter_gate_lock(); B3->min_distance = fval(ARG(1)); parameter_gate_unlock(); return DS_OK; }
+COM_METHOD(d3b, SetMode, 3) { parameter_gate_lock(); B3->mode3d = ARG(1); parameter_gate_unlock(); return DS_OK; }
+COM_METHOD(d3b, SetPosition, 5) { parameter_gate_lock(); dsbuf_t *b = B3; b->pos[0] = fval(ARG(1)); b->pos[1] = fval(ARG(2)); b->pos[2] = fval(ARG(3)); parameter_gate_unlock(); return DS_OK; }
 COM_METHOD(d3b, SetVelocity, 5) { return DS_OK; }
 static const void_fn ds3d_methods[] = {
     d3b_QueryInterface, d3b_AddRef, d3b_Release, d3b_GetAllParameters, d3b_GetConeAngles, d3b_GetConeOrientation,
@@ -456,7 +860,7 @@ COM_METHOD(lst, GetAllParameters, 2)
 {
     uint32_t p = ARG(1);
     if (!void_vm_writable(p, 64) || MEM32(p) != 64) return DSERR_INVALIDPARAM;
-    pthread_mutex_lock(&mix_lock);
+    audio_gate_lock(&mix_lock);
     memset(GPTR(p + 4), 0, 60);
     memcpy(GPTR(p + 4), listener_pos, 12);
     memcpy(GPTR(p + 28), listener_front, 12);
@@ -464,7 +868,7 @@ COM_METHOD(lst, GetAllParameters, 2)
     memcpy(GPTR(p + 52), &distance_factor, 4);
     memcpy(GPTR(p + 56), &rolloff, 4);
     MEMF(p + 60) = 1;
-    pthread_mutex_unlock(&mix_lock);
+    audio_gate_unlock(&mix_lock);
     return DS_OK;
 }
 COM_METHOD(lst, GetDistanceFactor, 2) { memcpy(GPTR(ARG(1)), &distance_factor, 4); return DS_OK; }
@@ -477,25 +881,27 @@ COM_METHOD(lst, SetAllParameters, 3)
 {
     uint32_t p = ARG(1);
     if (!void_vm_readable(p, 64) || MEM32(p) != 64) return DSERR_INVALIDPARAM;
-    pthread_mutex_lock(&mix_lock);
+    audio_gate_lock(&mix_lock);
     memcpy(listener_pos, GPTR(p + 4), 12);
     memcpy(listener_front, GPTR(p + 28), 12);
     memcpy(listener_top, GPTR(p + 40), 12);
     memcpy(&distance_factor, GPTR(p + 52), 4);
     memcpy(&rolloff, GPTR(p + 56), 4);
-    pthread_mutex_unlock(&mix_lock);
+    audio_gate_unlock(&mix_lock);
     return DS_OK;
 }
-COM_METHOD(lst, SetDistanceFactor, 3) { distance_factor = fval(ARG(1)); return DS_OK; }
+COM_METHOD(lst, SetDistanceFactor, 3) { parameter_gate_lock(); distance_factor = fval(ARG(1)); parameter_gate_unlock(); return DS_OK; }
 COM_METHOD(lst, SetDopplerFactor, 3) { return DS_OK; }
 COM_METHOD(lst, SetOrientation, 8)
 {
+    parameter_gate_lock();
     listener_front[0] = fval(ARG(1)); listener_front[1] = fval(ARG(2)); listener_front[2] = fval(ARG(3));
     listener_top[0] = fval(ARG(4)); listener_top[1] = fval(ARG(5)); listener_top[2] = fval(ARG(6));
+    parameter_gate_unlock();
     return DS_OK;
 }
-COM_METHOD(lst, SetPosition, 5) { listener_pos[0] = fval(ARG(1)); listener_pos[1] = fval(ARG(2)); listener_pos[2] = fval(ARG(3)); return DS_OK; }
-COM_METHOD(lst, SetRolloffFactor, 3) { rolloff = fval(ARG(1)); return DS_OK; }
+COM_METHOD(lst, SetPosition, 5) { parameter_gate_lock(); listener_pos[0] = fval(ARG(1)); listener_pos[1] = fval(ARG(2)); listener_pos[2] = fval(ARG(3)); parameter_gate_unlock(); return DS_OK; }
+COM_METHOD(lst, SetRolloffFactor, 3) { parameter_gate_lock(); rolloff = fval(ARG(1)); parameter_gate_unlock(); return DS_OK; }
 COM_METHOD(lst, SetVelocity, 5) { return DS_OK; }
 COM_METHOD(lst, CommitDeferredSettings, 1) { return DS_OK; }
 static const void_fn listener_methods[] = {
@@ -515,10 +921,10 @@ COM_METHOD(ntf, SetNotificationPositions, 3)
     dsbuf_t *b = B3;
     uint32_t count = ARG(1), list = ARG(2);
     if (count > 64) return DSERR_INVALIDPARAM;
-    pthread_mutex_lock(&mix_lock);
+    audio_gate_lock(&mix_lock);
     b->notify_count = count;
     for (uint32_t i = 0; i < count; ++i) { b->notify_offset[i] = MEM32(list + 8 * i); b->notify_event[i] = MEM32(list + 8 * i + 4); }
-    pthread_mutex_unlock(&mix_lock);
+    audio_gate_unlock(&mix_lock);
     return DS_OK;
 }
 static const void_fn notify_methods[] = { ntf_QueryInterface, ntf_AddRef, ntf_Release, ntf_SetNotificationPositions };
@@ -543,7 +949,7 @@ COM_METHOD(ds, CreateSoundBuffer, 4)
 {
     uint32_t desc = ARG(1), out = ARG(2);
     uint32_t flags = MEM32(desc + 4), bytes = MEM32(desc + 8), wfx = MEM32(desc + 16);
-    dsbuf_t *b = (dsbuf_t *)calloc(1, sizeof *b);
+    dsbuf_t *b = (dsbuf_t *)calloc(2, sizeof *b);
     b->flags = flags;
     b->primary = (flags & DSBCAPS_PRIMARYBUFFER) != 0;
     b->min_distance = 1.0f;
@@ -561,10 +967,16 @@ COM_METHOD(ds, CreateSoundBuffer, 4)
     }
     MEM32(out) = void_com_wrap(&b->com, &buffer_class, 0);
     b->com.destroy = buffer_destroy;
-    pthread_mutex_lock(&mix_lock);
+#ifdef __ANDROID__
+    b->voice = b + 1;
+    b->voice_active = b->dead = 0;
+    b->owner = NULL;
+    b->retired_next = NULL;
+#endif
+    audio_gate_lock(&mix_lock);
     b->next = buffers;
     buffers = b;
-    pthread_mutex_unlock(&mix_lock);
+    audio_gate_unlock(&mix_lock);
     if (void_verbose)
         void_log("[dsound] buffer %08X flags %08X %u bytes %u Hz %u ch %u bit", MEM32(out), flags, b->size, b->rate, b->channels, b->bits);
     return DS_OK;
@@ -583,8 +995,17 @@ COM_METHOD(ds, GetCaps, 2)
 COM_METHOD(ds, DuplicateSoundBuffer, 3)
 {
     dsbuf_t *src = buffer_of(ARG(1));
-    dsbuf_t *b = (dsbuf_t *)calloc(1, sizeof *b);
+    dsbuf_t *b = (dsbuf_t *)calloc(2, sizeof *b);
+    audio_gate_lock(&mix_lock);
+#ifdef __ANDROID__
+    buffer_refresh(src);
+    size_t offset = offsetof(dsbuf_t, primary);
+    memcpy((char *)b + offset, (const char *)src + offset,
+        offsetof(dsbuf_t, cmd_gen) - offset);
+#else
     *b = *src;
+#endif
+    audio_gate_unlock(&mix_lock);
     memset(&b->com, 0, sizeof b->com);
     memset(&b->f3d, 0, sizeof b->f3d);
     memset(&b->notify, 0, sizeof b->notify);
@@ -594,10 +1015,16 @@ COM_METHOD(ds, DuplicateSoundBuffer, 3)
     memcpy(GPTR(b->data), GPTR(src->data), src->size);
     MEM32(ARG(2)) = void_com_wrap(&b->com, &buffer_class, 0);
     b->com.destroy = buffer_destroy;
-    pthread_mutex_lock(&mix_lock);
+#ifdef __ANDROID__
+    b->voice = b + 1;
+    b->voice_active = b->dead = 0;
+    b->owner = NULL;
+    b->retired_next = NULL;
+#endif
+    audio_gate_lock(&mix_lock);
     b->next = buffers;
     buffers = b;
-    pthread_mutex_unlock(&mix_lock);
+    audio_gate_unlock(&mix_lock);
     return DS_OK;
 }
 

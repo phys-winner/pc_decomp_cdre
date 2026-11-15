@@ -264,9 +264,27 @@ static int cached_stat(const char *path, struct stat *out)
     return result;
 }
 
+/* PORT_TEXTURE_ORIGINALS=1 (GameActivity): the driver of the selected renderer cannot sample
+ * the converted textures, so the converted archives in <overlay>/data stay unread and the
+ * game opens its original CPK files. */
+static int texture_originals;
+
+static int converted_archive(const char *rest)
+{
+    while (*rest == '\\' || *rest == '/') ++rest;
+    if (strncasecmp(rest, "data", 4) || (rest[4] != '\\' && rest[4] != '/')) return 0;
+    const char *name = rest + 5;
+    if (strchr(name, '\\') || strchr(name, '/')) return 0;
+    size_t length = strlen(name);
+    return length > 4 && !strcasecmp(name + length - 4, ".cpk");
+}
+
 void void_files_set_overlay(const char *dir)
 {
     snprintf(overlay_root, sizeof overlay_root, "%s", dir ? dir : "");
+    const char *originals = getenv("PORT_TEXTURE_ORIGINALS");
+    texture_originals = originals && !strcmp(originals, "1");
+    if (texture_originals) void_log("[files] converted texture archives are not used: the selected driver lacks their formats");
 }
 
 /* The app's private, fast storage for derived data (program binaries). */
@@ -484,7 +502,8 @@ static char *to_host_ex(const char *windows_path, int flags, int *parent_exists,
     char *host = (char *)malloc(2048);
     const char *rest = norm + best_len;
     /* A regular file of the overlay replaces the installation's for reading. */
-    if ((flags & (RESOLVE_OVERLAY | RESOLVE_WRITE)) && overlay_root[0] && !strcmp(best->host, game_root) && *rest) {
+    if ((flags & (RESOLVE_OVERLAY | RESOLVE_WRITE)) && overlay_root[0] && !strcmp(best->host, game_root) && *rest &&
+        !(texture_originals && !(flags & RESOLVE_WRITE) && converted_archive(rest))) {
         int overlay_parent = 0;
         unsigned char kind = DT_UNKNOWN;
         int present = resolve_below(host, 2048, overlay_root, rest, &overlay_parent, &kind, cache_only);

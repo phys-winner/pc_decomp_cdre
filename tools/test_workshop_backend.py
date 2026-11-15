@@ -245,7 +245,7 @@ def compile_check(folder):
         (source / name).write_text((SHARED / name).read_text(encoding="utf-8").replace("package port.launcher;", "package org.crashday.port.launcher;"), encoding="utf-8")
     (source / "Work.java").write_text(WORK, encoding="utf-8")
     (source / "WorkshopBackendSelfcheck.java").write_text(HARNESS, encoding="utf-8")
-    jar = SDK / "platforms/android-37.0/android.jar"
+    jar = SDK / "platforms/android-37.2/android.jar"
     subprocess.run(["javac", "--release", "8", "-Xlint:-options", "-encoding", "UTF-8", "-cp", str(jar), "-d", str(classes), *map(str, source.glob("*.java"))], check=True)
     return classes, jar
 

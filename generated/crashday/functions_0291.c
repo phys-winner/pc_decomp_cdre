@@ -1,6 +1,7 @@
 #define RECOMP_GENERATED_CODE
 
 #include "functions.h"
+#include "crashday_thunks.h"
 
 void sub_007C9A10(void) {
     uint32_t _cf = 0;
@@ -1047,20 +1048,8 @@ L_007CA215:
 }
 
 void sub_007CA240(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007CA240u);
-
-L_007CA240:
-    ecx = 0x008FABA0u; /* 0x007CA240: mov ecx, 0x8faba0 */
-    goto L_0048A640; /* 0x007CA245: jmp 0x48a640 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0048A640: RECOMP_ITAIL(0x0048A640u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = 0x008FABA0; tail 0x0048A640 */
+    cd_ecx_set(0x007CA240u, 0x008FABA0u, 0x0048A640u);
 }
 
 void sub_007CA250(void) {
@@ -1160,20 +1149,8 @@ L_007CA2E5:
 }
 
 void sub_007CA310(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007CA310u);
-
-L_007CA310:
-    ecx = 0x0091A450u; /* 0x007CA310: mov ecx, 0x91a450 */
-    goto L_005A3EE0; /* 0x007CA315: jmp 0x5a3ee0 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_005A3EE0: RECOMP_ITAIL(0x005A3EE0u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = 0x0091A450; tail 0x005A3EE0 */
+    cd_ecx_set(0x007CA310u, 0x0091A450u, 0x005A3EE0u);
 }
 
 void sub_007CA320(void) {

@@ -26,6 +26,7 @@
 !/android/**/*.cpp
 !/android/**/*.h
 !/android/**/*.inc
+!/android/host/shaders/ff.frag
 !/android/**/*.java
 !/android/**/*.xml
 !/android/port.json
@@ -125,5 +126,6 @@
 local.properties
 signing.local.json
 STATE.md
+HANDOFF.md
 AGENTS.md
 CLAUDE.md

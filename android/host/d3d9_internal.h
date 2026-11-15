@@ -50,6 +50,7 @@ enum { D3DRTYPE_SURFACE = 1, D3DRTYPE_VOLUME, D3DRTYPE_TEXTURE, D3DRTYPE_VOLUMET
 /* D3DUSAGE */
 #define D3DUSAGE_RENDERTARGET 0x1u
 #define D3DUSAGE_DEPTHSTENCIL 0x2u
+#define D3DUSAGE_RESOLVE_ONLY 0x80000000u /* Internal presentation attachment hint, stripped from the public usage. */
 #define D3DUSAGE_WRITEONLY 0x8u
 #define D3DUSAGE_DYNAMIC 0x200u
 #define D3DUSAGE_AUTOGENMIPMAP 0x400u
@@ -107,6 +108,7 @@ typedef struct d3d_native_format {
 } d3d_native_format;
 const d3d_native_format *d3d_native_find(uint32_t fourcc);
 int d3d_native_supported(const d3d_native_format *n);
+void d3d_native_probe_vulkan(int (*supports)(const d3d_native_format *));
 uint32_t d3d_native_size(const d3d_native_format *n, uint32_t width, uint32_t height);
 /* texture_native.c: the converted image the engine's DDS loader is reading, for
  * the texture of `format` (its original DXT) and size it locks next. */
@@ -129,6 +131,7 @@ struct d3d_surface {
     void_com_object com;
     d3d_device *dev;
     uint32_t width, height, format, usage, pool, multisample;
+    int resolve_only;
     const d3d_format *fmt;
     d3d_texture *container;       /* owning texture (NULL for standalone) */
     uint32_t face, level;
@@ -190,8 +193,28 @@ typedef struct d3d_decl {
     d3d_device *dev;
     int count;
     d3d_vertex_element elements[64];
+    uint8_t input_element[14][16];
+    int inputs_indexed;
     uint32_t fvf;
 } d3d_decl;
+
+static inline const d3d_vertex_element *d3d_decl_element(const d3d_decl *decl, unsigned usage, unsigned index)
+{
+    if (!decl) return NULL;
+    if (decl->inputs_indexed && usage < 14 && index < 16) {
+        unsigned n = decl->input_element[usage][index];
+        if (!n && usage == 0) n = decl->input_element[9][index];
+        return n ? &decl->elements[n - 1] : NULL;
+    }
+    const d3d_vertex_element *position_t = NULL;
+    for (int i = 0; i < decl->count; ++i) {
+        const d3d_vertex_element *e = &decl->elements[i];
+        if (e->type >= 17 || e->usage_index != index) continue;
+        if (e->usage == usage) return e;
+        if (!position_t && usage == 0 && e->usage == 9) position_t = e;
+    }
+    return position_t;
+}
 
 typedef struct d3d_shader {
     void_com_object com;
@@ -203,8 +226,10 @@ typedef struct d3d_shader {
     uint8_t *parse_code;          /* bytecode MojoShader parses, if patched */
     uint32_t parse_size;
     GLuint gl_plain;              /* compiled without variants */
-    char *source;                 /* patched GLSL */
+    char *source;                 /* patched GLSL; not owned when lib is set */
     uint32_t sampler_types;       /* 2 bits per sampler from the bytecode */
+    const struct cdr_lib_shader *lib; /* preconverted stock shader; parse stays NULL */
+    int owns_bytes;               /* bytecode and source were malloc'd */
 } d3d_shader;
 
 typedef struct d3d_query {
@@ -237,7 +262,6 @@ typedef struct d3d_state {
     void *indices;
     void *decl;
     uint32_t fvf;
-    uint32_t world_identity;      /* Use pointer-alignment padding; keep shader constants on 64-byte boundaries. */
     void *vs, *ps;
     float material[17];
     float lights[8][26];
@@ -299,6 +323,8 @@ GLuint d3d_surface_gl_texture(d3d_surface *s, GLenum *target, GLint *level, GLin
 uint32_t d3d_texture_surface(d3d_texture *t, uint32_t face, uint32_t level);
 d3d_texture *d3d_texture_new(d3d_device *dev, uint32_t rtype, uint32_t w, uint32_t h, uint32_t d,
     uint32_t levels, uint32_t usage, uint32_t format, uint32_t pool);
+d3d_texture *d3d_texture_new_levels(d3d_device *dev, uint32_t rtype, uint32_t w, uint32_t h, uint32_t d,
+    uint32_t levels, uint32_t usage, uint32_t format, uint32_t pool, uint32_t source_levels);
 uint32_t d3d_wrap_texture(d3d_texture *t);
 void d3d_texture_level_size(d3d_texture *t, uint32_t level, uint32_t *w, uint32_t *h);
 void d3d_texture_upload_level(d3d_texture *t, uint32_t face, uint32_t level, const uint8_t *guest_data,
@@ -319,8 +345,18 @@ void d3d_stateblock_apply(d3d_stateblock *sb);
 
 /* d3d9_gl.c */
 /* GL implementation limits, filled by d3d_gl_init (0 before). */
-typedef struct { uint32_t max_texture, max_3d_texture, max_draw_buffers; int astc_ldr; } d3d_gl_limits_t;
+/* The linear BC format bits are shared with the launcher's TextureFormats mask. */
+enum { S3TC_DXT1_RGB = 1u << 0, S3TC_DXT1_RGBA = 1u << 2, S3TC_DXT3 = 1u << 4, S3TC_DXT5 = 1u << 6 };
+typedef struct {
+    uint32_t max_texture, max_3d_texture, max_draw_buffers;
+    int astc_ldr;
+    unsigned s3tc_formats;
+    int s3tc_full;
+} d3d_gl_limits_t;
 extern d3d_gl_limits_t d3d_gl_limits;
+/* Sets a shader's source; an OpenGL ES 3.0 context receives "#version 300 es". */
+void d3d_gl_shader_source(GLuint shader, const char *source);
+int d3d_gl_gles_minor(void);
 int d3d_gl_init(void);
 void d3d_gl_device_destroy(void);
 void d3d_gl_present(d3d_device *dev);
@@ -329,11 +365,13 @@ void d3d_gl_ui_pass(int enabled);
 void d3d_gl_resize_scene(d3d_device *dev);
 void d3d_gl_scene_dimensions(d3d_device *dev, uint32_t out[2]);
 void d3d_gl_ui_scale(float out[2]);
+d3d_surface *d3d_gl_ui_target(d3d_device *d, d3d_surface *surface);
+void d3d_gl_ui_rect(d3d_device *d, const uint32_t in[4], uint32_t out[4]);
+void d3d_pace_arm(int live);
 void d3d_gl_bind_targets(d3d_device *dev);
 void d3d_gl_forget_texture(GLuint tex);
 void d3d_gl_forget_buffer(GLuint buffer);
 void d3d_gl_upload_unit(void);
-void d3d_gl_apply_state(d3d_device *dev);
 int d3d_gl_draw(d3d_device *dev, uint32_t primitive, uint32_t start_vertex, uint32_t vertex_count,
     uint32_t prim_count, int indexed, uint32_t base_vertex, uint32_t start_index, uint32_t min_index,
     const void *up_vertices, uint32_t up_stride, const void *up_indices, int up_index32);
@@ -343,8 +381,10 @@ void d3d_gl_read_surface(d3d_surface *src, uint32_t dst_mem, uint32_t dst_pitch)
 void d3d_gl_fill(d3d_surface *dst, const uint32_t *rect, uint32_t color);
 void d3d_gl_dump_frame(d3d_device *dev, const char *path);
 
+struct cdr_lib_shader;
 /* d3d9_shader.c */
 d3d_shader *d3d_shader_create(d3d_device *dev, int pixel, uint32_t bytecode);
+d3d_shader *d3d_shader_from_library(d3d_device *dev, const struct cdr_lib_shader *lib);
 uint32_t d3d_wrap_shader(d3d_shader *s);
 int d3d_shader_bind(d3d_device *dev, d3d_shader *vs, d3d_shader *ps, uint32_t *attribute_mask,
     int *attribute_usage, int *attribute_index, int *attribute_count, int *needs_bgra);

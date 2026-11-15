@@ -132,7 +132,7 @@ cpp_args = ['-fPIC']
         host_tools = ROOT.parent / "frostpunk/build/dxvk-tools"
         env = os.environ.copy()
         env["PYTHONPATH"] = str(host_tools / "python")
-        ninja = SDK / "cmake/3.22.1/bin/ninja.exe"
+        ninja = SDK / "cmake/4.1.2/bin/ninja.exe"
         env["PATH"] = os.pathsep.join([str(host_tools / "glslang/bin"), str(ninja.parent), "C:/Program Files/Git/usr/bin", env["PATH"]])
         if not (OUT / "build.ninja").exists():
             run([sys.executable, "-m", "mesonbuild.mesonmain", "setup", OUT, WORK, "--cross-file", cross, "--buildtype", "release",

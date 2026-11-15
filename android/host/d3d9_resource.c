@@ -2,6 +2,8 @@
  * queries, state blocks and the implicit swap chain. */
 #include "d3d9_internal.h"
 #include "d3d9_thread.inc"
+#include "cdr_renderer.h"
+#include "cdr_vk.h"
 #include <errno.h>
 #include <time.h>
 #include "d3d9_atc.inc"
@@ -53,6 +55,11 @@ uint32_t d3d_wrap_surface(d3d_surface *s) { return s->com.guest; }
 static void run_surface_free(void *args)
 {
     d3d_surface *s = *(d3d_surface **)args;
+    if (cdr_renderer_is_vulkan()) {
+        cdr_vk_surface_destroy(s);
+        free(s);
+        return;
+    }
     if (s->gl) {
         d3d_gl_forget_texture(s->gl);
         if (s->multisample) glDeleteRenderbuffers(1, &s->gl);
@@ -71,6 +78,10 @@ static void surface_destroy(void_com_object *o)
 static void run_surface_create(void *args)
 {
     d3d_surface *s = *(d3d_surface **)args;
+    if (cdr_renderer_is_vulkan()) {
+        if (!cdr_vk_surface_create(s)) s->gl = 0;
+        return;
+    }
     if (s->multisample) {
         glGenRenderbuffers(1, &s->gl);
         glBindRenderbuffer(GL_RENDERBUFFER, s->gl);
@@ -106,7 +117,8 @@ d3d_surface *d3d_surface_create_gpu(d3d_device *dev, uint32_t w, uint32_t h, uin
     if (!s) return NULL;
     s->dev = dev;
     s->width = w ? w : 1; s->height = h ? h : 1;
-    s->format = format; s->usage = usage; s->pool = pool; s->multisample = multisample;
+    s->format = format; s->usage = usage & ~D3DUSAGE_RESOLVE_ONLY; s->pool = pool; s->multisample = multisample;
+    s->resolve_only = (usage & D3DUSAGE_RESOLVE_ONLY) != 0;
     s->fmt = d3d_format_find(format);
     s->pitch = s->fmt ? d3d_format_pitch(s->fmt, s->width) : s->width * 4;
     if (pool == D3DPOOL_SYSTEMMEM || pool == D3DPOOL_SCRATCH) {
@@ -263,25 +275,52 @@ static uint32_t surface_storage(d3d_surface *s, int *persistent)
  * the caller; samplers are separate objects, so only the name changes. */
 typedef struct { d3d_texture *t; const d3d_native_format *native; } storage_args;
 
-static void run_set_storage(void *args)
+static void create_gl_storage(d3d_texture *t, const d3d_native_format *native, int allow_s3tc)
 {
-    const storage_args *a = (const storage_args *)args;
-    d3d_texture *t = a->t;
-    const d3d_native_format *native = a->native ? a->native : atc_for_texture(t);
-    GLuint old = t->gl;
+    if (!native && allow_s3tc) native = s3tc_for_texture(t);
+    if (!native) native = atc_for_texture(t);
     glGenTextures(1, &t->gl);
     d3d_gl_upload_unit();
     glBindTexture(t->target, t->gl);
-    glTexStorage2D(t->target, (GLsizei)t->levels, native ? native->internal : t->fmt->internal, (GLsizei)t->width,
-                   (GLsizei)t->height);
+    if (is_s3tc_storage(native)) {
+        /* DXT-only extensions do not require support for immutable storage. */
+        for (int face = 0; face < t->faces; ++face) {
+            for (uint32_t level = 0; level < t->levels; ++level) {
+                uint32_t w, h;
+                level_dims(t->width, t->height, level, &w, &h);
+                glCompressedTexImage2D(face_target(t, (uint32_t)face), (GLint)level, native->internal,
+                    (GLsizei)w, (GLsizei)h, 0, (GLsizei)d3d_native_size(native, w, h), NULL);
+            }
+        }
+        GLenum e = glGetError();
+        if (e) {
+            void_log("[texture] %.4s storage %ux%u: GL error %04X", (const char *)&native->fourcc, t->width, t->height, e);
+            native = atc_for_texture(t);
+            glBindTexture(t->target, t->gl);
+        }
+    }
+    if (!is_s3tc_storage(native)) {
+        GLenum internal = native ? native->internal : t->fmt->internal;
+        if (t->target == GL_TEXTURE_3D)
+            glTexStorage3D(t->target, (GLsizei)t->levels, internal, (GLsizei)t->width, (GLsizei)t->height, (GLsizei)t->depth);
+        else
+            glTexStorage2D(t->target, (GLsizei)t->levels, internal, (GLsizei)t->width, (GLsizei)t->height);
+    }
     glTexParameteri(t->target, GL_TEXTURE_MAX_LEVEL, (GLint)t->levels - 1);
     apply_swizzle(t->target, t->fmt, t->usage);
+    GLenum e = glGetError();
+    if (e) void_log("[d3d9] texture %ux%u levels %u format %u: GL error %04X", t->width, t->height,
+                    t->levels, native ? native->fourcc : t->format, e);
+    TEX_RT(t)->rt_native = native;
+}
+
+static void run_set_storage(void *args)
+{
+    const storage_args *a = (const storage_args *)args;
+    GLuint old = a->t->gl;
+    create_gl_storage(a->t, a->native, 1);
     d3d_gl_forget_texture(old);
     glDeleteTextures(1, &old);
-    GLenum e = glGetError();
-    if (e) void_log("[d3d9] texture %ux%u storage %.4s: GL error %04X", t->width, t->height,
-                    native ? (const char *)&native->fourcc : "dxt", e);
-    TEX_RT(t)->rt_native = native;
 }
 
 static void texture_set_storage(d3d_texture *t, const d3d_native_format *native)
@@ -301,6 +340,11 @@ COM_METHOD(surf, LockRect, 4)
     uint32_t out = ARG(1), rect = ARG(2), flags = ARG(3);
     if (s->locked || s->multisample) return D3DERR_INVALIDCALL;
     if (!s->fmt) return D3DERR_INVALIDCALL;
+    if (s->fmt->block_bytes) {
+        void_log("[texture] LockRect %.4s texture=%08X size=%ux%u face=%u level=%u flags=%08X caller=%08X",
+                 (const char *)&s->format, s->container ? s->container->com.guest : s->com.guest,
+                 s->width, s->height, s->face, s->level, flags, g_cur_func);
+    }
     int persistent;
     uint32_t mem = surface_storage(s, &persistent);
     s->lock_mem = mem;
@@ -330,6 +374,15 @@ static void run_surface_upload(void *args)
 {
     const surface_upload_args *a = (const surface_upload_args *)args;
     d3d_surface *s = a->s;
+    if (cdr_renderer_is_vulkan()) {
+        void *owned = NULL;
+        size_t size = 0;
+        const void *data = d3d_format_convert(s->fmt, (const uint8_t *)(a + 1), a->w, a->h, a->pitch, &owned, &size, 0);
+        uint32_t row = a->h ? (uint32_t)(size / a->h) : a->pitch;
+        cdr_vk_surface_upload(s, a->x, a->y, a->w, a->h, data, row ? row : a->pitch, size);
+        free(owned);
+        return;
+    }
     void *owned;
     size_t size;
     const void *gl_data = d3d_format_convert(s->fmt, (const uint8_t *)(a + 1), a->w, a->h, a->pitch, &owned, &size, 1);
@@ -367,6 +420,10 @@ static void surface_upload_rect(d3d_surface *s, uint32_t mem, const uint32_t *re
     if (x1 > s->width) x1 = s->width;
     if (y1 > s->height) y1 = s->height;
     if (x1 <= x0 || y1 <= y0) return;
+    if (s->container && !d3d_gl_limits.s3tc_full && is_s3tc_storage(TEX_RT(s->container)->rt_native)) {
+        if (x1 == s->width && (x1 & 3u)) x0 = 0;
+        if (y1 == s->height && (y1 & 3u)) y0 = 0;
+    }
     uint32_t offset = s->fmt->block_bytes ? (y0 / 4) * s->pitch + (x0 / 4) * s->fmt->block_bytes
                                           : y0 * s->pitch + x0 * (s->fmt->bits / 8);
     const uint8_t *data = (const uint8_t *)GPTR(mem + offset);
@@ -458,9 +515,18 @@ static void_com_class surface_class = { "IDirect3DSurface9", 17, surface_methods
 /* ================================================================ textures */
 static void_com_class texture_class, cube_class, volume_class;
 
+extern void d3d_gamma_drop(d3d_texture *t);
+
 static void run_texture_free(void *args)
 {
     d3d_texture *t = *(d3d_texture **)args;
+    d3d_gamma_drop(t);
+    if (cdr_renderer_is_vulkan()) {
+        cdr_vk_texture_destroy(t);
+        free(t->surfaces);
+        free(t);
+        return;
+    }
     if (t->gl) { d3d_gl_forget_texture(t->gl); glDeleteTextures(1, &t->gl); }
     free(t->surfaces);
     free(t);
@@ -492,30 +558,22 @@ void d3d_texture_level_size(d3d_texture *t, uint32_t level, uint32_t *w, uint32_
     level_dims(t->width, t->height, level, w, h);
 }
 
+typedef struct { d3d_texture *t; uint32_t source_levels; } texture_create_args;
+
 static void run_texture_create(void *args)
 {
-    d3d_texture *t = *(d3d_texture **)args;
-    const d3d_native_format *native = TEX_RT(t)->rt_native;
-    if (!native) TEX_RT(t)->rt_native = native = atc_for_texture(t);
-    GLenum internal = native ? native->internal : t->fmt->internal;
-    glGenTextures(1, &t->gl);
-    d3d_gl_upload_unit();
-    glBindTexture(t->target, t->gl);
-    if (t->target == GL_TEXTURE_3D)
-        glTexStorage3D(GL_TEXTURE_3D, (GLsizei)t->levels, internal, (GLsizei)t->width, (GLsizei)t->height, (GLsizei)t->depth);
-    else
-        glTexStorage2D(t->target, (GLsizei)t->levels, internal, (GLsizei)t->width, (GLsizei)t->height);
-    glTexParameteri(t->target, GL_TEXTURE_MAX_LEVEL, (GLint)t->levels - 1);
-    apply_swizzle(t->target, t->fmt, t->usage);
-    GLenum e = glGetError();
-    if (e && native) void_log("[d3d9] converted texture %ux%u levels %u format %.4s: GL error %04X", t->width, t->height,
-                              t->levels, (const char *)&native->fourcc, e);
-    else if (e) void_log("[d3d9] texture %ux%u levels %u format %u: GL error %04X", t->width, t->height, t->levels,
-                         t->format, e);
+    const texture_create_args *a = (const texture_create_args *)args;
+    d3d_texture *t = a->t;
+    if (cdr_renderer_is_vulkan()) {
+        if (!cdr_vk_texture_create(t)) t->gl = 0;
+        return;
+    }
+    /* GLES cannot generate missing mipmaps for compressed storage. */
+    create_gl_storage(t, TEX_RT(t)->rt_native, a->source_levels >= t->levels);
 }
 
-d3d_texture *d3d_texture_new(d3d_device *dev, uint32_t rtype, uint32_t w, uint32_t h, uint32_t d,
-    uint32_t levels, uint32_t usage, uint32_t format, uint32_t pool)
+d3d_texture *d3d_texture_new_levels(d3d_device *dev, uint32_t rtype, uint32_t w, uint32_t h, uint32_t d,
+    uint32_t levels, uint32_t usage, uint32_t format, uint32_t pool, uint32_t source_levels)
 {
     const d3d_format *f = d3d_format_find(format);
     if (!f || !w || !h) return NULL;
@@ -536,9 +594,16 @@ d3d_texture *d3d_texture_new(d3d_device *dev, uint32_t rtype, uint32_t w, uint32
         t->sysmem = (uint32_t *)calloc((size_t)t->faces * levels, sizeof *t->sysmem);
     if (pool != D3DPOOL_SYSTEMMEM && pool != D3DPOOL_SCRATCH && f->internal) {
         TEX_RT(t)->has_gl = 1;
-        d3d_rt_call(run_texture_create, &t, sizeof t);
+        texture_create_args a = { t, source_levels };
+        d3d_rt_call(run_texture_create, &a, sizeof a);
     }
     return t;
+}
+
+d3d_texture *d3d_texture_new(d3d_device *dev, uint32_t rtype, uint32_t w, uint32_t h, uint32_t d,
+    uint32_t levels, uint32_t usage, uint32_t format, uint32_t pool)
+{
+    return d3d_texture_new_levels(dev, rtype, w, h, d, levels, usage, format, pool, UINT32_MAX);
 }
 
 d3d_texture *d3d_texture_new_native(d3d_device *dev, uint32_t rtype, uint32_t w, uint32_t h, uint32_t levels,
@@ -563,7 +628,8 @@ d3d_texture *d3d_texture_new_native(d3d_device *dev, uint32_t rtype, uint32_t w,
     /* No system copy: the game never gets these blocks back (they are not DXT). */
     TEX_RT(t)->has_gl = 1;
     TEX_RT(t)->rt_native = native;
-    d3d_rt_call(run_texture_create, &t, sizeof t);
+    texture_create_args a = { t, UINT32_MAX };
+    d3d_rt_call(run_texture_create, &a, sizeof a);
     return t;
 }
 
@@ -573,6 +639,10 @@ static void run_native_upload(void *args)
 {
     const native_upload_args *a = (const native_upload_args *)args;
     d3d_texture *t = a->t;
+    if (cdr_renderer_is_vulkan()) {
+        cdr_vk_texture_upload(t, a->face, a->level, 0, 0, a->w, a->h, a + 1, a->size, 1);
+        return;
+    }
     uint64_t start = void_perf_now_ns();
     d3d_gl_upload_unit();
     glBindTexture(t->target, t->gl);
@@ -646,26 +716,49 @@ static void run_texture_upload(void *args)
     const texture_upload_args *a = (const texture_upload_args *)args;
     d3d_texture *t = a->t;
     uint32_t face = a->face, level = a->level;
+    if (cdr_renderer_is_vulkan()) {
+        if (cdr_vk_texture_upload_bc(t, face, level, a->x, a->y, a->w, a->h, (const uint8_t *)(a + 1), a->pitch))
+            return;
+        void *owned = NULL;
+        size_t size = 0;
+        const void *data = d3d_format_convert(t->fmt, (const uint8_t *)(a + 1), a->w, a->h, a->pitch, &owned, &size, 0);
+        cdr_vk_texture_upload(t, face, level, a->x, a->y, a->w, a->h, data, size, 0);
+        free(owned);
+        if (level == 0 && (t->usage & D3DUSAGE_AUTOGENMIPMAP)) t->mips_dirty = 1;
+        return;
+    }
     const d3d_native_format *native = TEX_RT(t)->rt_native;
-    if (is_atc_storage(native)) {
-        size_t bytes = (size_t)((a->w + 3) / 4) * ((a->h + 3) / 4) * 16;
-        uint8_t *blocks = (uint8_t *)malloc(bytes);
-        if (!blocks) void_fatal("ATC texture upload allocation failed: %zu", bytes);
+    int atc = is_atc_storage(native);
+    if (atc || is_s3tc_storage(native)) {
         uint64_t start = void_perf_now_ns();
-        d3d_atc_transcode(t->fmt->conv, (const uint8_t *)(a + 1), a->w, a->h, a->pitch, blocks);
+        uint32_t row = d3d_format_pitch(t->fmt, a->w), rows = d3d_format_rows(t->fmt, a->h);
+        size_t bytes = (size_t)row * rows;
+        const uint8_t *blocks = (const uint8_t *)(a + 1);
+        uint8_t *packed = NULL;
+        if (atc || (a->pitch != row && rows > 1)) {
+            packed = (uint8_t *)malloc(bytes);
+            if (!packed) void_fatal("Compressed texture upload allocation failed: %zu", bytes);
+            if (atc) d3d_atc_transcode(t->fmt->conv, blocks, a->w, a->h, a->pitch, packed);
+            else for (uint32_t y = 0; y < rows; ++y)
+                memcpy(packed + (size_t)y * row, blocks + (size_t)y * a->pitch, row);
+            blocks = packed;
+        }
         d3d_gl_upload_unit();
         glBindTexture(t->target, t->gl);
         glCompressedTexSubImage2D(face_target(t, face), (GLint)level, (GLint)a->x, (GLint)a->y,
             (GLsizei)a->w, (GLsizei)a->h, native->internal, (GLsizei)bytes, blocks);
         GLenum error = glGetError();
-        if (error) void_log("[d3d9] ATC upload %ux%u level %u: GL error %04X", a->w, a->h, level, error);
-        free(blocks);
+        if (error) void_log("[texture] %.4s upload %ux%u at %u,%u level %u: GL error %04X",
+                            (const char *)&native->fourcc, a->w, a->h, a->x, a->y, level, error);
+        free(packed);
         void_perf_add(VOID_PERF_TEXTURE, void_perf_now_ns() - start, bytes);
-        atc_uploaded_bytes += bytes;
-        atc_rgba_bytes += (uint64_t)a->w * a->h * 4;
-        if (!(atc_uploads++ % 256)) void_log("[texture] ATC uploads %llu, %.1f MiB (RGBA equivalent %.1f MiB)",
-            (unsigned long long)atc_uploads, (double)atc_uploaded_bytes / 1048576.0,
-            (double)atc_rgba_bytes / 1048576.0);
+        if (atc) {
+            atc_uploaded_bytes += bytes;
+            atc_rgba_bytes += (uint64_t)a->w * a->h * 4;
+            if (!(atc_uploads++ % 256)) void_log("[texture] ATC uploads %llu, %.1f MiB (RGBA equivalent %.1f MiB)",
+                (unsigned long long)atc_uploads, (double)atc_uploaded_bytes / 1048576.0,
+                (double)atc_rgba_bytes / 1048576.0);
+        }
         return;
     }
     void *owned;
@@ -731,6 +824,11 @@ void d3d_texture_upload_level(d3d_texture *t, uint32_t face, uint32_t level, con
 
 static void gl_generate_mips(d3d_texture *t)
 {
+    if (cdr_renderer_is_vulkan()) {
+        cdr_vk_generate_mips(t);
+        t->mips_dirty = 0;
+        return;
+    }
     if (!t->gl || t->levels < 2 || TEX_RT(t)->rt_native) return;   /* converted textures store every level */
     d3d_gl_upload_unit();
     glBindTexture(t->target, t->gl);
@@ -995,6 +1093,7 @@ static void buffer_destroy(void_com_object *o)
 static void run_buffer_create(void *args)
 {
     d3d_buffer *b = *(d3d_buffer **)args;
+    if (cdr_renderer_is_vulkan()) return;
     glGenBuffers(1, &b->gl);
     /* Created through the copy target, which no vertex array object records. */
     glBindBuffer(GL_COPY_WRITE_BUFFER, b->gl);
@@ -1057,8 +1156,9 @@ void d3d_buffer_flush(d3d_buffer *b)
          * queued draws read, so write without waiting for the GPU. A plain
          * glBufferSubData into a buffer in flight makes Mali copy the whole
          * buffer or stall (map: CPU-skinned segments appended draw by draw). */
+        /* No GL_MAP_INVALIDATE_RANGE_BIT: with it Qualcomm's driver garbles bytes outside the range that queued draws still read (The Sims 2, Adreno 650/735, 2026-11-22; wiki note 23). */
         void *dst = glMapBufferRange(target, b->dirty_lo, length,
-            GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT | GL_MAP_INVALIDATE_RANGE_BIT);
+            GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT);
         if (dst) {
             memcpy(dst, src, length);
             glUnmapBuffer(target);
@@ -1136,6 +1236,7 @@ static void run_buffer_lock(void *args)
     ++BUF_RT(b)->rt_locks;
     if (!(flags & D3DLOCK_READONLY)) {
         b->bounds_count = 0;
+        if (cdr_renderer_is_vulkan()) return;
         if (!b->dirty_pages && !offset && size == b->size && (flags & D3DLOCK_NOOVERWRITE)) {
             uint32_t pages = b->size / BUFFER_PAGE_SIZE + (b->size % BUFFER_PAGE_SIZE != 0);
             b->dirty_pages = (uint8_t *)calloc(pages, 1);
@@ -1186,7 +1287,8 @@ COM_METHOD(buf, Lock, 5)
 static void run_buffer_unlock(void *args)
 {
     d3d_buffer *b = *(d3d_buffer **)args;
-    if (--BUF_RT(b)->rt_locks == 0 && !b->dirty_pages) d3d_buffer_flush(b);
+    if (--BUF_RT(b)->rt_locks == 0 && !b->dirty_pages && !cdr_renderer_is_vulkan())
+        d3d_buffer_flush(b);
 }
 
 COM_METHOD(buf, Unlock, 1)
@@ -1225,6 +1327,8 @@ static void decl_add(d3d_decl *d, uint16_t stream, uint16_t offset, uint8_t type
     if (d->count >= 64) return;
     d3d_vertex_element *e = &d->elements[d->count++];
     e->stream = stream; e->offset = offset; e->type = type; e->method = 0; e->usage = usage; e->usage_index = index;
+    if (type < 17 && usage < 14 && index < 16 && !d->input_element[usage][index])
+        d->input_element[usage][index] = (uint8_t)d->count;
 }
 
 static const uint8_t type_sizes[] = {4, 8, 12, 16, 4, 4, 4, 8, 4, 4, 8, 4, 8, 4, 4, 4, 8, 0};
@@ -1234,6 +1338,7 @@ uint32_t d3d_decl_create(d3d_device *dev, uint32_t elements, uint32_t fvf)
     d3d_decl *d = (d3d_decl *)calloc(1, sizeof *d);
     d->dev = dev;
     d->fvf = fvf;
+    d->inputs_indexed = 1;
     if (elements) {
         for (uint32_t e = elements; MEM16(e) != 0xFF && d->count < 64; e += 8)
             decl_add(d, MEM16(e), MEM16(e + 2), MEM8(e + 4), MEM8(e + 6), MEM8(e + 7));
@@ -1355,6 +1460,11 @@ static void watch_remove(d3d_query *q)
 static int query_answer(d3d_query *q)
 {
     if (q->type == 8) {
+        if (cdr_renderer_is_vulkan()) {
+            if (!cdr_vk_query_ready(q)) return 0;
+            query_publish(q, 1);
+            return 1;
+        }
         if (q->fence) {
             GLenum r = glClientWaitSync(q->fence, 0, 0);
             if (r == GL_TIMEOUT_EXPIRED) return 0;
@@ -1385,7 +1495,11 @@ int d3d_query_watch(int idle)
         watch_head = (watch_head + 1) % watch_cap;
         --watch_count;
     }
-    if (idle && watch_count && !watch_flushed) { glFlush(); watch_flushed = 1; }
+    if (idle && watch_count && !watch_flushed) {
+        if (cdr_renderer_is_vulkan()) cdr_vk_flush();
+        else glFlush();
+        watch_flushed = 1;
+    }
     return watch_count != 0;
 }
 
@@ -1395,7 +1509,11 @@ static void run_query_poll(void *args)
 {
     const poll_args *a = (const poll_args *)args;
     d3d_query *q = a->q;
-    if (a->flush) { glFlush(); watch_flushed = 1; }
+    if (a->flush) {
+        if (cdr_renderer_is_vulkan()) cdr_vk_flush();
+        else glFlush();
+        watch_flushed = 1;
+    }
     if (!answered(q)) query_answer(q);
     atomic_store_explicit(&QRY_RT(q)->polling, 0, memory_order_release);
 }
@@ -1404,6 +1522,7 @@ static void run_query_destroy(void *args)
 {
     d3d_query *q = *(d3d_query **)args;
     watch_remove(q);
+    if (cdr_renderer_is_vulkan()) { free(q); return; }
     if (q->type == 9 && q->issued) glEndQuery(GL_ANY_SAMPLES_PASSED_CONSERVATIVE);
     if (q->gl) glDeleteQueries(1, &q->gl);
     if (q->fence) glDeleteSync(q->fence);
@@ -1419,6 +1538,7 @@ static void query_destroy(void_com_object *o)
 static void run_query_create(void *args)
 {
     d3d_query *q = *(d3d_query **)args;
+    if (cdr_renderer_is_vulkan()) return;
     if (q->type == 9) glGenQueries(1, &q->gl);
 }
 
@@ -1488,6 +1608,18 @@ static void run_query_issue(void *args)
     d3d_query *q = a->q;
     uint32_t flags = a->flags;
     QRY_RT(q)->rt_serial = a->serial;
+    if (cdr_renderer_is_vulkan()) {
+        if (q->type == 9 && (flags & 1u)) {
+            q->ended = QUERY_VISIBLE;
+            q->issued = 0;
+            query_publish(q, QUERY_VISIBLE);
+        } else if (q->type == 8 && (flags & 1u)) {
+            cdr_vk_query_event(q);
+            q->ended = 1;
+            watch_push(q);
+        }
+        return;
+    }
     if (q->type == 9) {
         if (flags & 2u) {
             if (q->issued) glEndQuery(GL_ANY_SAMPLES_PASSED_CONSERVATIVE);
@@ -1663,7 +1795,6 @@ static const stateblock_ex *stateblock_plan(d3d_stateblock *sb)
     plan_items(x, offsetof(d3d_state, stream_stride), 4, sb->rec_stream, 16);
     plan_items(x, offsetof(d3d_state, stream_freq), 4, sb->rec_stream, 16);
     if (sb->rec_fvf) plan_add(x, offsetof(d3d_state, fvf), sizeof sb->state.fvf);
-    if (sb->rec_transform[256]) plan_items(x, offsetof(d3d_state, world_identity), 4, sb->rec_transform + 256, 1);
     if (sb->rec_material) plan_add(x, offsetof(d3d_state, material), sizeof sb->state.material);
     plan_items(x, offsetof(d3d_state, lights), sizeof sb->state.lights[0], sb->rec_light, 8);
     plan_items(x, offsetof(d3d_state, light_enable), sizeof sb->state.light_enable[0], sb->rec_light, 8);
@@ -1787,10 +1918,13 @@ COM_METHOD(sc, Release, 1) { return void_com_release(&SC->com); }
 COM_METHOD(sc, Present, 6)
 {
     swapchain_t *s = SC;
+    extern void crashday_adpf_work_end(void), crashday_adpf_work_begin(void);
+    crashday_adpf_work_end(); /* as dev_Present (d3d9_device.c) */
     d3d_gl_present(s->dev);
     ++s->dev->frame;
     d3d_gl_frame_pace();
     if (recomp_yield_hook) recomp_yield_hook();
+    crashday_adpf_work_begin();
     return D3D_OK;
 }
 COM_METHOD(sc, GetFrontBufferData, 2) { return D3DERR_INVALIDCALL; }

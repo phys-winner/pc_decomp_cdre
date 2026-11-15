@@ -35,7 +35,7 @@ class AndroidContractsTest(unittest.TestCase):
         self.assertIn("if (target.exists()) continue;", storage)
         self.assertIn("StandardCopyOption.ATOMIC_MOVE", storage)
         self.assertIn("legacy data retained", storage)
-        self.assertIn("CrashdayTextureBackend.applyOverrides(game, images, userdata)", activity)
+        self.assertIn("CrashdayTextureBackend.applyOverrides(game, images, userdata, launch.renderer())", activity)
         backend = read("android/app/src/org/crashday/port/CrashdayTextureBackend.java")
         self.assertIn('new File(profile, "overlay/images/crashday.exe")', backend)
         self.assertIn('new File(profile, "texture-work/crashday.exe.tmp")', backend)
@@ -248,11 +248,16 @@ class AndroidContractsTest(unittest.TestCase):
     def test_audio_reopens_after_background(self):
         audio = read("android/host/android_audio.c")
         android = read("android/host/android_main.c")
-        self.assertIn("pthread_cond_wait(&audio_cond, &audio_lock)", audio)
+        self.assertIn("lifecycle != control->lifecycle", audio)
         self.assertIn("audio_close();", audio)
-        self.assertIn("audio_open();", audio)
+        self.assertIn("audio_open_mode(AAUDIO_PERFORMANCE_MODE_LOW_LATENCY, control->extra)", audio)
+        self.assertIn("audio_open_mode(AAUDIO_PERFORMANCE_MODE_NONE, control->extra)", audio)
+        # Launcher option low_latency_audio: on, the data callback; off (default), the control
+        # thread is the only writer (test_audio_recovery.py covers both).
+        self.assertIn("if (!audio_writer) AAudioStreamBuilder_setDataCallback(builder, audio_render, NULL)", audio)
+        self.assertIn('getenv("PORT_OPTION_LOW_LATENCY_AUDIO")', audio)
+        self.assertEqual(audio.count("AAudioStream_write("), 1)
         self.assertIn("void_audio_lifecycle_changed();", android)
-        self.assertIn("capacity < 2880 ? capacity : 2880", audio)
 
     def test_crash_trigger_is_limited_to_qa(self):
         activity = read("android/app/src/org/crashday/port/GameActivity.java")

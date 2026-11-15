@@ -251,7 +251,7 @@ class HardwareInputTest(unittest.TestCase):
             code = code.replace("/* " + marker + " */", method(activity, signature))
         for kind, name in (("INPUT", "InputDevice"), ("KEY", "KeyEvent"), ("MOTION", "MotionEvent")):
             api = subprocess.check_output([str(JAVA / "javap.exe"), "-constants", "-classpath",
-                str(SDK / "platforms/android-37.0/android.jar"), "android.view." + name], text=True)
+                str(SDK / "platforms/android-37.2/android.jar"), "android.view." + name], text=True)
             constants = re.findall(r"public static final int (\w+) = (-?\d+);", api)
             self.assertTrue(constants)
             code = code.replace("/* " + kind + "_CONSTANTS */", "\n".join(f"static final int {k}={v};" for k, v in constants))

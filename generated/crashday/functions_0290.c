@@ -1,6 +1,7 @@
 #define RECOMP_GENERATED_CODE
 
 #include "functions.h"
+#include "crashday_thunks.h"
 
 void sub_007C7860(void) {
     uint32_t _cf = 0;
@@ -1521,19 +1522,8 @@ L_007C83C0:
 }
 
 void sub_007C8440(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007C8440u);
-
-L_007C8440:
-    goto L_0052DF80; /* 0x007C8440: jmp 0x52df80 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0052DF80: RECOMP_ITAIL(0x0052DF80u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* tail 0x0052DF80 */
+    cd_tail(0x007C8440u, 0x0052DF80u);
 }
 
 void sub_007C8450(void) {
@@ -1889,19 +1879,8 @@ L_007C86F5:
 }
 
 void sub_007C8720(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007C8720u);
-
-L_007C8720:
-    goto L_00541330; /* 0x007C8720: jmp 0x541330 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_00541330: RECOMP_ITAIL(0x00541330u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* tail 0x00541330 */
+    cd_tail(0x007C8720u, 0x00541330u);
 }
 
 void sub_007C8730(void) {
@@ -2470,20 +2449,8 @@ L_007C8B00:
 }
 
 void sub_007C8BA0(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007C8BA0u);
-
-L_007C8BA0:
-    ecx = 0x008F8FD0u; /* 0x007C8BA0: mov ecx, 0x8f8fd0 */
-    goto L_0052DD40; /* 0x007C8BA5: jmp 0x52dd40 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0052DD40: RECOMP_ITAIL(0x0052DD40u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = 0x008F8FD0; tail 0x0052DD40 */
+    cd_ecx_set(0x007C8BA0u, 0x008F8FD0u, 0x0052DD40u);
 }
 
 void sub_007C8BB0(void) {
@@ -2570,20 +2537,8 @@ L_007C8C35:
 }
 
 void sub_007C8C60(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007C8C60u);
-
-L_007C8C60:
-    ecx = 0x008F8E80u; /* 0x007C8C60: mov ecx, 0x8f8e80 */
-    goto L_0054F150; /* 0x007C8C65: jmp 0x54f150 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0054F150: RECOMP_ITAIL(0x0054F150u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = 0x008F8E80; tail 0x0054F150 */
+    cd_ecx_set(0x007C8C60u, 0x008F8E80u, 0x0054F150u);
 }
 
 void sub_007C8C70(void) {
@@ -3075,37 +3030,13 @@ L_007C9015:
 }
 
 void sub_007C9040(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007C9040u);
-
-L_007C9040:
-    ecx = 0x00865600u; /* 0x007C9040: mov ecx, 0x865600 */
-    goto L_0052DEC0; /* 0x007C9045: jmp 0x52dec0 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0052DEC0: RECOMP_ITAIL(0x0052DEC0u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = 0x00865600; tail 0x0052DEC0 */
+    cd_ecx_set(0x007C9040u, 0x00865600u, 0x0052DEC0u);
 }
 
 void sub_007C9050(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007C9050u);
-
-L_007C9050:
-    ecx = 0x00865688u; /* 0x007C9050: mov ecx, 0x865688 */
-    goto L_0052DEC0; /* 0x007C9055: jmp 0x52dec0 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0052DEC0: RECOMP_ITAIL(0x0052DEC0u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = 0x00865688; tail 0x0052DEC0 */
+    cd_ecx_set(0x007C9050u, 0x00865688u, 0x0052DEC0u);
 }
 
 void sub_007C9060(void) {
@@ -3397,71 +3328,23 @@ L_007C9275:
 }
 
 void sub_007C92A0(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007C92A0u);
-
-L_007C92A0:
-    ecx = 0x008FA550u; /* 0x007C92A0: mov ecx, 0x8fa550 */
-    goto L_0054F150; /* 0x007C92A5: jmp 0x54f150 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0054F150: RECOMP_ITAIL(0x0054F150u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = 0x008FA550; tail 0x0054F150 */
+    cd_ecx_set(0x007C92A0u, 0x008FA550u, 0x0054F150u);
 }
 
 void sub_007C92B0(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007C92B0u);
-
-L_007C92B0:
-    ecx = 0x008FA690u; /* 0x007C92B0: mov ecx, 0x8fa690 */
-    goto L_0054F150; /* 0x007C92B5: jmp 0x54f150 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0054F150: RECOMP_ITAIL(0x0054F150u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = 0x008FA690; tail 0x0054F150 */
+    cd_ecx_set(0x007C92B0u, 0x008FA690u, 0x0054F150u);
 }
 
 void sub_007C92C0(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007C92C0u);
-
-L_007C92C0:
-    ecx = 0x00865940u; /* 0x007C92C0: mov ecx, 0x865940 */
-    goto L_0052DEC0; /* 0x007C92C5: jmp 0x52dec0 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0052DEC0: RECOMP_ITAIL(0x0052DEC0u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = 0x00865940; tail 0x0052DEC0 */
+    cd_ecx_set(0x007C92C0u, 0x00865940u, 0x0052DEC0u);
 }
 
 void sub_007C92D0(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007C92D0u);
-
-L_007C92D0:
-    ecx = 0x00865990u; /* 0x007C92D0: mov ecx, 0x865990 */
-    goto L_004A74F0; /* 0x007C92D5: jmp 0x4a74f0 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_004A74F0: RECOMP_ITAIL(0x004A74F0u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = 0x00865990; tail 0x004A74F0 */
+    cd_ecx_set(0x007C92D0u, 0x00865990u, 0x004A74F0u);
 }
 
 void sub_007C92E0(void) {
@@ -4317,20 +4200,8 @@ L_007C9955:
 }
 
 void sub_007C9980(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007C9980u);
-
-L_007C9980:
-    ecx = 0x008657E8u; /* 0x007C9980: mov ecx, 0x8657e8 */
-    goto L_0052DEC0; /* 0x007C9985: jmp 0x52dec0 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0052DEC0: RECOMP_ITAIL(0x0052DEC0u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = 0x008657E8; tail 0x0052DEC0 */
+    cd_ecx_set(0x007C9980u, 0x008657E8u, 0x0052DEC0u);
 }
 
 void sub_007C9990(void) {

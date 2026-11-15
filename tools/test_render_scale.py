@@ -13,15 +13,17 @@ OUT = ROOT / 'build/tests/render-scale'
 class RenderScaleTest(unittest.TestCase):
     def test_choices_persistence_and_startup(self):
         activity = (ROOT / 'android/app/src/org/crashday/port/GameActivity.java').read_text(encoding='utf-8')
-        initialize = '\n'.join(line for line in activity.splitlines()
-                               if 'renderScale = getIntent().getIntExtra' in line or 'if (renderScale <' in line)
-        self.assertEqual(len(initialize.splitlines()), 2)
+        start = activity.index('int defaultScale =')
+        initialize = activity[start:activity.index('language = GameLanguage.validate', start)]
         methods = '\n'.join(method(activity, signature) for signature in
                             ('void changeRenderScale(int direction)', 'String renderScaleLabel()', 'String upscalerName()'))
         fixture = r'''
 public class RenderScaleProbe {
- int renderScale=100,upscaler,runningUpscaler;Integer override;
- static class Prefs {int value=100;int getInt(String key,int fallback){return value;}
+ int uiScale=100,renderScale=100,upscaler,runningUpscaler;Integer override;
+ static class Build {static String MANUFACTURER="other",MODEL="other";static class VERSION {static int SDK_INT=30;}}
+ static class Launch {String renderer="gles";String renderer(){return renderer;}}
+ Launch launch=new Launch();
+ static class Prefs {Integer value;int getInt(String key,int fallback){return value==null?fallback:value;}
   Prefs edit(){return this;}Prefs putInt(String key,int v){assert key.equals("renderScale");value=v;return this;}void apply(){}
  }
  Prefs preferences=new Prefs();
@@ -40,7 +42,13 @@ public class RenderScaleProbe {
   restarted.preferences=p.preferences;restarted.load();assert restarted.renderScale==200;
   for(int v:new int[]{Integer.MIN_VALUE,0,24,26,99,201,225,Integer.MAX_VALUE}){p.preferences.value=v;p.load();assert p.renderScale==100;}
   p.override=200;p.load();assert p.renderScale==200;p.override=201;p.load();assert p.renderScale==100;
-  for(int mode=1;mode<=2;++mode){p.upscaler=mode;p.renderScale=200;assert p.upscalerName().contains("inactive");p.renderScale=100;assert !p.upscalerName().contains("inactive");}
+  p.upscaler=1;p.renderScale=200;assert p.upscalerName().contains("inactive");p.renderScale=100;assert !p.upscalerName().contains("inactive");
+  p.override=null;p.preferences.value=null;Build.MANUFACTURER="ONYX";Build.MODEL="GALILEO3";
+  p.load();assert p.renderScale==100;
+  p.launch.renderer="vulkan";p.load();assert p.renderScale==50;
+  p.preferences.value=75;p.load();assert p.renderScale==75;
+  p.override=100;p.load();assert p.renderScale==100;
+  p.override=null;p.preferences.value=null;Build.VERSION.SDK_INT=31;p.load();assert p.renderScale==100;
   System.out.println("PASS production 25-200% choices, wrap both ways, saved 200% across restart, intent/bounds, supersampling label");
  }
 }'''.replace('/* INITIALIZE */', initialize).replace('/* METHODS */', methods)
@@ -78,7 +86,8 @@ typedef struct {d3d_surface *backbuffer,*auto_depth;int fbo_dirty;} d3d_device;
 static d3d_surface color={2400,1080,22,0},depth={2400,1080,75,0},*scene_color,*scene_depth;
 static d3d_device device={&color,&depth,0};
 #define RDEV (&device)
-static int fsr1_enabled,temporal_requested,temporal_failed,raster_state_valid;
+static int fsr1_enabled,raster_state_valid,vulkan;
+static int cdr_renderer_is_vulkan(void){return vulkan;}
 static _Atomic int fsr1_status;
 static void scene_destroy(void){free(scene_color);free(scene_depth);scene_color=scene_depth=NULL;}
 static void fsr1_init(void){const char *s=getenv("CRASHDAY_UPSCALER");fsr1_enabled=s&&!strcmp(s,"fsr1");atomic_store(&fsr1_status,fsr1_enabled);}
@@ -87,7 +96,6 @@ static int d3d_gl_supports_samples(unsigned f,unsigned n){return n<=4;}
 static d3d_surface *d3d_surface_create_gpu(d3d_device*d,unsigned w,unsigned h,unsigned f,unsigned u,unsigned p,unsigned samples){
  d3d_surface*s=malloc(sizeof *s);assert(s);*s=(d3d_surface){w,h,f,samples};return s;
 }
-static void temporal_create(d3d_device*d){if(temporal_requested)assert(scene_color->width<=d->backbuffer->width&&scene_color->height<=d->backbuffer->height);}
 static void void_log(const char*f,...){(void)f;}
 static void void_fatal(const char*f,...){assert(0);}
 static void d3d_rt_sync_state(d3d_device*d){(void)d;}
@@ -97,13 +105,14 @@ static int startup(int render_scale){ /* GUARD */ return 0; }
 int main(void){
  assert(startup(24)==EINVAL&&startup(25)==0&&startup(100)==0&&startup(200)==0&&startup(201)==EINVAL);
  const char*modes[]={"off","fsr1","fsr3"};unsigned cases=0;
- for(unsigned mode=0;mode<3;++mode)for(unsigned ms=0;ms<=4;ms+=4)for(unsigned percent=25;percent<=200;percent+=25){
+ for(vulkan=0;vulkan<=1;++vulkan)for(unsigned mode=0;mode<3;++mode)for(unsigned ms=0;ms<=4;ms+=4)for(unsigned percent=25;percent<=200;percent+=25){
   char text[8];snprintf(text,sizeof text,"%u",percent);_putenv_s("CRASHDAY_RENDER_SCALE",text);_putenv_s("CRASHDAY_UPSCALER",modes[mode]);
   color.multisample=depth.multisample=ms;d3d_gl_resize_scene(&device);
-  assert(fsr1_enabled==(mode==1&&percent<=100));assert(temporal_requested==(mode==2&&percent<=100));
-  if(percent>100)assert(atomic_load(&fsr1_status)==0);
+  if(!vulkan)assert(fsr1_enabled==(mode==1&&percent<=100));
+  if(vulkan)assert(atomic_load(&fsr1_status)==(mode==1?-1:0));
+  else if(percent>100)assert(atomic_load(&fsr1_status)==0);
   if(scene_color){assert(scene_color->width==2400*percent/100&&scene_color->height==1080*percent/100);assert(scene_depth&&scene_depth->width==scene_color->width&&scene_depth->height==scene_color->height);}
-  else assert(percent==100&&mode==0);
+  else assert(percent==100&&(vulkan||mode!=1));
   if(percent==200)assert(scene_color->width==4800&&scene_color->height==2160);
   ++cases;
  }

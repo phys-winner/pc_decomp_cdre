@@ -31,6 +31,7 @@ typedef unsigned GLenum,GLuint;typedef int GLint,GLsizei;
 #define D3DUSAGE_AUTOGENMIPMAP 4
 #define D3DPOOL_SYSTEMMEM 2
 #define D3DPOOL_DEFAULT 0
+#define D3DPOOL_MANAGED 1
 #define D3DRTYPE_CUBETEXTURE 5
 #define D3DERR_INVALIDCALL 0x8876086Cu
 #define D3D_OK 0
@@ -46,8 +47,19 @@ static void pthread_once(pthread_once_t*p,void(*fn)(void)){if(!*p){fn();*p=1;}}
 static int access(const char*p,int f){(void)p;(void)f;return -1;}
 typedef struct {uint32_t d3d,bits,block_bytes;GLenum internal,format,type;int conv,depth;} d3d_format;
 typedef struct {uint32_t fourcc;GLenum internal;uint32_t block_w,block_h,block_bytes;int astc;} d3d_native_format;
-typedef struct {const d3d_format*fmt;uint32_t width,height,depth,levels,usage,format,target,rtype,gl;int mips_dirty,has_gl,native_lock_logged;uint32_t*sysmem;const d3d_native_format*native,*rt_native;} d3d_texture;
+typedef struct {const d3d_format*fmt;uint32_t width,height,depth,levels,usage,format,target,rtype,gl,pool;int faces,mips_dirty,has_gl,native_lock_logged;uint32_t*sysmem;const d3d_native_format*native,*rt_native;} d3d_texture;
 typedef struct {const d3d_format*fmt;uint32_t width,height,format,pool,multisample,locked,sysmem,face,level,pitch,usage,lock_mem,gl;int has_gl;d3d_texture*container;} d3d_surface;
+static int cdr_renderer_is_vulkan(void) { return 0; }
+static int cdr_vk_texture_create(d3d_texture *t) { (void)t; abort(); }
+static int cdr_vk_texture_upload_bc(d3d_texture *t, uint32_t face, uint32_t level, uint32_t x, uint32_t y,
+    uint32_t w, uint32_t h, const uint8_t *bytes, uint32_t pitch)
+{ (void)t; (void)face; (void)level; (void)x; (void)y; (void)w; (void)h; (void)bytes; (void)pitch; abort(); }
+static void cdr_vk_texture_upload(d3d_texture *t, uint32_t face, uint32_t level, uint32_t x, uint32_t y,
+    uint32_t w, uint32_t h, const void *texels, size_t bytes, int compressed)
+{ (void)t; (void)face; (void)level; (void)x; (void)y; (void)w; (void)h; (void)texels; (void)bytes; (void)compressed; abort(); }
+static void cdr_vk_surface_upload(d3d_surface *s, uint32_t x, uint32_t y, uint32_t w, uint32_t h,
+    const void *texels, uint32_t pitch, size_t bytes)
+{ (void)s; (void)x; (void)y; (void)w; (void)h; (void)texels; (void)pitch; (void)bytes; abort(); }
 #define TEX_RT(t) (t)
 #define SURF_RT(s) (s)
 static uint8_t guest[4096];
@@ -70,6 +82,12 @@ static void glBindTexture(GLenum target,GLuint t){(void)target;bound=t;}
 static void glDeleteTextures(int n,const GLuint*p){assert(n==1);internals[*p]=0;}
 static void glTexStorage2D(GLenum target,int levels,GLenum internal,int w,int h){(void)target;(void)levels;(void)w;(void)h;internals[bound]=internal;if(probe_failure&&(internal==0x8C93||internal==0x87EE))gl_error=0x502;}
 static void glTexStorage3D(GLenum t,int l,GLenum f,int w,int h,int d){(void)d;glTexStorage2D(t,l,f,w,h);}
+static int s3tc_levels;
+static void glCompressedTexImage2D(GLenum target,int level,GLenum format,int w,int h,int border,int size,const void*data){
+ assert(target==GL_TEXTURE_2D&&level>=0&&!border&&!data);
+ assert(size==((w+3)/4)*((h+3)/4)*(format==0x83f1?8:16));
+ internals[bound]=format;++s3tc_levels;
+}
 static void glTexParameteri(GLenum t,GLenum p,int v){(void)t;(void)p;(void)v;}
 static void glPixelStorei(GLenum p,int v){(void)p;(void)v;}
 static GLenum glGetError(void){GLenum result=gl_error;gl_error=0;return result;}
@@ -78,7 +96,7 @@ static uint32_t d3d_format_pitch(const d3d_format*f,uint32_t w){return f->block_
 static uint32_t d3d_format_rows(const d3d_format*f,uint32_t h){return f->block_bytes?(h+3)/4:h;}
 static GLenum face_target(d3d_texture*t,uint32_t face){return t->target==GL_TEXTURE_CUBE_MAP?GL_TEXTURE_CUBE_MAP_POSITIVE_X+face:t->target;}
 static void capture(GLenum target,int level,int x,int y,int w,int h,const void*data,size_t bytes){assert(bytes<=sizeof uploaded);seen_target=target;seen_level=level;seen_x=x;seen_y=y;seen_w=w;seen_h=h;uploaded_size=bytes;memcpy(uploaded,data,bytes);++uploads;}
-static void glCompressedTexSubImage2D(GLenum target,int level,int x,int y,int w,int h,GLenum format,int size,const void*data){assert(internals[bound]==format&&size==((w+3)/4)*((h+3)/4)*16);++compressed_calls;capture(target,level,x,y,w,h,data,(size_t)size);}
+static void glCompressedTexSubImage2D(GLenum target,int level,int x,int y,int w,int h,GLenum format,int size,const void*data){assert(internals[bound]==format&&size==((w+3)/4)*((h+3)/4)*(format==0x83f1?8:16));++compressed_calls;capture(target,level,x,y,w,h,data,(size_t)size);}
 static const void*d3d_format_convert(const d3d_format*f,const uint8_t*src,uint32_t w,uint32_t h,uint32_t pitch,void**owned,size_t*bytes,int rt){(void)rt;*owned=NULL;seen_pitch=pitch;++conversions;uint32_t row=d3d_format_pitch(f,w),rows=d3d_format_rows(f,h);*bytes=(size_t)row*rows;assert(*bytes<=sizeof converted);for(uint32_t y=0;y<rows;++y)memcpy(converted+y*row,src+y*pitch,row);return converted;}
 static void glTexSubImage2D(GLenum target,int level,int x,int y,int w,int h,GLenum format,GLenum type,const void*data){(void)format;(void)type;++linear_calls;capture(target,level,x,y,w,h,data,(size_t)w*h*4);}
 static void glTexSubImage3D(GLenum t,int l,int x,int y,int z,int w,int h,int d,GLenum f,GLenum ty,const void*p){(void)z;(void)d;glTexSubImage2D(t,l,x,y,w,h,f,ty,p);}
@@ -91,9 +109,55 @@ static void d3d_rt_commit(void){queued(queue);}
 static void d3d_surface_upload(d3d_surface*s){surface_upload_data(s,0,0,s->width,s->height,GPTR(s->lock_mem),s->pitch);}
 /* UPDATE */
 static const d3d_format bc1={0,4,8,0x8058,0,0,CONV_DXT1,0},bc2={0,8,16,0x8058,0,0,CONV_DXT3,0},bc3={0,8,16,0x8058,0,0,CONV_DXT5,0},rgba={21,32,0,0x8058,0,0,0,0};
-static d3d_texture texture(const d3d_format*f,GLenum target){d3d_texture t={0};t.fmt=f;t.width=t.height=8;t.depth=1;t.levels=4;t.target=target;t.has_gl=1;return t;}
-static void create(d3d_texture*t){run_texture_create(&t);}
+static d3d_texture texture(const d3d_format*f,GLenum target){d3d_texture t={0};t.fmt=f;t.width=t.height=8;t.depth=1;t.levels=4;t.faces=target==GL_TEXTURE_CUBE_MAP?6:1;t.target=target;t.has_gl=1;return t;}
+static void create(d3d_texture*t){texture_create_args a={t,UINT32_MAX};run_texture_create(&a);}
+
+static void check_s3tc(void) {
+ const GLint all[]={0x83f0,0x83f1,0x83f2,0x83f3};
+ assert(s3tc_formats("GL_EXT_texture_compression_s3tc",all,4)==0x55);
+ assert(s3tc_formats("GL_EXT_texture_compression_s3tc",all,2)==0x05);
+ assert(s3tc_formats("GL_EXT_texture_compression_dxt1 GL_ANGLE_texture_compression_dxt5",all,4)==0x45);
+ assert(s3tc_formats("GL_ANGLE_texture_compression_dxt3",all+2,1)==0x10);
+ assert(s3tc_formats("GL_EXT_texture_compression_s3tc_srgb GL_EXT_texture_compression_dxt10",all,4)==0);
+
+ /* A driver listing only RGB must not lose DXT1 punch-through alpha. */
+ d3d_texture t=texture(&bc1,GL_TEXTURE_2D);
+ d3d_gl_limits.s3tc_formats=0x01;create(&t);assert(!t.rt_native);
+ d3d_gl_limits.s3tc_formats=0x05;
+ t=texture(&bc1,GL_TEXTURE_2D);t.width=9;t.height=7;t.pool=D3DPOOL_MANAGED;
+ create(&t);assert(t.rt_native==&s3tc_storage[0]&&s3tc_levels==4&&internals[t.gl]==0x83f1);
+ uint8_t src[64];
+ for (unsigned i=0;i<sizeof src;++i) src[i]=(uint8_t)i;
+ int before=conversions;
+ d3d_texture_upload_rect(&t,0,0,0,0,9,7,src,32);
+ assert(uploaded_size==48&&!memcmp(uploaded,src,24)&&!memcmp(uploaded+24,src+32,24));
+ assert(conversions==before);
+ d3d_texture_upload_rect(&t,0,2,0,0,2,1,src,8);
+ assert(seen_level==2&&uploaded_size==8&&!memcmp(uploaded,src,8));
+ d3d_texture_upload_rect(&t,0,3,0,0,1,1,src,8);
+ assert(seen_level==3&&uploaded_size==8);
+ memcpy(guest+512,src,sizeof src);
+ d3d_surface surface={0};surface.fmt=&bc1;surface.container=&t;surface.width=9;surface.height=7;surface.pitch=24;
+ const uint32_t rect[]={8,4,9,7};
+ surface_upload_rect(&surface,512,rect);
+ assert(seen_x==0&&seen_y==0&&seen_w==9&&seen_h==7&&uploaded_size==48&&!memcmp(uploaded,src,48));
+
+ /* Cache, S3TC, ATC, decode; ANGLE-only DXT3/5 cannot allocate odd levels. */
+ t=texture(&bc3,GL_TEXTURE_2D);caps=3;create(&t);assert(t.rt_native==&atc_formats[1]);
+ d3d_gl_limits.s3tc_formats=0x55;
+ t=texture(&bc3,GL_TEXTURE_2D);t.width=7;create(&t);assert(t.rt_native==&atc_formats[1]);
+ d3d_gl_limits.s3tc_full=1;
+ t=texture(&bc3,GL_TEXTURE_2D);t.width=7;create(&t);assert(t.rt_native==&s3tc_storage[2]&&internals[t.gl]==0x83f3);
+ d3d_texture_upload_rect(&t,0,0,4,0,3,8,src,32);
+ assert(seen_x==4&&seen_w==3&&uploaded_size==32&&!memcmp(uploaded,src,16)&&!memcmp(uploaded+16,src+32,16));
+ const d3d_native_format cached={0,0x93b0,4,4,16,1};
+ t=texture(&bc2,GL_TEXTURE_2D);t.native=t.rt_native=&cached;create(&t);
+ assert(t.rt_native==&cached&&internals[t.gl]==0x93b0);
+ t=texture(&bc2,GL_TEXTURE_2D);create(&t);assert(t.rt_native==&s3tc_storage[1]);
+ d3d_gl_limits.s3tc_formats=0;d3d_gl_limits.s3tc_full=0;atc_state=0;
+}
 int main(void){
+ check_s3tc();
  d3d_texture t=texture(&bc2,GL_TEXTURE_2D);caps=0;create(&t);assert(!t.rt_native&&internals[t.gl]==0x8058);
  caps=3;atc_state=0;probe_failure=1;t=texture(&bc2,GL_TEXTURE_2D);create(&t);assert(!t.rt_native);
  probe_failure=0;atc_state=0;t=texture(&bc2,GL_TEXTURE_2D);create(&t);assert(t.rt_native==&atc_formats[0]&&!t.native&&internals[t.gl]==0x8C93);
@@ -162,13 +226,19 @@ class TextureUploadsTest(unittest.TestCase):
         source = Path(os.environ.get("CRASHDAY_RESOURCE_SOURCE", ROOT / "android/host/d3d9_resource.c")).read_text(encoding="utf-8")
         atc = (ROOT / "android/host/d3d9_atc.inc").read_text(encoding="utf-8")
         atc = re.sub(r"(?m)^#include.*\n", "", atc)
+        header = (ROOT / "android/host/d3d9_internal.h").read_text(encoding="utf-8")
+        gl = (ROOT / "android/host/d3d9_gl.c").read_text(encoding="utf-8")
+        caps = re.search(r"enum \{ S3TC_DXT1_RGB[^\n]+\n.*?\} d3d_gl_limits_t;", header, re.S)[0]
+        atc = "\n".join([caps, "static d3d_gl_limits_t d3d_gl_limits;", function(gl, "static int has_extension("),
+                         function(gl, "static unsigned s3tc_formats("), atc])
         uploads = ["typedef struct { d3d_texture *t; const d3d_native_format *native; } storage_args;",
+                   "typedef struct { d3d_texture *t; uint32_t source_levels; } texture_create_args;",
                    "typedef struct { d3d_texture *t; uint32_t face, level, x, y, w, h, pitch; } texture_upload_args;",
                    "typedef struct { d3d_texture *t; uint32_t face, level, w, h, size; GLenum internal; } native_upload_args;"]
         uploads += [function((ROOT / "android/host/d3d9_format.c").read_text(encoding="utf-8"), "uint32_t d3d_native_size(")]
-        uploads += [function(source, s) for s in ["static void level_dims(", "static void run_set_storage(", "static void run_texture_create(", "static void run_native_upload(", "static void record_native_upload(", "static void run_texture_upload(", "void d3d_texture_upload_rect("]]
+        uploads += [function(source, s) for s in ["static void level_dims(", "static void create_gl_storage(", "static void run_set_storage(", "static void run_texture_create(", "static void run_native_upload(", "static void record_native_upload(", "static void run_texture_upload(", "void d3d_texture_upload_rect("]]
         surfaces = ["typedef struct { d3d_surface *s; uint32_t x,y,w,h,pitch; } surface_upload_args;"]
-        surfaces += [function(source, s) for s in ["static void run_surface_upload(", "static void surface_upload_data("]]
+        surfaces += [function(source, s) for s in ["static void run_surface_upload(", "static void surface_upload_data(", "static void surface_upload_rect("]]
         # Optional preimage is only the old buggy UpdateSurface, against the same queue boundary.
         old = os.environ.get("CRASHDAY_UPDATE_SOURCE")
         update_source = Path(old).read_text(encoding="utf-8") if old else source

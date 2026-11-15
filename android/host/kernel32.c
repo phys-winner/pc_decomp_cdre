@@ -1357,7 +1357,19 @@ WINAPI_EXPORT(K32, ExitProcess, 1)
 
 CDECL_EXPORT("msvcr120.dll", exit)
 {
-    void_process_exit(ARG(0), 1);
+    uint32_t code = ARG(0);
+    /* crashday.exe WinMain (0x668360) returns 1 after the game returns. The CRT
+     * startup then calls exit() with that value, so a normal Quit is process
+     * status 1 on Windows too. The only exit() call that passes a register is
+     * that site (image + 0x37FBCC); every other exit() call pushes 0 or -1.
+     * A recompiled call leaves RECOMP_RETADDR on the guest stack, so the site
+     * cannot be read back here. exit(1) is that normal return. _exit, ExitProcess
+     * and any other code stay unchanged, so faults still report failure. */
+    if (code == 1) {
+        void_log("[crashday] normal quit: CRT exit(1) reported as 0");
+        code = 0;
+    }
+    void_process_exit(code, 1);
     return 0;
 }
 

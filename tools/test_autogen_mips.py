@@ -21,6 +21,9 @@ typedef struct { d3d_surface *rt[4], *backbuffer, *auto_depth; } d3d_device;
 static int scene_phase, scene_promoted;
 static d3d_surface *scene_color, *scene_depth;
 static unsigned generated;
+static int use_vulkan, vk_generated;
+static int cdr_renderer_is_vulkan(void) { return use_vulkan; }
+static void cdr_vk_generate_mips(d3d_texture *t) { assert(t && t->mips_dirty); ++vk_generated; }
 static void d3d_gl_upload_unit(void) {}
 static void glBindTexture(GLenum t, unsigned g) { (void)t; (void)g; }
 static void glGenerateMipmap(GLenum t) { (void)t; ++generated; }
@@ -34,6 +37,9 @@ int main(void)
     t.usage = 0; surface_written(&base); assert(!t.mips_dirty);
     t.usage = D3DUSAGE_AUTOGENMIPMAP; surface_written(&base); assert(t.mips_dirty);
     gl_generate_mips(&t); assert(generated == 1 && !t.mips_dirty);
+    use_vulkan = 1; t.mips_dirty = 1;
+    gl_generate_mips(&t); assert(vk_generated == 1 && generated == 1);
+    use_vulkan = 0;
     t.rt_native = 1; t.mips_dirty = 1; gl_generate_mips(&t); assert(generated == 1);
     t.rt_native = 0; t.gl = 0; gl_generate_mips(&t); assert(generated == 1);
     t.gl = 1; t.levels = 1; gl_generate_mips(&t); assert(generated == 1);

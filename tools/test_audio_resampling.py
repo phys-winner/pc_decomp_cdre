@@ -72,7 +72,7 @@ class ResamplingTest(unittest.TestCase):
     def test_samples_and_headers(self):
         ds = (ROOT / "android/host/dsound.c").read_text(encoding="utf-8")
         wave = (ROOT / "android/host/waveout.c").read_text(encoding="utf-8")
-        types = wave[wave.index("typedef struct wave_header"):wave.index("static pthread_mutex_t wave_lock")]
+        types = wave[wave.index("typedef struct wave_header"):wave.index("static audio_gate wave_lock")]
         actual = "\n".join(function(source, signature) for source, signature in [
             (ds, "static float sample_at("), (ds, "static float sample_linear("),
             (wave, "static wave_header *wave_ready_header("),

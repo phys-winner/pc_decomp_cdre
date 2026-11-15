@@ -11,9 +11,17 @@ import sys
 import tempfile
 import zipfile
 
+from build_android import SHADER_COMPILER_MODULES, STOCK_EXCLUDED_MODULES
+from check_d3dx_payload import check_apk as check_d3dx_payload
+
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "android/launcher/tools"))
+LAUNCHER = next(path for path in (Path(os.environ.get("PORT_LAUNCHER", ROOT.parent / "launcher")),
+                                  ROOT / "android/launcher") if (path / "tools/launcher.py").is_file())
+sys.path.insert(0, str(LAUNCHER / "tools"))
 import launcher as port_launcher  # noqa: E402
+
+# The one PanVK build shared by all ports (launcher/drivers/panvk, MANIFEST.json pins its hash).
+PANVK_REFERENCE = Path(os.environ.get("PORT_PANVK_REFERENCE", ROOT.parent / "launcher/drivers/panvk"))
 
 
 def sha(path):
@@ -21,8 +29,32 @@ def sha(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def panvk_reference():
+    manifest = json.loads((PANVK_REFERENCE / "MANIFEST.json").read_text(encoding="utf-8"))
+    library = PANVK_REFERENCE / manifest["library"]["file"]
+    if sha(library) != manifest["library"]["sha256"]:
+        raise SystemExit(f"PanVK reference {library} does not match its MANIFEST.json hash")
+    notice = PANVK_REFERENCE / manifest["licence"]["file"]
+    if sha(notice) != manifest["licence"]["sha256"]:
+        raise SystemExit(f"PanVK notice {notice} does not match its MANIFEST.json hash")
+    return library, notice
+
+
 def run(*args):
     subprocess.run([str(arg) for arg in args], cwd=ROOT, check=True)
+
+
+def prepare_library(library: Path, stage: Path, *, size_opt: bool = False) -> Path:
+    """Keep the diagnostic ELF intact; strip only an opt-in packaging copy."""
+    if not size_opt:
+        return library
+    from build_android import CLANG
+
+    stage.mkdir(parents=True, exist_ok=True)
+    packaged = Path(tempfile.mkdtemp(prefix="native-", dir=stage)) / library.name
+    shutil.copy2(library, packaged)
+    run(CLANG.with_name("llvm-strip.exe"), "--strip-unneeded", packaged)
+    return packaged
 
 
 def check_elf(data):
@@ -48,15 +80,18 @@ def main():
     parser.add_argument("--library", type=Path, default=ROOT / "build/android/libcrashday.so")
     parser.add_argument("--output", type=Path, default=ROOT / "build/apk/Crashday.apk")
     parser.add_argument("--external", action="store_true", help="External-only distribution (the sole supported mode)")
+    parser.add_argument("--with-d3dx-reference", action="store_true",
+                        help="Package the lifted D3DX9 reference for side-by-side diagnostics")
     parser.add_argument("--build-tools", type=Path,
                         help="Android SDK build-tools directory (default: SDK/build-tools/37.0.0)")
     parser.add_argument("--signing-config", type=Path, default=ROOT / "signing.local.json",
                         help="Private JDK and signing configuration; see signing.example.json")
     args = parser.parse_args()
+    size_opt = os.environ.get("PORT_SIZE_OPT") == "1"
     args.external = True
     sdk = Path(os.environ.get("ANDROID_SDK_ROOT", Path.home() / "AppData/Local/Android/Sdk"))
     tools = args.build_tools or sdk / "build-tools/37.0.0"
-    android = sdk / "platforms/android-37.0/android.jar"
+    android = sdk / "platforms/android-37.2/android.jar"
     if not args.signing_config.is_file():
         parser.error("Signing configuration is missing; copy signing.example.json to signing.local.json and configure it")
     machine = json.loads(args.signing_config.read_text(encoding="utf-8"))
@@ -77,16 +112,24 @@ def main():
     check_elf(data)
     receipt_path = library.with_suffix(".json")
     receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
-    if receipt.get("sha256") != hashlib.sha256(data).hexdigest() or not receipt.get("shared"):
-        parser.error("Native library receipt is stale or is not an APK shared build")
+    if (receipt.get("sha256") != hashlib.sha256(data).hexdigest() or not receipt.get("shared")
+            or not receipt.get("stock_shaders")):
+        parser.error("Native library receipt is stale or is not a stock-shader APK build")
+    if receipt.get("d3dx_reference") is not args.with_d3dx_reference:
+        parser.error("Rebuild the native library and use matching --with-d3dx-reference options")
+    library_sha256 = hashlib.sha256(data).hexdigest()
+    excluded = SHADER_COMPILER_MODULES if args.with_d3dx_reference else STOCK_EXCLUDED_MODULES
     subprocess.run([sys.executable, str(ROOT / "tools/build_texconv.py")], cwd=ROOT, check=True)
     texconv = ROOT / "build/android/texconv/libcrashdaytex.so"
     check_elf(texconv.read_bytes())
-    run(sys.executable, ROOT / "android/launcher/tools/icons.py", "check", ROOT / "android/app/res")
+    run(sys.executable, LAUNCHER / "tools/icons.py", "check", ROOT / "android/app/res")
     out = args.output.resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="crashday-apk-", dir=out.parent) as temporary:
         stage = Path(temporary)
+        packaged_library = prepare_library(library, stage, size_opt=size_opt)
+        packaged_library_sha256 = sha(packaged_library)
+        packaged_library_size = packaged_library.stat().st_size
         classes, dex, assets = stage / "classes", stage / "dex", stage / "assets"
         for directory in (classes, dex, assets):
             directory.mkdir()
@@ -97,19 +140,21 @@ def main():
         spec_path.write_text(json.dumps(spec, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         prepared = port_launcher.prepare(spec_path, ROOT / "android/app/AndroidManifest.xml", stage / "launcher")
         shutil.copytree(Path(prepared["assets"]) / "launcher", assets / "launcher")
+        panvk_library, panvk_notice = panvk_reference()
         for source, target in (
+            (panvk_notice, "panvk-NOTICE.txt"),
             (ROOT / "original/game/third-party-notices.txt", "crashday-third-party-notices.txt"),
             (ROOT / "reference/pcrecomp/LICENSE", "pcrecomp-LICENSE"),
-            (ROOT / "reference/mojoshader/LICENSE.txt", "mojoshader-LICENSE.txt"),
             (ROOT / "reference/astcenc/LICENSE.txt", "astcenc-LICENSE.txt"),
             (ROOT / "reference/etcpak/LICENSE.txt", "etcpak-LICENSE.txt"),
             (ROOT / "reference/fsr1/license.txt", "AMD-FSR1-LICENSE.txt"),
-            (ROOT / "reference/fsr3/LICENSE.txt", "AMD-FSR3-LICENSE.txt"),
             (ROOT / "licenses/NFSMW-Recompiled-Mobile.txt", "NFSMW-Recompiled-Mobile-LICENSE"),
         ):
             shutil.copy2(source, assets / target)
         (assets / "images").mkdir()
         for module in json.loads((ROOT / "config/modules.json").read_text(encoding="utf-8"))["modules"]:
+            if module["name"] in excluded:
+                continue
             image = ROOT / "generated/input" / module["file"]
             report = json.loads((ROOT / "generated" / module["name"] / "report.json").read_text(encoding="utf-8"))
             if sha(image) != report["image_sha256"]:
@@ -133,24 +178,43 @@ def main():
             "--lib", android, "--min-api", "26", "--output", dex, "@" + str(d8_args))
         unsigned = stage / "unsigned.apk"
         shutil.copy2(stage / "base.apk", unsigned)
+        gpu = ROOT / "build/gpu-runtime"
+        mode_libraries = {lib for mode in spec["renderers"]["modes"] for lib in mode.get("libraries", [])}
+        gpu_libs = [panvk_library if lib == panvk_library.name else gpu / lib for lib in sorted(mode_libraries)]
+        if prepared["probe"]:
+            gpu_libs.append(port_launcher.build_probe(stage / "probe", prepared["package"], api=26))
+        for extra in gpu_libs:
+            check_elf(extra.read_bytes())
         with zipfile.ZipFile(unsigned, "a", zipfile.ZIP_DEFLATED) as apk:
             apk.write(dex / "classes.dex", "classes.dex")
-            apk.write(library, "lib/arm64-v8a/libcrashday.so")
+            apk.write(packaged_library, "lib/arm64-v8a/libcrashday.so")
             apk.write(texconv, "lib/arm64-v8a/libcrashdaytex.so")
+            for extra in gpu_libs:
+                apk.write(extra, "lib/arm64-v8a/" + extra.name)
         run(tools / "zipalign.exe", "-f", "-P", "16", "4", unsigned, stage / "aligned.apk")
+        signed = stage / "signed.apk"
         run(java / "java.exe", "-jar", signer, "sign", "--key", key, "--cert", certificate,
-            "--out", out, stage / "aligned.apk")
-        verified = subprocess.run([str(java / "java.exe"), "-jar", str(signer), "verify", "--verbose", "--print-certs", str(out)],
+            "--out", signed, stage / "aligned.apk")
+        verified = subprocess.run([str(java / "java.exe"), "-jar", str(signer), "verify", "--verbose", "--print-certs", str(signed)],
                                   cwd=ROOT, check=True, text=True, capture_output=True)
         if signing["expected_cert_sha256"].lower() not in verified.stdout.lower():
             parser.error("APK signing certificate verification failed")
-        run(tools / "zipalign.exe", "-c", "-P", "16", "4", out)
+        run(tools / "zipalign.exe", "-c", "-P", "16", "4", signed)
+        if not args.with_d3dx_reference:
+            check_d3dx_payload(signed)
+            run(sys.executable, LAUNCHER / "tools/shader_apk.py", signed)
+        signed.replace(out)
     result = {
         "apk": str(out), "sha256": sha(out), "size": out.stat().st_size,
-        "library": str(library), "library_sha256": sha(library),
+        "library": str(library), "library_sha256": library_sha256,
+        "size_opt": size_opt, "library_stripped": size_opt,
+        "packaged_library_sha256": packaged_library_sha256, "packaged_library_size": packaged_library_size,
         "texture_converter": str(texconv), "texture_converter_sha256": sha(texconv),
         "launcher_spec_sha256": sha(ROOT / "android/port.json"),
-        "package": "org.crashday.port", "renderer": "gles", "payload": "external" if args.external else "embedded", "gameplay": "NOT YET VERIFIED",
+        "panvk_sha256": sha(panvk_library),
+        "package": "org.crashday.port", "renderers": [mode["id"] for mode in spec["renderers"]["modes"]],
+        "payload": "external" if args.external else "embedded",
+        "d3dx_reference": args.with_d3dx_reference, "gameplay": "NOT YET VERIFIED",
     }
     out.with_suffix(".json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2))

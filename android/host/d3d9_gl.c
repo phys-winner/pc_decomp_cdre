@@ -2,6 +2,8 @@
 #define _GNU_SOURCE
 #include "d3d9_internal.h"
 #include "d3d9_thread.inc"
+#include "cdr_renderer.h"
+#include "cdr_vk.h"
 #include <time.h>
 #include <EGL/egl.h>
 #include <EGL/eglext.h>
@@ -19,6 +21,130 @@ static int egl_swap_interval = 1;   /* the game's request: D3DPRESENT_INTERVAL_I
 static int egl_swap_applied = -1;   /* the interval set on the current window surface; -1 = evaluate again */
 static float frame_limit = 60.0f;
 extern uint32_t void_android_refresh_rate(int index) __attribute__((weak));
+
+/* The renderer asks for OpenGL ES 3.2 and accepts 3.1 or 3.0. Three functions it uses are
+ * newer than 3.0: indexed colour masks, base-vertex draws and border clamp. Below 3.2 they
+ * come from the EXT/OES extension when the driver has it, otherwise from a portable form:
+ * one mask for all targets, the base vertex folded into the attribute offsets, and
+ * clamp-to-edge. The shipped GLSL is written to 3.00 rules and carries "#version 310 es",
+ * which a 3.0 context receives as "#version 300 es" (FSR 1 needs textureGather and stays off).
+ * <data>/gles-version caps the version for a check on a newer driver: 32, 31, 30, or 131 and
+ * 130 to also ignore the extensions. */
+typedef void (GL_APIENTRY *gl_color_maski_fn)(GLuint, GLboolean, GLboolean, GLboolean, GLboolean);
+typedef void (GL_APIENTRY *gl_draw_bv_fn)(GLenum, GLsizei, GLenum, const void *, GLint);
+typedef void (GL_APIENTRY *gl_draw_range_bv_fn)(GLenum, GLuint, GLuint, GLsizei, GLenum, const void *, GLint);
+typedef void (GL_APIENTRY *gl_draw_instanced_bv_fn)(GLenum, GLsizei, GLenum, const void *, GLsizei, GLint);
+static int gles_minor = 2;
+static gl_color_maski_fn color_maski_fn;
+static gl_draw_bv_fn draw_bv_fn;
+static gl_draw_range_bv_fn draw_range_bv_fn;
+static gl_draw_instanced_bv_fn draw_instanced_bv_fn;
+static int base_vertex_native = 1, border_clamp_native = 1;
+
+int d3d_gl_gles_minor(void) { return gles_minor; }
+
+static int has_extension(const char *extensions, const char *name)
+{
+    size_t length = strlen(name);
+    for (const char *at = extensions; at && (at = strstr(at, name)) != NULL; at += length)
+        if ((at == extensions || at[-1] == ' ') && (at[length] == ' ' || !at[length])) return 1;
+    return 0;
+}
+
+static unsigned s3tc_formats(const char *extensions, const GLint *formats, GLint count)
+{
+    unsigned advertised = 0, listed = 0;
+    if (has_extension(extensions, "GL_EXT_texture_compression_s3tc")) {
+        advertised = S3TC_DXT1_RGB | S3TC_DXT1_RGBA | S3TC_DXT3 | S3TC_DXT5;
+    } else {
+        if (has_extension(extensions, "GL_EXT_texture_compression_dxt1") ||
+            has_extension(extensions, "GL_ANGLE_texture_compression_dxt1"))
+            advertised |= S3TC_DXT1_RGB | S3TC_DXT1_RGBA;
+        if (has_extension(extensions, "GL_ANGLE_texture_compression_dxt3")) advertised |= S3TC_DXT3;
+        if (has_extension(extensions, "GL_ANGLE_texture_compression_dxt5")) advertised |= S3TC_DXT5;
+    }
+    for (GLint i = 0; i < count; ++i)
+        if (formats[i] >= 0x83f0 && formats[i] <= 0x83f3) listed |= 1u << (2 * (formats[i] - 0x83f0));
+    return advertised & listed;
+}
+
+static void find_s3tc_formats(const char *extensions)
+{
+    GLint count = 0;
+    glGetIntegerv(GL_NUM_COMPRESSED_TEXTURE_FORMATS, &count);
+    d3d_gl_limits.s3tc_formats = 0;
+    if (count > 0 && count <= 4096) {
+        GLint *formats = (GLint *)malloc((size_t)count * sizeof *formats);
+        if (formats) {
+            glGetIntegerv(GL_COMPRESSED_TEXTURE_FORMATS, formats);
+            if (!glGetError()) d3d_gl_limits.s3tc_formats = s3tc_formats(extensions, formats, count);
+            free(formats);
+        }
+    }
+    d3d_gl_limits.s3tc_full = has_extension(extensions, "GL_EXT_texture_compression_s3tc");
+    unsigned mask = d3d_gl_limits.s3tc_formats;
+    void_log("[texture] GLES S3TC: DXT1 RGB=%d RGBA=%d DXT3=%d DXT5=%d",
+             !!(mask & S3TC_DXT1_RGB), !!(mask & S3TC_DXT1_RGBA), !!(mask & S3TC_DXT3), !!(mask & S3TC_DXT5));
+}
+
+static void gles_level_init(const char *extensions, int cap, int ignore_extensions)
+{
+    GLint major = 0, minor = 0;
+    glGetIntegerv(GL_MAJOR_VERSION, &major);
+    glGetIntegerv(GL_MINOR_VERSION, &minor);
+    gles_minor = major > 3 ? 2 : minor > 2 ? 2 : minor;
+    if (cap < gles_minor) gles_minor = cap;
+    if (gles_minor >= 2) {
+        color_maski_fn = glColorMaski;
+        draw_bv_fn = glDrawElementsBaseVertex;
+        draw_range_bv_fn = glDrawRangeElementsBaseVertex;
+        draw_instanced_bv_fn = glDrawElementsInstancedBaseVertex;
+        base_vertex_native = border_clamp_native = 1;
+        return;
+    }
+    static const char *const suffix[] = { "EXT", "OES" };
+    const char *known = ignore_extensions ? "" : extensions ? extensions : "";
+    color_maski_fn = NULL;
+    draw_bv_fn = NULL; draw_range_bv_fn = NULL; draw_instanced_bv_fn = NULL;
+    for (int i = 0; i < 2 && !color_maski_fn; ++i) {
+        char name[64];
+        snprintf(name, sizeof name, "GL_%s_draw_buffers_indexed", suffix[i]);
+        if (!has_extension(known, name)) continue;
+        snprintf(name, sizeof name, "glColorMaski%s", suffix[i]);
+        color_maski_fn = (gl_color_maski_fn)eglGetProcAddress(name);
+    }
+    for (int i = 0; i < 2 && !draw_bv_fn; ++i) {
+        char name[64];
+        snprintf(name, sizeof name, "GL_%s_draw_elements_base_vertex", suffix[i]);
+        if (!has_extension(known, name)) continue;
+        snprintf(name, sizeof name, "glDrawElementsBaseVertex%s", suffix[i]);
+        gl_draw_bv_fn draw = (gl_draw_bv_fn)eglGetProcAddress(name);
+        snprintf(name, sizeof name, "glDrawRangeElementsBaseVertex%s", suffix[i]);
+        gl_draw_range_bv_fn range = (gl_draw_range_bv_fn)eglGetProcAddress(name);
+        snprintf(name, sizeof name, "glDrawElementsInstancedBaseVertex%s", suffix[i]);
+        gl_draw_instanced_bv_fn instanced = (gl_draw_instanced_bv_fn)eglGetProcAddress(name);
+        if (draw && range && instanced) { draw_bv_fn = draw; draw_range_bv_fn = range; draw_instanced_bv_fn = instanced; }
+    }
+    base_vertex_native = draw_bv_fn != NULL;
+    /* The three border-clamp extensions share the enumerant values. */
+    border_clamp_native = has_extension(known, "GL_EXT_texture_border_clamp") ||
+        has_extension(known, "GL_OES_texture_border_clamp") || has_extension(known, "GL_NV_texture_border_clamp");
+    void_log("[gl] OpenGL ES 3.%d path: colour masks %s, base vertex %s, border clamp %s", gles_minor,
+        color_maski_fn ? "indexed" : "shared", base_vertex_native ? "extension" : "attribute offsets",
+        border_clamp_native ? "extension" : "clamp to edge");
+}
+
+/* "#version 310 es" becomes "#version 300 es" on an OpenGL ES 3.0 context. */
+void d3d_gl_shader_source(GLuint shader, const char *source)
+{
+    if (gles_minor >= 1 || strncmp(source, "#version 310 es", 15)) { glShaderSource(shader, 1, &source, NULL); return; }
+    char *copy = strdup(source);
+    if (!copy) { glShaderSource(shader, 1, &source, NULL); return; }
+    copy[10] = '0';
+    const char *text = copy;
+    glShaderSource(shader, 1, &text, NULL);
+    free(copy);
+}
 
 /* Android composites one buffer per display refresh. With swap interval 0 the
  * BufferQueue is asynchronous: a buffer queued while the previous one still
@@ -235,6 +361,7 @@ static void gpu_profile_end(uint32_t frame)
 /* The Android activity provides the window; the shell build has none. */
 __attribute__((weak)) void *void_android_window(void) { return NULL; }
 __attribute__((weak)) void void_android_frame_presented(void) {}
+__attribute__((weak)) void void_android_gpu_strings(const char *name, const char *driver) { (void)name; (void)driver; }
 __attribute__((weak)) void *void_android_window_current(uint32_t *serial, int wait) { (void)wait; *serial = 0; return NULL; }
 __attribute__((weak)) void *void_android_window_acquire(uint32_t *serial, int wait) { return void_android_window_current(serial, wait); }
 __attribute__((weak)) void void_android_window_release(void *window) { (void)window; }
@@ -286,16 +413,33 @@ static void follow_window(void)
 }
 
 static void find_multisample_modes(void);
+static void d3d_msaa_prefill(void);
 
 static int gl_init(void)
 {
+    if (cdr_renderer_is_vulkan()) {
+        if (!cdr_vk_init()) return 0;
+        d3d_gl_limits.max_texture = 8192;
+        d3d_gl_limits.max_3d_texture = 2048;
+        d3d_gl_limits.max_draw_buffers = 4;
+        d3d_gl_limits.astc_ldr = 1;
+        max_anisotropy = 16.0f;
+        d3d_msaa_prefill();
+        d3d_pace_arm(0);
+        return 1;
+    }
     raster_state_valid = 0;
     if (egl_context != EGL_NO_CONTEXT) {
         if (!vao) { glGenVertexArrays(1, &vao); glBindVertexArray(vao); }
         return 1;
     }
     egl_display = eglGetDisplay(EGL_DEFAULT_DISPLAY);
-    if (!eglInitialize(egl_display, NULL, NULL)) { void_log("[gl] eglInitialize failed %04X", eglGetError()); return 0; }
+    if (!eglInitialize(egl_display, NULL, NULL)) {
+        EGLint error = eglGetError();
+        void_log("[gl] eglInitialize failed %04X", error);
+        cdr_start_error("eglInitialize: EGL error %04X", (unsigned)error);
+        return 0;
+    }
     void *window = void_android_window_acquire(&egl_window_serial, 0);
     void_log("[gl] initial native window=%p serial=%u", window, egl_window_serial);
     if (!window) window = void_android_window_acquire(&egl_window_serial, 1);   /* NULL in the shell build */
@@ -308,13 +452,26 @@ static int gl_init(void)
     EGLConfig config;
     EGLint n = 0;
     if (!eglChooseConfig(egl_display, attrs, &config, 1, &n) || !n) {
-        void_android_window_release(window); void_log("[gl] no EGL config"); return 0;
+        void_android_window_release(window); void_log("[gl] no EGL config");
+        cdr_start_error("eglChooseConfig: no OpenGL ES 3 RGBA8888 configuration");
+        return 0;
     }
     egl_config = config;
-    const EGLint ctx_attrs[] = { EGL_CONTEXT_CLIENT_VERSION, 3, EGL_CONTEXT_MINOR_VERSION_KHR, 2, EGL_NONE };
-    egl_context = eglCreateContext(egl_display, config, EGL_NO_CONTEXT, ctx_attrs);
+    const char *level = getenv("CRASHDAY_GLES_VERSION");
+    int level_value = level ? atoi(level) : 32;
+    int ignore_extensions = level_value >= 100;
+    int level_cap = level_value % 100 == 30 ? 0 : level_value % 100 == 31 ? 1 : 2;
+    egl_context = EGL_NO_CONTEXT;
+    for (int minor = level_cap; minor >= 0 && egl_context == EGL_NO_CONTEXT; --minor) {
+        const EGLint ctx_attrs[] = { EGL_CONTEXT_CLIENT_VERSION, 3, EGL_CONTEXT_MINOR_VERSION_KHR, minor, EGL_NONE };
+        egl_context = eglCreateContext(egl_display, config, EGL_NO_CONTEXT, ctx_attrs);
+        if (egl_context == EGL_NO_CONTEXT) void_log("[gl] no OpenGL ES 3.%d context (%04X)", minor, eglGetError());
+    }
     if (egl_context == EGL_NO_CONTEXT) {
-        void_android_window_release(window); void_log("[gl] eglCreateContext failed %04X", eglGetError()); return 0;
+        EGLint error = eglGetError();
+        void_android_window_release(window); void_log("[gl] eglCreateContext failed %04X", error);
+        cdr_start_error("eglCreateContext: no OpenGL ES 3.x context (EGL error %04X)", (unsigned)error);
+        return 0;
     }
     const EGLint pb[] = { EGL_WIDTH, 16, EGL_HEIGHT, 16, EGL_NONE };
     if (window_mode) {
@@ -326,7 +483,9 @@ static int gl_init(void)
     }
     if (egl_surface == EGL_NO_SURFACE || (window_mode && egl_pbuffer == EGL_NO_SURFACE) ||
         !eglMakeCurrent(egl_display, egl_surface, egl_surface, egl_context)) {
-        void_log("[gl] EGL surface/current failed %04X", eglGetError());
+        EGLint error = eglGetError();
+        void_log("[gl] EGL surface/current failed %04X", error);
+        cdr_start_error("eglCreateWindowSurface/eglMakeCurrent: EGL error %04X", (unsigned)error);
         if (egl_surface != EGL_NO_SURFACE) eglDestroySurface(egl_display, egl_surface);
         if (egl_pbuffer != EGL_NO_SURFACE) eglDestroySurface(egl_display, egl_pbuffer);
         eglDestroyContext(egl_display, egl_context);
@@ -340,11 +499,20 @@ static int gl_init(void)
     atomic_store(&surface_live, window_mode);
     void_log("[gl] %s / %s / %s (%s)", glGetString(GL_VENDOR), glGetString(GL_RENDERER), glGetString(GL_VERSION),
         window_mode ? "window" : "pbuffer");
+    void_android_gpu_strings((const char *)glGetString(GL_RENDERER), (const char *)glGetString(GL_VERSION));
+    if (window_mode) {
+        EGLint red = -1, alpha = -1;
+        eglGetConfigAttrib(egl_display, egl_config, EGL_RED_SIZE, &red);
+        eglGetConfigAttrib(egl_display, egl_config, EGL_ALPHA_SIZE, &alpha);
+        void_log("[gl] EGL config red=%d alpha=%d", red, alpha);
+    }
     GLint value = 0;
     glGetIntegerv(GL_MAX_TEXTURE_SIZE, &value); d3d_gl_limits.max_texture = (uint32_t)value;
     glGetIntegerv(GL_MAX_3D_TEXTURE_SIZE, &value); d3d_gl_limits.max_3d_texture = (uint32_t)value;
     glGetIntegerv(GL_MAX_DRAW_BUFFERS, &value); d3d_gl_limits.max_draw_buffers = (uint32_t)value;
     const char *extensions = (const char *)glGetString(GL_EXTENSIONS);
+    gles_level_init(extensions, level_cap, ignore_extensions);
+    find_s3tc_formats(extensions);
     gpu_profile_init(extensions);
     d3d_gl_limits.astc_ldr = extensions && strstr(extensions, "GL_KHR_texture_compression_astc_ldr") != NULL;
     find_anisotropy();
@@ -377,8 +545,17 @@ int d3d_gl_init(void)
     frame_deadline_ns = 0;
     d3d_rt_start();
     int ok = 0;
-    d3d_rt_sync(run_gl_init, &ok);
-    if (ok) d3d_rt_settle();
+    /* The launcher's renderer failure policy (cdr_renderer_failure.c): a renderer that cannot start stops this
+       start, and the launcher offers the next one; the other backend never takes its place. */
+    cdr_renderer_failure_init();
+    if (cdr_renderer_qa_start()) cdr_start_error("QA debug.crashday.renderer_fail: %s did not start", cdr_renderer_is_vulkan() ? "Vulkan" : "OpenGL ES");
+    else d3d_rt_sync(run_gl_init, &ok);
+    if (!ok) {
+        void_log("[gl] renderer did not start: %s", cdr_start_error_text()[0] ? cdr_start_error_text() : "no reason given");
+        if (!cdr_start_error_text()[0]) cdr_start_error("%s did not start (see crashday.log)", cdr_renderer_is_vulkan() ? "Vulkan" : "OpenGL ES");
+        cdr_renderer_failed(0, cdr_start_error_text());
+    }
+    d3d_rt_settle();
     return ok;
 }
 
@@ -663,10 +840,19 @@ static d3d_surface *ui_surface(d3d_device *d, d3d_surface *surface)
     return surface;
 }
 
+typedef struct { d3d_surface *color[4], *depth; } gl_targets;
+
+static gl_targets draw_targets(d3d_device *d)
+{
+    gl_targets targets;
+    for (int i = 0; i < 4; ++i) targets.color[i] = ui_surface(d, d->rt[i]);
+    targets.depth = ui_surface(d, d->ds);
+    return targets;
+}
+
 #include "d3d9_msaa.inc"
 #include "fsr1_programs.inc"
 #include "d3d9_fsr1.inc"
-#include "d3d9_temporal.inc"
 
 /* GPU writes invalidate the derived levels even when the FBO binding is unchanged. */
 static void surface_written(d3d_surface *s)
@@ -691,10 +877,26 @@ static void ui_rect(d3d_device *d, const uint32_t in[4], uint32_t out[4])
             (double)scene_color->height / d->backbuffer->height : (double)scene_color->width / d->backbuffer->width));
 }
 
-static int trace_pixel_read(d3d_device *d, uint8_t rgba[4], uint32_t xy[2])
+d3d_surface *d3d_gl_ui_target(d3d_device *d, d3d_surface *surface)
+{
+    return ui_surface(d, surface);
+}
+
+void d3d_gl_ui_rect(d3d_device *d, const uint32_t in[4], uint32_t out[4])
+{
+    ui_rect(d, in, out);
+}
+
+void d3d_pace_arm(int live)
+{
+    window_mode = live ? 1 : 0;
+    atomic_store(&surface_live, live ? 1 : 0);
+    if (live) atomic_store(&pace_restart, 1);
+}
+
+static int trace_pixel_read(d3d_device *d, d3d_surface *s, uint8_t rgba[4], uint32_t xy[2])
 {
     if (d->frame != trace_pixel_frame || d->rt[0] != d->backbuffer || trace_pixel_draws >= 4096) return 0;
-    d3d_surface *s = ui_surface(d, d->rt[0]);
     if (!s || !s->fmt || s->fmt->depth || s->fmt->is_float ||
         !trace_pixel_map(trace_pixel, d->backbuffer->width, d->backbuffer->height, s->width, s->height, xy)) return 0;
     if (s->multisample) {
@@ -719,11 +921,19 @@ static int trace_pixel_read(d3d_device *d, uint8_t rgba[4], uint32_t xy[2])
     return error == GL_NO_ERROR;
 }
 
-static void ui_scissor(d3d_device *d, int x, int y, int w, int h)
+static void scissor_box(d3d_device *d, int x, int y, int w, int h, GLint box[4])
 {
     uint32_t in[4] = {(uint32_t)x, (uint32_t)y, (uint32_t)(x + w), (uint32_t)(y + h)}, out[4];
     ui_rect(d, in, out);
-    glScissor((GLint)out[0], (GLint)out[1], (GLsizei)(out[2] - out[0]), (GLsizei)(out[3] - out[1]));
+    box[0] = (GLint)out[0]; box[1] = (GLint)out[1];
+    box[2] = (GLint)(out[2] - out[0]); box[3] = (GLint)(out[3] - out[1]);
+}
+
+static void ui_scissor(d3d_device *d, int x, int y, int w, int h)
+{
+    GLint box[4];
+    scissor_box(d, x, y, w, h, box);
+    glScissor(box[0], box[1], box[2], box[3]);
 }
 
 void d3d_gl_ui_scale(float out[2])
@@ -736,11 +946,25 @@ static void gl_ui_pass(int enabled)
 {
     d3d_device *d = RDEV;
     if (!d || !scene_color) return;
+    if (cdr_renderer_is_vulkan()) {
+        if (enabled && !scene_phase && !scene_promoted) {
+            scene_phase = -1;
+            uint32_t sr[4] = {0, 0, scene_color->width, scene_color->height};
+            uint32_t dr[4] = {0, 0, d->backbuffer->width, d->backbuffer->height};
+            cdr_vk_blit(scene_color, sr, d->backbuffer, dr, 2);
+            if (scene_depth && d->auto_depth) cdr_vk_blit(scene_depth, sr, d->auto_depth, dr, 1);
+            scene_phase = 1;
+            scene_promoted = 1;
+        } else if (enabled) scene_phase = 1;
+        else scene_phase = 0;
+        publish_ui_scale(d);
+        return;
+    }
     if (enabled && !scene_phase && !scene_promoted) {
         scene_phase = -1;
         uint32_t sr[4] = {0, 0, scene_color->width, scene_color->height};
         uint32_t dr[4] = {0, 0, d->backbuffer->width, d->backbuffer->height};
-        if (!temporal_upscale(scene_color, d->backbuffer) && !fsr1_upscale(scene_color, d->backbuffer))
+        if (!fsr1_upscale(scene_color, d->backbuffer))
             d3d_gl_blit(scene_color, sr, d->backbuffer, dr, 2);
         if (scene_depth && d->auto_depth)
             d3d_gl_blit(scene_depth, sr, d->auto_depth, dr, 1);
@@ -752,32 +976,18 @@ static void gl_ui_pass(int enabled)
     publish_ui_scale(d);
 }
 
-typedef struct { int enabled, temporal_scene; } ui_pass_args;
-static void run_ui_pass(void *args)
-{
-    const ui_pass_args *a = args;
-    temporal_scene_allowed = a->temporal_scene;
-    gl_ui_pass(a->enabled);
-}
+static void run_ui_pass(void *args) { gl_ui_pass(*(const int *)args); }
 
 void d3d_gl_ui_pass(int enabled)
 {
     if (d3d_rt_executing()) { gl_ui_pass(enabled); return; }
     if (!g_d3d_device) return;
-    int temporal_scene = 0;
-    if (temporal_requested) {
-        extern int crashday_ui_scene_current(void);
-        int scene = crashday_ui_scene_current();
-        temporal_scene = scene == 9 || scene == 14 || scene == 20;
-    }
-    const ui_pass_args a = {enabled, temporal_scene};
     d3d_rt_sync_state(g_d3d_device);
-    d3d_rt_call(run_ui_pass, &a, sizeof a);
+    d3d_rt_call(run_ui_pass, &enabled, sizeof enabled);
 }
 
 static void scene_destroy(void)
 {
-    temporal_destroy();
     d3d_surface_free_gpu(scene_color);
     d3d_surface_free_gpu(scene_depth);
     scene_color = scene_depth = NULL;
@@ -788,11 +998,26 @@ static void gl_resize_scene(uint32_t percent)
 {
     d3d_device *d = RDEV;
     scene_destroy();
+    if (cdr_renderer_is_vulkan()) {
+        const char *upscaler = getenv("CRASHDAY_UPSCALER");
+        atomic_store_explicit(&fsr1_status, upscaler && !strcmp(upscaler, "fsr1") ? -1 : 0, memory_order_release);
+        if (percent == 100 || !d || !d->backbuffer) { publish_ui_scale(d); return; }
+        uint32_t scene_samples = d->backbuffer->multisample;
+        scene_color = d3d_surface_create_gpu(d, d->backbuffer->width * percent / 100,
+            d->backbuffer->height * percent / 100, d->backbuffer->format, D3DUSAGE_RENDERTARGET, D3DPOOL_DEFAULT, scene_samples);
+        if (!scene_color) void_fatal("Cannot allocate the scaled 3D render target");
+        if (d->auto_depth)
+            scene_depth = d3d_surface_create_gpu(d, scene_color->width, scene_color->height,
+                d->auto_depth->format, D3DUSAGE_DEPTHSTENCIL, D3DPOOL_DEFAULT, scene_samples);
+        if (d->auto_depth && !scene_depth) void_fatal("Cannot allocate the scaled 3D depth buffer");
+        publish_ui_scale(d);
+        void_log("[vk] 3D target %ux%u, UI backbuffer %ux%u", scene_color->width, scene_color->height,
+            d->backbuffer->width, d->backbuffer->height);
+        return;
+    }
     if (percent <= 100) fsr1_init();
     else { fsr1_enabled = 0; atomic_store_explicit(&fsr1_status, 0, memory_order_release); }
-    const char *upscaler = getenv("CRASHDAY_UPSCALER");
-    temporal_requested = percent <= 100 && upscaler && !strcmp(upscaler, "fsr3"); temporal_failed = 0;
-    if ((percent == 100 && !fsr1_enabled && !temporal_requested) || !d->backbuffer) { publish_ui_scale(d); return; }
+    if ((percent == 100 && !fsr1_enabled) || !d->backbuffer) { publish_ui_scale(d); return; }
     uint32_t scene_samples = d->backbuffer->multisample;
     if (fsr1_enabled && !scene_samples) {
         for (uint32_t samples = 4; samples >= 2; samples /= 2)
@@ -807,7 +1032,6 @@ static void gl_resize_scene(uint32_t percent)
         scene_depth = d3d_surface_create_gpu(d, scene_color->width, scene_color->height,
             d->auto_depth->format, D3DUSAGE_DEPTHSTENCIL, D3DPOOL_DEFAULT, scene_samples);
     if (d->auto_depth && !scene_depth) void_fatal("Cannot allocate the scaled 3D depth buffer");
-    temporal_create(d);
     d->fbo_dirty = 1;
     raster_state_valid = 0;
     publish_ui_scale(d);
@@ -841,7 +1065,7 @@ void d3d_gl_scene_dimensions(d3d_device *d, uint32_t out[2])
     d3d_rt_sync(run_scene_dimensions, out);
 }
 
-void d3d_gl_bind_targets(d3d_device *dev)
+static void bind_draw_targets(d3d_device *dev, const gl_targets *targets)
 {
     if (!fbo) glGenFramebuffers(1, &fbo);
     glBindFramebuffer(GL_FRAMEBUFFER, fbo);
@@ -857,7 +1081,7 @@ void d3d_gl_bind_targets(d3d_device *dev)
     GLenum bufs[4];
     int last = 0, changed = 0;
     for (int i = 0; i < 4; ++i) {
-        d3d_surface *s = ui_surface(dev, dev->rt[i]);
+        d3d_surface *s = targets->color[i];
         int usable = s && s->fmt && s->fmt->internal;
         fb_attachment a = attachment_of(usable ? s : NULL);
         if (!same_attachment(a, fb_color[i])) {
@@ -868,18 +1092,17 @@ void d3d_gl_bind_targets(d3d_device *dev)
         bufs[i] = usable ? GL_COLOR_ATTACHMENT0 + (GLenum)i : GL_NONE;
         if (usable) last = i + 1;
     }
-    temporal_targets(dev, bufs, &last);
     GLsizei count = last ? last : 1;
     if (count != fb_buf_count || memcmp(bufs, fb_bufs, sizeof(GLenum) * (size_t)count)) {
         glDrawBuffers(count, bufs);
         memcpy(fb_bufs, bufs, sizeof bufs);
         fb_buf_count = count;
     }
-    d3d_surface *depth = ui_surface(dev, dev->ds);
+    d3d_surface *depth = targets->depth;
     fb_attachment z = attachment_of(depth);
     GLenum point = depth ? depth_attachment(depth) : 0;
-    d3d_surface *rt0 = ui_surface(dev, dev->rt[0]);
-    if (!dev->ds && fb_depth_point != FB_UNKNOWN && fb_depth_point && fb_depth.tex != FB_UNKNOWN && rt0 &&
+    d3d_surface *rt0 = targets->color[0];
+    if (!depth && fb_depth_point != FB_UNKNOWN && fb_depth_point && fb_depth.tex != FB_UNKNOWN && rt0 &&
         fb_depth_w >= rt0->width && fb_depth_h >= rt0->height) {
         /* No depth surface: keep the last one attached while it covers the
          * colour target. Depth and stencil tests and clears all check d->ds,
@@ -912,6 +1135,12 @@ void d3d_gl_bind_targets(d3d_device *dev)
                 dev->ds ? dev->ds->width : 0, dev->ds ? dev->ds->height : 0, dev->ds ? dev->ds->format : 0);
     }
     dev->fbo_dirty = 0;
+}
+
+void d3d_gl_bind_targets(d3d_device *dev)
+{
+    gl_targets targets = draw_targets(dev);
+    bind_draw_targets(dev, &targets);
 }
 
 /* --------------------------------------------------------------- state */
@@ -961,36 +1190,50 @@ static GLenum stencil_op(uint32_t op)
 static float u2f(uint32_t u) { float f; memcpy(&f, &u, 4); return f; }
 
 typedef struct {
-    uint32_t rs[33], viewport[4], scissor[4];
-    float range[2];
-    uint32_t depth[3];
-} raster_state_key;
-static raster_state_key raster_state_held;
+    int depth_test, depth_write, blend, cull, stencil, scissor, offset;
+    GLenum depth_func, cull_face, blend_factors[4], blend_ops[2];
+    uint32_t blend_color, stencil_mask, color_mask[4];
+    struct { GLenum func; GLint ref; GLuint mask; } stencil_func[2];
+    GLenum stencil_ops[2][3];
+    uint32_t viewport[4];
+    GLint scissor_box[4];
+    GLfloat depth_range[2], polygon_offset[2];
+} raster_state;
+static raster_state raster_state_held;
 
-void d3d_gl_apply_state(d3d_device *d)
+static void set_capability(GLenum cap, int enabled)
+{
+    if (enabled) glEnable(cap);
+    else glDisable(cap);
+}
+
+static void apply_draw_state(d3d_device *d, const d3d_surface *depth, const uint32_t viewport[4])
 {
     const uint32_t *rs = d->st.rs;
-    raster_state_key key = {
-        { rs[7], rs[23], rs[14], rs[27], rs[19], rs[20], rs[171], rs[206], rs[207], rs[208], rs[209], rs[193],
-          rs[22], rs[52], rs[56], rs[57], rs[58], rs[53], rs[54], rs[55], rs[185], rs[189], rs[186], rs[187],
-          rs[188], rs[59], rs[168], rs[190], rs[191], rs[192], rs[174], rs[195], rs[175] },
-        {0}, {0}, {0},
-        { d->ds != NULL, d->ds && d->ds->fmt && d->ds->fmt->stencil,
-          d->ds && d->ds->fmt && d->ds->fmt->bits == 16 }
+    raster_state next = {
+        .depth_test = rs[7] && depth, .depth_write = rs[14] != 0, .depth_func = compare(rs[23]),
+        .blend = rs[27] != 0, .cull = rs[22] != 1, .cull_face = rs[22] == 2 ? GL_FRONT : GL_BACK,
+        .stencil = rs[52] && depth && depth->fmt && depth->fmt->stencil, .scissor = rs[174] != 0,
+        .color_mask = {rs[168] & 15, rs[190] & 15, rs[191] & 15, rs[192] & 15},
+        .depth_range = {d->st.viewport_z[0], d->st.viewport_z[1]},
     };
-    ui_rect(d, d->st.viewport, key.viewport);
-    ui_rect(d, d->st.scissor, key.scissor);
-    memcpy(key.range, d->st.viewport_z, sizeof key.range);
-    if (raster_state_valid && !memcmp(&key, &raster_state_held, sizeof key)) return;
-    raster_state_held = key;
-    raster_state_valid = 1;
-    /* Depth */
-    if (rs[7] && d->ds) glEnable(GL_DEPTH_TEST); else glDisable(GL_DEPTH_TEST);
-    glDepthFunc(compare(rs[23]));
-    glDepthMask(rs[14] ? GL_TRUE : GL_FALSE);
-    /* Blend */
-    if (rs[27]) {
-        glEnable(GL_BLEND);
+    memcpy(next.viewport, viewport, sizeof next.viewport);
+    float bias = u2f(rs[195]), slope = u2f(rs[175]);
+    next.offset = bias != 0.0f || slope != 0.0f;
+    next.polygon_offset[0] = slope;
+    next.polygon_offset[1] = bias * ((depth && depth->fmt && depth->fmt->bits == 16) ? 65535.0f : 16777215.0f);
+
+#define APPLY_RASTER(member, call) do { \
+    if (!raster_state_valid || memcmp(&next.member, &raster_state_held.member, sizeof next.member)) { \
+        call; \
+        memcpy(&raster_state_held.member, &next.member, sizeof next.member); \
+    } \
+} while (0)
+    APPLY_RASTER(depth_test, set_capability(GL_DEPTH_TEST, next.depth_test));
+    APPLY_RASTER(depth_func, glDepthFunc(next.depth_func));
+    APPLY_RASTER(depth_write, glDepthMask(next.depth_write ? GL_TRUE : GL_FALSE));
+    APPLY_RASTER(blend, set_capability(GL_BLEND, next.blend));
+    if (next.blend || !raster_state_valid) {
         uint32_t src = rs[19], dst = rs[20];
         if (src == 12) { src = 5; dst = 6; } else if (src == 13) { src = 6; dst = 5; }
         uint32_t asrc = src, adst = dst, aop = rs[171];
@@ -998,60 +1241,56 @@ void d3d_gl_apply_state(d3d_device *d)
             asrc = rs[207]; adst = rs[208]; aop = rs[209];
             if (asrc == 12) { asrc = 5; adst = 6; } else if (asrc == 13) { asrc = 6; adst = 5; }
         }
-        glBlendFuncSeparate(blend_factor(src, 0), blend_factor(dst, 0), blend_factor(asrc, 1), blend_factor(adst, 1));
-        glBlendEquationSeparate(blend_op(rs[171]), blend_op(aop));
-        uint32_t bf = rs[193];
-        glBlendColor(((bf >> 16) & 255) / 255.0f, ((bf >> 8) & 255) / 255.0f, (bf & 255) / 255.0f, (bf >> 24) / 255.0f);
-    } else {
-        glDisable(GL_BLEND);
+        next.blend_factors[0] = blend_factor(src, 0); next.blend_factors[1] = blend_factor(dst, 0);
+        next.blend_factors[2] = blend_factor(asrc, 1); next.blend_factors[3] = blend_factor(adst, 1);
+        next.blend_ops[0] = blend_op(rs[171]); next.blend_ops[1] = blend_op(aop);
+        next.blend_color = rs[193];
+        APPLY_RASTER(blend_factors, glBlendFuncSeparate(next.blend_factors[0], next.blend_factors[1],
+            next.blend_factors[2], next.blend_factors[3]));
+        APPLY_RASTER(blend_ops, glBlendEquationSeparate(next.blend_ops[0], next.blend_ops[1]));
+        uint32_t bf = next.blend_color;
+        APPLY_RASTER(blend_color, glBlendColor(((bf >> 16) & 255) / 255.0f, ((bf >> 8) & 255) / 255.0f,
+            (bf & 255) / 255.0f, (bf >> 24) / 255.0f));
     }
-    /* Cull: D3D clockwise is GL counter-clockwise in the flipped targets. */
-    glFrontFace(GL_CCW);
-    if (rs[22] == 1) glDisable(GL_CULL_FACE);
-    else { glEnable(GL_CULL_FACE); glCullFace(rs[22] == 2 ? GL_FRONT : GL_BACK); }
-    /* Stencil */
-    if (rs[52] && d->ds && d->ds->fmt && d->ds->fmt->stencil) {
-        glEnable(GL_STENCIL_TEST);
-        glStencilFuncSeparate(GL_FRONT, compare(rs[56]), (GLint)rs[57], rs[58]);
-        glStencilOpSeparate(GL_FRONT, stencil_op(rs[53]), stencil_op(rs[54]), stencil_op(rs[55]));
-        if (rs[185]) {
-            glStencilFuncSeparate(GL_BACK, compare(rs[189]), (GLint)rs[57], rs[58]);
-            glStencilOpSeparate(GL_BACK, stencil_op(rs[186]), stencil_op(rs[187]), stencil_op(rs[188]));
-        } else {
-            glStencilFuncSeparate(GL_BACK, compare(rs[56]), (GLint)rs[57], rs[58]);
-            glStencilOpSeparate(GL_BACK, stencil_op(rs[53]), stencil_op(rs[54]), stencil_op(rs[55]));
+    if (!raster_state_valid) glFrontFace(GL_CCW);
+    APPLY_RASTER(cull, set_capability(GL_CULL_FACE, next.cull));
+    if (next.cull || !raster_state_valid) APPLY_RASTER(cull_face, glCullFace(next.cull_face));
+    APPLY_RASTER(stencil, set_capability(GL_STENCIL_TEST, next.stencil));
+    if (next.stencil || !raster_state_valid) {
+        for (int side = 0; side < 2; ++side) {
+            int separate = side && rs[185];
+            GLenum face = side ? GL_BACK : GL_FRONT;
+            next.stencil_func[side].func = compare(rs[separate ? 189 : 56]);
+            next.stencil_func[side].ref = (GLint)rs[57];
+            next.stencil_func[side].mask = rs[58];
+            for (int i = 0; i < 3; ++i) next.stencil_ops[side][i] = stencil_op(rs[(separate ? 186 : 53) + i]);
+            APPLY_RASTER(stencil_func[side], glStencilFuncSeparate(face, next.stencil_func[side].func,
+                next.stencil_func[side].ref, next.stencil_func[side].mask));
+            APPLY_RASTER(stencil_ops[side], glStencilOpSeparate(face, next.stencil_ops[side][0],
+                next.stencil_ops[side][1], next.stencil_ops[side][2]));
         }
-        glStencilMask(rs[59]);
-    } else {
-        glDisable(GL_STENCIL_TEST);
+        next.stencil_mask = rs[59];
+        APPLY_RASTER(stencil_mask, glStencilMask(next.stencil_mask));
     }
-    /* Colour write masks */
-    static const int mask_state[4] = { 168, 190, 191, 192 };
-    for (int i = 0; i < 4; ++i) {
-        uint32_t m = rs[mask_state[i]];
-        glColorMaski((GLuint)i, (m & 1) != 0, (m & 2) != 0, (m & 4) != 0, (m & 8) != 0);
+    for (int i = 0; i < (color_maski_fn ? 4 : 1); ++i) {
+        uint32_t m = next.color_mask[i];
+        if (color_maski_fn)
+            APPLY_RASTER(color_mask[i], color_maski_fn((GLuint)i, (m & 1) != 0, (m & 2) != 0, (m & 4) != 0, (m & 8) != 0));
+        else
+            APPLY_RASTER(color_mask[i], glColorMask((m & 1) != 0, (m & 2) != 0, (m & 4) != 0, (m & 8) != 0));
     }
-    /* Scissor */
-    if (rs[174]) {
-        glEnable(GL_SCISSOR_TEST);
-        ui_scissor(d, (int)d->st.scissor[0], (int)d->st.scissor[1], (int)d->st.scissor[2], (int)d->st.scissor[3]);
-    } else {
-        glDisable(GL_SCISSOR_TEST);
+    APPLY_RASTER(scissor, set_capability(GL_SCISSOR_TEST, next.scissor));
+    if (next.scissor || !raster_state_valid) {
+        scissor_box(d, (int)d->st.scissor[0], (int)d->st.scissor[1], (int)d->st.scissor[2], (int)d->st.scissor[3], next.scissor_box);
+        APPLY_RASTER(scissor_box, glScissor(next.scissor_box[0], next.scissor_box[1], next.scissor_box[2], next.scissor_box[3]));
     }
-    /* Depth bias */
-    float bias = u2f(rs[195]), slope = u2f(rs[175]);
-    if (bias != 0.0f || slope != 0.0f) {
-        glEnable(GL_POLYGON_OFFSET_FILL);
-        float scale = (d->ds && d->ds->fmt && d->ds->fmt->bits == 16) ? 65535.0f : 16777215.0f;
-        glPolygonOffset(slope, bias * scale);
-    } else {
-        glDisable(GL_POLYGON_OFFSET_FILL);
-    }
-    /* Viewport */
-    uint32_t viewport[4];
-    ui_rect(d, d->st.viewport, viewport);
-    glViewport((GLint)viewport[0], (GLint)viewport[1], (GLsizei)viewport[2], (GLsizei)viewport[3]);
-    glDepthRangef(d->st.viewport_z[0], d->st.viewport_z[1]);
+    APPLY_RASTER(offset, set_capability(GL_POLYGON_OFFSET_FILL, next.offset));
+    if (next.offset || !raster_state_valid)
+        APPLY_RASTER(polygon_offset, glPolygonOffset(next.polygon_offset[0], next.polygon_offset[1]));
+    APPLY_RASTER(viewport, glViewport((GLint)viewport[0], (GLint)viewport[1], (GLsizei)viewport[2], (GLsizei)viewport[3]));
+    APPLY_RASTER(depth_range, glDepthRangef(next.depth_range[0], next.depth_range[1]));
+#undef APPLY_RASTER
+    raster_state_valid = 1;
 }
 
 /* ------------------------------------------------------------- samplers */
@@ -1065,7 +1304,7 @@ static GLenum address(uint32_t a)
     switch (a) {
     case 2: return GL_MIRRORED_REPEAT;
     case 3: return GL_CLAMP_TO_EDGE;
-    case 4: return GL_CLAMP_TO_BORDER_EXT;
+    case 4: return border_clamp_native ? GL_CLAMP_TO_BORDER_EXT : GL_CLAMP_TO_EDGE;
     case 5: return GL_MIRRORED_REPEAT;          /* MIRRORONCE: closest available */
     default: return GL_REPEAT;
     }
@@ -1101,7 +1340,7 @@ static GLuint sampler_for(const uint32_t *ss, int no_filter, uint32_t levels, ui
     glSamplerParameteri(s, GL_TEXTURE_WRAP_R, (GLint)address(key[2]));
     uint32_t bc = key[3];
     GLfloat border[4] = { ((bc >> 16) & 255) / 255.0f, ((bc >> 8) & 255) / 255.0f, (bc & 255) / 255.0f, (bc >> 24) / 255.0f };
-    glSamplerParameterfv(s, GL_TEXTURE_BORDER_COLOR_EXT, border);
+    if (border_clamp_native) glSamplerParameterfv(s, GL_TEXTURE_BORDER_COLOR_EXT, border);
     uint32_t mag = key[4], min = key[5], mip = key[6];
     glSamplerParameteri(s, GL_TEXTURE_MAG_FILTER, mag >= 2 ? GL_LINEAR : GL_NEAREST);
     GLenum minf;
@@ -1254,15 +1493,7 @@ static const uint8_t attr_bytes[] = {4, 8, 12, 16, 4, 4, 4, 8, 4, 4, 8, 4, 8, 4,
 
 static const d3d_vertex_element *find_element(d3d_device *d, int usage, int index)
 {
-    d3d_decl *decl = (d3d_decl *)d->st.decl;
-    if (!decl) return NULL;
-    for (int i = 0; i < decl->count; ++i)
-        if (decl->elements[i].usage == usage && decl->elements[i].usage_index == index && decl->elements[i].type < 17)
-            return &decl->elements[i];
-    /* POSITIONT feeds a POSITION input, as for pre-transformed vertices. */
-    if (usage == 0) for (int i = 0; i < decl->count; ++i)
-        if (decl->elements[i].usage == 9 && decl->elements[i].usage_index == index) return &decl->elements[i];
-    return NULL;
+    return d3d_decl_element((const d3d_decl *)d->st.decl, (unsigned)usage, (unsigned)index);
 }
 
 static int bgra_of(d3d_device *d, int usage, int index)
@@ -1276,7 +1507,7 @@ void d3d_buffer_flush_range(d3d_buffer *b, uint32_t lo, uint32_t hi);
 
 /* Bound the bytes the GPU actually fetches, not the pooled allocator's whole
  * Lock(0, 0). Reuse a scanned index range until its next writable lock. */
-static int draw_vertex_bounds(d3d_buffer *ib, const void *up_indices, int up_i32,
+int d3d_draw_vertex_bounds(d3d_buffer *ib, const void *up_indices, int up_i32,
     uint32_t start, uint32_t count, int indexed, uint32_t base, uint32_t start_index,
     uint32_t *first, uint32_t *last)
 {
@@ -1296,7 +1527,11 @@ static int draw_vertex_bounds(d3d_buffer *ib, const void *up_indices, int up_i32
         if (!ib || end > ib->size) return 0;
         cached = !BUF_RT(ib)->rt_locks && ib->bounds_count == count && ib->bounds_start == start_index && ib->bounds_format == ib->format;
         if (cached) { lo = ib->bounds_lo; hi = ib->bounds_hi; }
-        else indices = (const uint8_t *)GPTR(BUF_RT(ib)->rt_shadow) + offset;
+        else {
+            uint32_t shadow = BUF_RT(ib)->rt_shadow ? BUF_RT(ib)->rt_shadow : ib->shadow;
+            if (!shadow) return 0;
+            indices = (const uint8_t *)GPTR(shadow) + offset;
+        }
     }
     if (!cached && i32) {
         for (uint32_t i = 0; i < count; ++i) {
@@ -1664,6 +1899,76 @@ static GLenum gl_mode(uint32_t p)
 
 static uint64_t swap_ns;      /* time in eglSwapBuffers: vsync and the GPU catching up */
 
+/* Last full-frame colour StretchRect destination. The gamma pass samples it.
+ * The pointer is written and read on the render thread. */
+static d3d_texture *gamma_scene;
+static GLuint gamma_lut_tex, gamma_lut_samp;
+static int gamma_fallback_logged;
+
+extern int cdr_gamma_shader_unbound(const struct cdr_lib_shader *shader, int slot, int bound);
+extern int cdr_gamma_frame_blit(int src_depth, int dst_depth, int has_container,
+    unsigned sw, unsigned sh, unsigned dw, unsigned dh,
+    unsigned sx0, unsigned sy0, unsigned sx1, unsigned sy1,
+    unsigned dx0, unsigned dy0, unsigned dx1, unsigned dy1);
+extern void cdr_gamma_identity_lut(uint8_t *rgba, unsigned width, unsigned height);
+
+d3d_texture *d3d_gamma_frame(void) { return gamma_scene; }
+
+void d3d_gamma_drop(d3d_texture *t)
+{
+    if (t && gamma_scene == t) gamma_scene = NULL;
+}
+
+static int gamma_texture_bound(d3d_device *d, d3d_texture *t)
+{
+    for (int i = 0; i < 4; ++i) {
+        d3d_surface *s = d->rt[i];
+        if (s && s->container == t) return 1;
+    }
+    return 0;
+}
+
+static void note_gamma_frame(d3d_surface *src, const uint32_t *sr, d3d_surface *dst, const uint32_t *dr)
+{
+    int src_depth = src && src->fmt && src->fmt->depth;
+    int dst_depth = dst && dst->fmt && dst->fmt->depth;
+    if (!cdr_gamma_frame_blit(src_depth, dst_depth, dst && dst->container != NULL,
+            src ? src->width : 0, src ? src->height : 0, dst ? dst->width : 0, dst ? dst->height : 0,
+            sr ? sr[0] : 0, sr ? sr[1] : 0, sr ? sr[2] : 0, sr ? sr[3] : 0,
+            dr ? dr[0] : 0, dr ? dr[1] : 0, dr ? dr[2] : 0, dr ? dr[3] : 0))
+        return;
+    gamma_scene = dst->container;
+}
+
+/* The LUT is a raw GL texture. A stack d3d_texture would not satisfy TEX_RT. */
+static void gamma_lut_bind(GLuint unit)
+{
+    if (!gamma_lut_tex) {
+        glGenTextures(1, &gamma_lut_tex);
+        activate_unit(unit);
+        glBindTexture(GL_TEXTURE_2D, gamma_lut_tex);
+        static uint8_t rgba[256 * 16 * 4];
+        cdr_gamma_identity_lut(rgba, 256, 16);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 256, 16, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
+        glGenSamplers(1, &gamma_lut_samp);
+        glSamplerParameteri(gamma_lut_samp, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glSamplerParameteri(gamma_lut_samp, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glSamplerParameteri(gamma_lut_samp, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glSamplerParameteri(gamma_lut_samp, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        glSamplerParameteri(gamma_lut_samp, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
+    }
+    if (unit_tex[unit] != gamma_lut_tex || unit_target[unit] != GL_TEXTURE_2D) {
+        activate_unit(unit);
+        glBindTexture(GL_TEXTURE_2D, gamma_lut_tex);
+        unit_tex[unit] = gamma_lut_tex;
+        unit_target[unit] = GL_TEXTURE_2D;
+    }
+    if (unit_sampler[unit] != gamma_lut_samp) {
+        glBindSampler(unit, gamma_lut_samp);
+        unit_sampler[unit] = gamma_lut_samp;
+    }
+}
+
 static uint32_t up_draw_vertex_bytes(uint32_t vertex_count, int indexed, const void *up_indices, int up_index32,
     uint32_t up_stride)
 {
@@ -1683,22 +1988,21 @@ static int gl_draw(d3d_device *d, uint32_t primitive, uint32_t start_vertex, uin
     uint32_t prim_count, int indexed, uint32_t base_vertex, uint32_t start_index, uint32_t min_index,
     const void *up_vertices, uint32_t up_stride, uint32_t up_vertex_bytes, const void *up_indices, int up_index32)
 {
-    (void)prim_count; (void)min_index;
+    if (cdr_renderer_is_vulkan())
+        return cdr_vk_draw(d, primitive, start_vertex, vertex_count, prim_count, indexed, base_vertex,
+            start_index, min_index, up_vertices, up_stride, up_indices, up_index32);
+    (void)prim_count; (void)min_index; (void)up_vertex_bytes;
     ++draw_calls;
     d3d_shader *vs = (d3d_shader *)d->st.vs, *ps = (d3d_shader *)d->st.ps;
     /* POSITIONT vertices are already transformed: D3D9 runs no vertex shader
      * for them (Wine: use_vs() is false for a position_transformed
      * declaration), only the fixed-function pass-through. */
-    if (vs) {
-        d3d_decl *decl = (d3d_decl *)d->st.decl;
-        for (int i = 0; decl && i < decl->count; ++i)
-            if (decl->elements[i].usage == 9 && decl->elements[i].usage_index == 0 && decl->elements[i].type < 17) {
-                vs = NULL;
-                break;
-            }
-    }
-    d3d_gl_bind_targets(d);
-    d3d_gl_apply_state(d);
+    if (vs && d3d_decl_element((const d3d_decl *)d->st.decl, 9, 0)) vs = NULL;
+    gl_targets targets = draw_targets(d);
+    bind_draw_targets(d, &targets);
+    uint32_t viewport[4];
+    ui_rect(d, d->st.viewport, viewport);
+    apply_draw_state(d, targets.depth, viewport);
     int attr_count;
     const int *attr_usage, *attr_index, *ps_types, *vs_types;
     uint32_t ps_samplers, vs_samplers;
@@ -1714,19 +2018,38 @@ static int gl_draw(d3d_device *d, uint32_t primitive, uint32_t start_vertex, uin
         if (!d3d_shader_bind2(d, vs, ps, bgra_of, &attr_count, &attr_usage, &attr_index, &ps_samplers, &vs_samplers,
                               &ps_types, &vs_types))
             return 0;
-        uint32_t viewport[4];
-        ui_rect(d, d->st.viewport, viewport);
         float hx = viewport[2] ? 1.0f / (float)viewport[2] : 0.0f;
         float hy = viewport[3] ? 1.0f / (float)viewport[3] : 0.0f;
         int alpha_func = d->st.rs[15] ? (int)d->st.rs[25] : 8;
-        if (d3d_gl_temporal_enabled()) {
-            float jitter[2], resolution[2]; int scene;
-            d3d_gl_temporal_parameters(d, jitter, resolution, &scene); hx += jitter[0]; hy += jitter[1];
-        }
         d3d_shader_upload(d, hx, hy, alpha_func, (float)(d->st.rs[24] & 0xFF));
     }
-    for (int s = 0; s < 16; ++s) if (ps_samplers & (1u << s)) bind_texture(d, s, (GLuint)s);
+    const struct cdr_lib_shader *gamma_shader = (ps && ps->lib) ? ps->lib : NULL;
+    int gamma_scene_slot = cdr_gamma_shader_unbound(gamma_shader, 0, d->st.textures[0] != NULL);
+    int gamma_lut_slot = cdr_gamma_shader_unbound(gamma_shader, 1, d->st.textures[1] != NULL);
+    void *gamma_saved = NULL;
+    d3d_texture *gamma_tex = NULL;
+    if (gamma_scene_slot) {
+        gamma_tex = d3d_gamma_frame();
+        if (!gamma_tex || !gamma_tex->gl || !gamma_tex->width || !gamma_tex->height
+            || (gamma_tex->fmt && gamma_tex->fmt->depth) || gamma_texture_bound(d, gamma_tex))
+            gamma_scene_slot = 0;
+        else {
+            gamma_saved = d->st.textures[0];
+            d->st.textures[0] = gamma_tex;
+        }
+    }
+    if ((gamma_scene_slot || gamma_lut_slot) && !gamma_fallback_logged) {
+        gamma_fallback_logged = 1;
+        void_log("[fx] gamma fallback scene=%ux%u lut=%s",
+            gamma_scene_slot ? gamma_tex->width : 0, gamma_scene_slot ? gamma_tex->height : 0,
+            gamma_lut_slot ? "identity" : "bound");
+    }
+    for (int s = 0; s < 16; ++s) if (ps_samplers & (1u << s)) {
+        if (s == 1 && gamma_lut_slot) gamma_lut_bind((GLuint)s);
+        else bind_texture(d, s, (GLuint)s);
+    }
     for (int s = 0; s < 4; ++s) if (vs_samplers & (1u << s)) bind_texture(d, 16 + s, (GLuint)(16 + s));
+    if (gamma_scene_slot) d->st.textures[0] = gamma_saved;
     if (depth_trace_remaining) depth_trace_draw(d, ps_samplers, vs_samplers, shader_tag(vs), shader_tag(ps));
     /* UP data */
     uint32_t up_bytes = 0, up_ring_at = 0;
@@ -1751,12 +2074,13 @@ static int gl_draw(d3d_device *d, uint32_t primitive, uint32_t start_vertex, uin
     }
     uint32_t instances = (d->st.stream_freq[0] & 0x40000000u) ? (d->st.stream_freq[0] & 0x3FFFFFFFu) : 0;
     uint32_t first_vertex = 0, last_vertex = 0;
-    int vertex_bounds = draw_vertex_bounds((d3d_buffer *)d->st.indices, up_indices, up_index32,
+    int vertex_bounds = d3d_draw_vertex_bounds((d3d_buffer *)d->st.indices, up_indices, up_index32,
         start_vertex, vertex_count, indexed, base_vertex, start_index, &first_vertex, &last_vertex);
     uint32_t stream_end[16] = {0}, stream_lo[16] = {0}, stream_bytes[16] = {0};
+    const d3d_vertex_element *elements[16];
     int local_streams = 0;
     for (int i = 0; i < attr_count; ++i) {
-        const d3d_vertex_element *e = find_element(d, attr_usage[i], attr_index[i]);
+        const d3d_vertex_element *e = elements[i] = find_element(d, attr_usage[i], attr_index[i]);
         if (!e || e->stream >= 16) continue;
         d3d_buffer *b = (d3d_buffer *)d->st.streams[e->stream];
         if (!b) continue;
@@ -1765,7 +2089,8 @@ static int gl_draw(d3d_device *d, uint32_t primitive, uint32_t start_vertex, uin
         if (b->dirty_pages) local_streams = 1;
     }
     int32_t draw_base = (int32_t)base_vertex;
-    local_streams = local_streams && !up_vertices && !up_indices && vertex_bounds &&
+    /* The local copies rebase the draw by a negative base, which needs a base-vertex draw. */
+    local_streams = local_streams && base_vertex_native && !up_vertices && !up_indices && vertex_bounds &&
         draw_rebase(base_vertex, first_vertex, indexed, &draw_base);
     if (local_streams) for (unsigned stream = 0; stream < 16; ++stream) if (stream_end[stream]) {
         d3d_buffer *b = (d3d_buffer *)d->st.streams[stream];
@@ -1781,6 +2106,9 @@ static int gl_draw(d3d_device *d, uint32_t primitive, uint32_t start_vertex, uin
     if (sparse_count) draw_base = 0;
     if (local_streams) memset(stream_ring, 0xFF, sizeof stream_ring);
     if (!local_streams) draw_base = (int32_t)base_vertex;
+    /* Without base-vertex draws the base moves into the offsets of the per-vertex attributes. */
+    int32_t folded_base = 0;
+    if (!base_vertex_native && indexed && !up_indices && draw_base) { folded_base = draw_base; draw_base = 0; }
     else for (unsigned stream = 0; stream < 16; ++stream) if (stream_end[stream]) {
         d3d_buffer *b = (d3d_buffer *)d->st.streams[stream];
         if (sparse_count && sparse_bytes[stream]) {
@@ -1803,7 +2131,7 @@ static int gl_draw(d3d_device *d, uint32_t primitive, uint32_t start_vertex, uin
         attr_cache_ready = 1;
     }
     for (int i = 0; i < attr_count; ++i) {
-        const d3d_vertex_element *e = find_element(d, attr_usage[i], attr_index[i]);
+        const d3d_vertex_element *e = elements[i];
         if (!e) {
             if (attr_usage[i] == 10) glVertexAttrib4f((GLuint)i, 1, 1, 1, 1);
             else glVertexAttrib4f((GLuint)i, 0, 0, 0, 1);
@@ -1836,6 +2164,8 @@ static int gl_draw(d3d_device *d, uint32_t primitive, uint32_t start_vertex, uin
                 offset = (uintptr_t)d->st.stream_offset[e->stream] + e->offset;
                 if (local_streams && !instanced) offset += (uintptr_t)first_vertex * d->st.stream_stride[e->stream];
             }
+            if (folded_base && !instanced)
+                offset += (uintptr_t)((intptr_t)folded_base * (intptr_t)d->st.stream_stride[e->stream]);
             stride = (GLsizei)d->st.stream_stride[e->stream];
         }
         attr_state *c = &attr_cache[i];
@@ -1856,7 +2186,8 @@ static int gl_draw(d3d_device *d, uint32_t primitive, uint32_t start_vertex, uin
     }
     enabled_attribs = want;
     GLuint trace_query = 0;
-    if (tracing(d)) {
+    int trace_draw = tracing(d);
+    if (trace_draw) {
         /* The first vertex as the draw reads it, and the transform constants. */
         const d3d_vertex_element *pe = find_element(d, 0, 0);
         uint32_t index = start_vertex;
@@ -1980,7 +2311,7 @@ static int gl_draw(d3d_device *d, uint32_t primitive, uint32_t start_vertex, uin
     }
     uint8_t pixel_before[4];
     uint32_t pixel_xy[2];
-    int pixel_read = trace_pixel_read(d, pixel_before, pixel_xy);
+    int pixel_read = trace_pixel_read(d, targets.color[0], pixel_before, pixel_xy);
     if (d->frame == trace_pixel_frame && !pixel_read) ++trace_pixel_skipped;
     gpu_profile_begin(d->frame);
     GLenum mode = gl_mode(primitive);
@@ -2024,42 +2355,48 @@ static int gl_draw(d3d_device *d, uint32_t primitive, uint32_t start_vertex, uin
             if (elem_buffer != element) { glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, element); elem_buffer = element; }
             int i32 = sparse_count || ib->format == 102;
             const void *ptr = (const void *)(uintptr_t)(compact ? compact_at : start_index * (i32 ? 4u : 2u));
-            if (instances)
-                glDrawElementsInstancedBaseVertex(mode, (GLsizei)vertex_count, i32 ? GL_UNSIGNED_INT : GL_UNSIGNED_SHORT, ptr,
+            if (!base_vertex_native) {
+                GLenum type = i32 ? GL_UNSIGNED_INT : GL_UNSIGNED_SHORT;
+                if (instances) glDrawElementsInstanced(mode, (GLsizei)vertex_count, type, ptr, (GLsizei)instances);
+                else glDrawElements(mode, (GLsizei)vertex_count, type, ptr);
+            } else if (instances)
+                draw_instanced_bv_fn(mode, (GLsizei)vertex_count, i32 ? GL_UNSIGNED_INT : GL_UNSIGNED_SHORT, ptr,
                     (GLsizei)instances, draw_base);
             else if (vertex_bounds) {
                 /* GL ranges describe raw indices, before base-vertex rebasing. */
                 GLuint lo = sparse_count ? 0 : first_vertex - base_vertex;
                 GLuint hi = sparse_count ? sparse_count - 1u : last_vertex - base_vertex;
-                glDrawRangeElementsBaseVertex(mode, lo, hi, (GLsizei)vertex_count,
+                draw_range_bv_fn(mode, lo, hi, (GLsizei)vertex_count,
                     i32 ? GL_UNSIGNED_INT : GL_UNSIGNED_SHORT, ptr, draw_base);
             }
             else
-                glDrawElementsBaseVertex(mode, (GLsizei)vertex_count, i32 ? GL_UNSIGNED_INT : GL_UNSIGNED_SHORT, ptr, draw_base);
+                draw_bv_fn(mode, (GLsizei)vertex_count, i32 ? GL_UNSIGNED_INT : GL_UNSIGNED_SHORT, ptr, draw_base);
         }
     } else {
         GLint draw_start = local_streams ? 0 : (GLint)start_vertex;
         if (instances) glDrawArraysInstanced(mode, draw_start, (GLsizei)vertex_count, (GLsizei)instances);
         else glDrawArrays(mode, draw_start, (GLsizei)vertex_count);
     }
+    /* A pixel read can drain the error flag, so check traced draws first. */
+    GLenum e = (trace_draw || d->frame == trace_pixel_frame || depth_trace_remaining) ? glGetError() : GL_NO_ERROR;
     if (pixel_read) {
         uint8_t after[4];
         uint32_t xy[2];
-        int read_ok = trace_pixel_read(d, after, xy);
+        int read_ok = trace_pixel_read(d, targets.color[0], after, xy);
         ++trace_pixel_draws;
         if (read_ok && memcmp(pixel_before, after, sizeof after)) {
             ++trace_pixel_changes;
-            d3d_surface *s = ui_surface(d, d->rt[0]);
+            d3d_surface *s = targets.color[0];
             void_log("[pixel-trace] draw=%u shaders=%08X/%08X prim=%u count=%u target=%ux%u gl=%u,%u rgba=%u,%u,%u,%u -> %u,%u,%u,%u",
                 trace_pixel_draws, shader_tag(vs), shader_tag(ps), primitive, vertex_count, s->width, s->height, xy[0], xy[1],
                 pixel_before[0], pixel_before[1], pixel_before[2], pixel_before[3], after[0], after[1], after[2], after[3]);
         }
     }
-    targets_written(d);
+    for (int i = 0; i < 4; ++i) surface_written(targets.color[i]);
     /* GL errors stay set until read: present checks once per frame, a traced
      * draw at once (a per-draw glGetError is a driver entry ~430 times a frame). */
-    GLenum e = trace_query ? glGetError() : GL_NO_ERROR;
     if (e) {
+        raster_state_valid = 0;
         static int warned;
         if (warned++ < 20) void_log("[gl] draw error %04X (prim %u count %u indexed %d)", e, primitive, vertex_count, indexed);
     }
@@ -2147,6 +2484,10 @@ int d3d_gl_draw(d3d_device *d, uint32_t primitive, uint32_t start_vertex, uint32
 void d3d_gl_clear_rects(d3d_device *d, uint32_t count, const int32_t *rects, uint32_t flags, uint32_t color, float z,
     uint32_t stencil)
 {
+    if (cdr_renderer_is_vulkan()) {
+        cdr_vk_clear(d, count, rects, flags, color, z, stencil);
+        return;
+    }
     raster_state_valid = 0;
     d3d_gl_bind_targets(d);
     if (tracing(d)) void_log("[trace] clear flags %X color %08X z %g stencil %u rects %u", flags, color, z, stencil, count);
@@ -2154,14 +2495,12 @@ void d3d_gl_clear_rects(d3d_device *d, uint32_t count, const int32_t *rects, uin
     if ((flags & 1u) && d->rt[0]) {
         mask |= GL_COLOR_BUFFER_BIT;
         glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
-        for (int i = 1; i < 4; ++i) glColorMaski((GLuint)i, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+        if (color_maski_fn) for (int i = 1; i < 4; ++i) color_maski_fn((GLuint)i, GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
         glClearColor(((color >> 16) & 255) / 255.0f, ((color >> 8) & 255) / 255.0f, (color & 255) / 255.0f, (color >> 24) / 255.0f);
     }
     if ((flags & 2u) && d->ds) { mask |= GL_DEPTH_BUFFER_BIT; glDepthMask(GL_TRUE); glClearDepthf(z); }
     if ((flags & 4u) && d->ds && d->ds->fmt && d->ds->fmt->stencil) { mask |= GL_STENCIL_BUFFER_BIT; glStencilMask(0xFF); glClearStencil((GLint)stencil); }
     if (!mask) return;
-    int temporal_color_clear = temporal_requested && !scene_phase && !scene_promoted && d->rt[0] == d->backbuffer && fb_buf_count == 3;
-    if (temporal_color_clear) { GLenum buffer = GL_COLOR_ATTACHMENT0; glDrawBuffers(1, &buffer); }
     /* The cleared area is the viewport, narrowed by the scissor and rects. */
     int vx = (int)d->st.viewport[0], vy = (int)d->st.viewport[1];
     int vx2 = vx + (int)d->st.viewport[2], vy2 = vy + (int)d->st.viewport[3];
@@ -2193,7 +2532,6 @@ void d3d_gl_clear_rects(d3d_device *d, uint32_t count, const int32_t *rects, uin
         }
     }
     glDisable(GL_SCISSOR_TEST);
-    if (temporal_color_clear) glDrawBuffers(fb_buf_count, fb_bufs);
     if (flags & 1u) targets_written(d);
 }
 
@@ -2219,6 +2557,11 @@ void d3d_gl_clear(d3d_device *d, uint32_t count, uint32_t rects, uint32_t flags,
 /* -------------------------------------------------------- blits and reads */
 static void gl_blit(d3d_surface *src, const uint32_t *sr, d3d_surface *dst, const uint32_t *dr, uint32_t filter)
 {
+    note_gamma_frame(src, sr, dst, dr);
+    if (cdr_renderer_is_vulkan()) {
+        cdr_vk_blit(src, sr, dst, dr, filter);
+        return;
+    }
     raster_state_valid = 0;
     if (tracing(RDEV)) {
         GLboolean cm[4];
@@ -2338,6 +2681,7 @@ void d3d_gl_blit(d3d_surface *src, const uint32_t *sr, d3d_surface *dst, const u
  * D3D rows, so the rect reads unchanged. Returns 0 if GL cannot read it. */
 static int gl_read_rgba(d3d_surface *s, const uint32_t *r, float *out)
 {
+    if (cdr_renderer_is_vulkan()) return cdr_vk_read_rgba(s, r, out);
     if (!s->fmt || s->fmt->depth || !s->fmt->internal) return 0;
     if (!read_fbo) { glGenFramebuffers(1, &read_fbo); glGenFramebuffers(1, &draw_fbo); }
     glBindFramebuffer(GL_READ_FRAMEBUFFER, read_fbo);
@@ -2414,6 +2758,18 @@ void d3d_gl_read_surface(d3d_surface *src, uint32_t dst_mem, uint32_t dst_pitch)
 
 static void gl_fill(d3d_surface *dst, const uint32_t *r, uint32_t color)
 {
+    if (cdr_renderer_is_vulkan()) {
+        d3d_device *d = RDEV;
+        d3d_surface *target = d ? ui_surface(d, dst) : dst;
+        uint32_t scaled[4];
+        if (target && target != dst && r && d && dst) {
+            for (int i = 0; i < 4; ++i)
+                scaled[i] = (uint32_t)lround((double)(int32_t)r[i] *
+                    (i & 1 ? (double)target->height / dst->height : (double)target->width / dst->width));
+            cdr_vk_fill(target, scaled, color);
+        } else cdr_vk_fill(dst, r, color);
+        return;
+    }
     raster_state_valid = 0;
     uint32_t scaled[4];
     d3d_surface *target = ui_surface(RDEV, dst);
@@ -2448,15 +2804,32 @@ void d3d_gl_fill(d3d_surface *dst, const uint32_t *r, uint32_t color)
 /* --------------------------------------------------------------- present */
 void d3d_gl_dump_frame(d3d_device *dev, const char *path)
 {
-    d3d_surface *bb = dev->backbuffer;
+    d3d_surface *bb = dev->backbuffer ? ui_surface(dev, dev->backbuffer) : NULL;
+    if (!bb) return;
     uint32_t w = bb->width, h = bb->height;
     uint8_t *px = (uint8_t *)malloc((size_t)w * h * 4);
+    if (!px) return;
     if (!read_fbo) { glGenFramebuffers(1, &read_fbo); glGenFramebuffers(1, &draw_fbo); }
     glBindFramebuffer(GL_READ_FRAMEBUFFER, read_fbo);
     attach_read(GL_COLOR_ATTACHMENT0, bb);
+    GLenum read_status = glCheckFramebufferStatus(GL_READ_FRAMEBUFFER);
     glReadPixels(0, 0, (GLsizei)w, (GLsizei)h, GL_RGBA, GL_UNSIGNED_BYTE, px);
+    GLenum read_error = glGetError();
     glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     dev->fbo_dirty = 1;
+    if (read_status != GL_FRAMEBUFFER_COMPLETE || read_error)
+        void_log("[gl] frame %u backbuffer read status %04X error %04X", dev->frame, read_status, read_error);
+    {
+        uint32_t step = w > 64 ? 16u : 1u, samples = 0, nonzero = 0, alpha = 0;
+        for (uint32_t y = 0; y < h; y += step)
+            for (uint32_t x = 0; x < w; x += step) {
+                const uint8_t *p = px + ((size_t)y * w + x) * 4;
+                ++samples;
+                if (p[0] | p[1] | p[2]) ++nonzero;
+                if (p[3] > 8) ++alpha;
+            }
+        void_log("[gl] frame %u backbuffer sample %u/%u nonzero-rgb, %u alpha>8", dev->frame, nonzero, samples, alpha);
+    }
     FILE *f = fopen(path, "wb");
     if (f) {
         uint32_t row = w * 3, pad = (4 - row % 4) % 4, size = 54 + (row + pad) * h;
@@ -2491,8 +2864,14 @@ void d3d_request_frame_dump(void) { dump_requested = 1; }
 /* The EGL context/window belongs to the activity; device-owned GL state does not. */
 static void gl_device_destroy(void)
 {
+    if (cdr_renderer_is_vulkan()) {
+        scene_destroy();
+        cdr_vk_shutdown();
+        d3d_shader_reset();
+        d3d_ff_reset();
+        return;
+    }
     scene_destroy();
-    temporal_shutdown();
     fsr1_destroy();
     multisample_destroy();
     raster_state_valid = 0;
@@ -2568,6 +2947,14 @@ void d3d_gl_set_frame_rate(float fps)
     __atomic_store_n(&frame_deadline_ns, 0, __ATOMIC_RELEASE);
 }
 
+float d3d_gl_frame_rate(void)
+{
+    uint32_t bits = __atomic_load_n((uint32_t *)&frame_limit, __ATOMIC_RELAXED);
+    float fps;
+    memcpy(&fps, &bits, sizeof fps);
+    return fps;
+}
+
 /* Present commits its GL/frame state first; audio and other guest threads may
  * run during the deadline wait without changing the simulation clock. */
 void d3d_gl_frame_pace(void)
@@ -2587,10 +2974,14 @@ void d3d_gl_frame_pace(void)
     if (now < frame_deadline_ns) {
         struct timespec deadline = { (time_t)(frame_deadline_ns / 1000000000ull),
                                      (long)(frame_deadline_ns % 1000000000ull) };
-        void_blocking_begin();
+        /* The render thread does not own the guest machine. Releasing it there
+         * fatals. The guest Present is the thread that may lend the machine. */
+        extern int void_machine_is_owned(void);
+        int release = void_machine_is_owned();
+        if (release) void_blocking_begin();
         int error;
         do { error = clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &deadline, NULL); } while (error == EINTR);
-        void_blocking_end();
+        if (release) void_blocking_end();
         if (error) {
             void_log("[gl] frame deadline wait failed %d", error);
             frame_deadline_ns = 0;
@@ -2619,8 +3010,130 @@ static void profile_cpu_frame(uint32_t frame)
     previous_game = present_game_cpu_ns; previous_wait = present_game_wait_ns; previous_render = render;
 }
 
+/* The backbuffer texture must not stay attached while present samples it.
+ * A tiler stores the color when the attachment goes away; a later read of the
+ * same texture through another framebuffer otherwise still sees the clear. */
+static void release_draw_color(d3d_device *dev, d3d_surface *surface)
+{
+    if (!fbo || !surface || surface->multisample) return;
+    GLenum target;
+    GLint level, layer;
+    GLuint tex = d3d_surface_gl_texture(surface, &target, &level, &layer);
+    if (!tex || target == GL_RENDERBUFFER) return;
+    int attached = 0;
+    for (int i = 0; i < 4; ++i) if (fb_color[i].tex == tex) attached = 1;
+    if (!attached) return;
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    for (int i = 0; i < 4; ++i) if (fb_color[i].tex == tex) {
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + (GLenum)i, GL_TEXTURE_2D, 0, 0);
+        fb_color[i] = (fb_attachment){0};
+    }
+    fb_buf_count = -1;
+    dev->fbo_dirty = 1;
+}
+
+static GLuint window_program, window_vao, window_sampler[2];
+static GLint window_image_loc = -1, window_origin_loc = -1, window_target_loc = -1, window_opaque_loc = -1;
+
+static int window_shader_present(d3d_surface *bb, int dx, int dy, int dw, int dh)
+{
+    static int failed;
+    if (failed || !bb || bb->multisample || !bb->gl) return 0;
+    if (!window_program) {
+        /* Sample, do not blit. A blit copies stored alpha. X8R8G8B8 keeps that
+         * channel unused (swizzle GL_ONE) and the window config has alpha, so a
+         * stored 0 composites the frame away over the black window. The Y flip
+         * matches the old blit: texture bottom lands on the window top. */
+        const char *vs = "#version 300 es\n"
+            "void main(){vec2 p=vec2(float(gl_VertexID&1),float(gl_VertexID>>1));"
+            "gl_Position=vec4(p*2.0-1.0,0.0,1.0);}";
+        const char *fs = "#version 300 es\nprecision highp float;\n"
+            "uniform sampler2D image;uniform vec2 origin;uniform vec2 target;uniform int opaque;\n"
+            "layout(location=0) out vec4 color;\n"
+            "void main(){vec2 uv=(gl_FragCoord.xy-origin)/target;"
+            "vec4 p=texture(image,vec2(uv.x,1.0-uv.y));"
+            "color=vec4(p.rgb,opaque!=0?1.0:p.a);}";
+        GLuint vsh = glCreateShader(GL_VERTEX_SHADER), fsh = glCreateShader(GL_FRAGMENT_SHADER);
+        glShaderSource(vsh, 1, &vs, NULL);
+        glShaderSource(fsh, 1, &fs, NULL);
+        glCompileShader(vsh);
+        glCompileShader(fsh);
+        GLint vok = 0, fok = 0;
+        glGetShaderiv(vsh, GL_COMPILE_STATUS, &vok);
+        glGetShaderiv(fsh, GL_COMPILE_STATUS, &fok);
+        window_program = glCreateProgram();
+        glAttachShader(window_program, vsh);
+        glAttachShader(window_program, fsh);
+        glLinkProgram(window_program);
+        glDeleteShader(vsh);
+        glDeleteShader(fsh);
+        GLint ok = 0;
+        glGetProgramiv(window_program, GL_LINK_STATUS, &ok);
+        if (!vok || !fok || !ok) {
+            char log[512];
+            glGetProgramInfoLog(window_program, sizeof log, NULL, log);
+            void_log("[gl] window presenter shader failed: %s", log);
+            glDeleteProgram(window_program);
+            window_program = 0;
+            failed = 1;
+            return 0;
+        }
+        window_image_loc = glGetUniformLocation(window_program, "image");
+        window_origin_loc = glGetUniformLocation(window_program, "origin");
+        window_target_loc = glGetUniformLocation(window_program, "target");
+        window_opaque_loc = glGetUniformLocation(window_program, "opaque");
+        glGenVertexArrays(1, &window_vao);
+        glGenSamplers(2, window_sampler);
+        for (int i = 0; i < 2; ++i) {
+            glSamplerParameteri(window_sampler[i], GL_TEXTURE_MIN_FILTER, i ? GL_LINEAR : GL_NEAREST);
+            glSamplerParameteri(window_sampler[i], GL_TEXTURE_MAG_FILTER, i ? GL_LINEAR : GL_NEAREST);
+            glSamplerParameteri(window_sampler[i], GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+            glSamplerParameteri(window_sampler[i], GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        }
+        void_log("[gl] window presenter: shader");
+    }
+    int linear = (uint32_t)dw != bb->width || (uint32_t)dh != bb->height;
+    int opaque = bb->fmt && bb->fmt->swizzle[3] == GL_ONE;
+    activate_unit(upload_unit);
+    glBindTexture(GL_TEXTURE_2D, bb->gl);
+    unit_tex[upload_unit] = bb->gl;
+    unit_target[upload_unit] = GL_TEXTURE_2D;
+    glBindSampler(upload_unit, window_sampler[linear]);
+    unit_sampler[upload_unit] = window_sampler[linear];
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    glDisable(GL_SCISSOR_TEST);
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_STENCIL_TEST);
+    glDisable(GL_CULL_FACE);
+    glDisable(GL_BLEND);
+    glDisable(GL_POLYGON_OFFSET_FILL);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glViewport(dx, dy, dw, dh);
+    glUseProgram(window_program);
+    glUniform1i(window_image_loc, (GLint)upload_unit);
+    glUniform2f(window_origin_loc, (float)dx, (float)dy);
+    glUniform2f(window_target_loc, (float)dw, (float)dh);
+    glUniform1i(window_opaque_loc, opaque);
+    glBindVertexArray(window_vao);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    glBindVertexArray(vao);
+    glUseProgram(0);
+    extern void d3d_shader_forget_current(void);
+    d3d_shader_forget_current();
+    glBindSampler(upload_unit, 0);
+    unit_sampler[upload_unit] = 0;
+    return 1;
+}
+
 static void gl_present(d3d_device *dev)
 {
+    if (cdr_renderer_is_vulkan()) {
+        cdr_vk_present(dev);
+        scene_phase = scene_promoted = 0;
+        publish_ui_scale(dev);
+        void_perf_frame_end(dev->frame);
+        return;
+    }
     ring_frame_end();
     GLenum error = glGetError();
     if (error) {
@@ -2694,6 +3207,20 @@ static void gl_present(d3d_device *dev)
             trace_pixel_draws, trace_pixel_changes, trace_pixel_skipped);
         trace_pixel_frame = UINT32_MAX;
     }
+    /* Invalidate depth before the color attachment is dropped. While the pass
+     * is still open, a tiler discards depth instead of writing it back. */
+    if ((dev->pp[11] & 2u) && dev->auto_depth && fb_depth_point && fb_depth_point != FB_UNKNOWN &&
+        fb_depth.tex && fb_depth.tex != FB_UNKNOWN) {
+        fb_attachment automatic = attachment_of(dev->auto_depth);
+        fb_attachment scene = attachment_of(scene_depth);
+        if (same_attachment(automatic, fb_depth) || (scene_depth && same_attachment(scene, fb_depth))) {
+            GLenum which = fb_depth_point;
+            glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+            glInvalidateFramebuffer(GL_FRAMEBUFFER, 1, &which);
+            ++depth_discards;
+        }
+    }
+    if (dev->backbuffer) release_draw_color(dev, ui_surface(dev, dev->backbuffer));
     if (tracing(dev)) {
         if (trace_rt && trace_rt != dev->backbuffer) trace_dump(dev, trace_rt, "target done");
         trace_dump(dev, dev->backbuffer, "present");
@@ -2716,42 +3243,35 @@ static void gl_present(d3d_device *dev)
         d3d_gl_dump_frame(dev, path);
     }
     if (window_mode) follow_window();
-    /* D3DPRESENTFLAG_DISCARD_DEPTHSTENCIL, the game's own CreateDevice flag:
-     * the automatic depth-stencil is undefined after Present. Invalidated
-     * while its render pass is still open, a tiler does not write the depth
-     * tiles back to memory when the window blit below ends the pass: 10 MB a
-     * frame at 2424x1080 (Pixel 10a). Only the automatic surface (or the
-     * scene's low-resolution stand-in for it) and only when it is the
-     * framebuffer's current depth; other depth surfaces keep their contents. */
-    if ((dev->pp[11] & 2u) && dev->auto_depth && fb_depth_point && fb_depth_point != FB_UNKNOWN &&
-        fb_depth.tex && fb_depth.tex != FB_UNKNOWN) {
-        fb_attachment automatic = attachment_of(dev->auto_depth);
-        fb_attachment scene = attachment_of(scene_depth);
-        if (same_attachment(automatic, fb_depth) || (scene_depth && same_attachment(scene, fb_depth))) {
-            GLenum which = fb_depth_point;
-            glBindFramebuffer(GL_FRAMEBUFFER, fbo);
-            glInvalidateFramebuffer(GL_FRAMEBUFFER, 1, &which);
-            ++depth_discards;
-        }
-    }
     if (window_mode && egl_surface != EGL_NO_SURFACE) {
         EGLint sw = 0, sh = 0;
         eglQuerySurface(egl_display, egl_surface, EGL_WIDTH, &sw);
         eglQuerySurface(egl_display, egl_surface, EGL_HEIGHT, &sh);
         d3d_surface *bb = ui_surface(dev, dev->backbuffer);
-        if (!read_fbo) { glGenFramebuffers(1, &read_fbo); glGenFramebuffers(1, &draw_fbo); }
-        glBindFramebuffer(GL_READ_FRAMEBUFFER, read_fbo);
-        attach_read(GL_COLOR_ATTACHMENT0, bb);
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
         glDisable(GL_SCISSOR_TEST);
+        glDisable(GL_BLEND);
+        glDisable(GL_DEPTH_TEST);
         glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
         glClearColor(0, 0, 0, 1);
         glClear(GL_COLOR_BUFFER_BIT);
-        /* Fit with the original aspect ratio; flip rows to the window's. */
-        float scale = fminf((float)sw / (float)bb->width, (float)sh / (float)bb->height);
-        int dw = (int)((float)bb->width * scale), dh = (int)((float)bb->height * scale);
+        /* Fit with the original aspect ratio; the shader flips rows to the window. */
+        float scale = bb && bb->width && bb->height
+            ? fminf((float)sw / (float)bb->width, (float)sh / (float)bb->height) : 0;
+        int dw = bb ? (int)((float)bb->width * scale) : 0, dh = bb ? (int)((float)bb->height * scale) : 0;
         int dx = (sw - dw) / 2, dy = (sh - dh) / 2;
-        glBlitFramebuffer(0, 0, (GLint)bb->width, (GLint)bb->height, dx, dy + dh, dx + dw, dy, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+        if (!bb || dw <= 0 || dh <= 0 || !window_shader_present(bb, dx, dy, dw, dh)) {
+            if (bb && dw > 0 && dh > 0) {
+                if (!read_fbo) { glGenFramebuffers(1, &read_fbo); glGenFramebuffers(1, &draw_fbo); }
+                glBindFramebuffer(GL_READ_FRAMEBUFFER, read_fbo);
+                attach_read(GL_COLOR_ATTACHMENT0, bb);
+                glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+                glDisable(GL_SCISSOR_TEST);
+                glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+                glBlitFramebuffer(0, 0, (GLint)bb->width, (GLint)bb->height, dx, dy + dh, dx + dw, dy,
+                    GL_COLOR_BUFFER_BIT, GL_LINEAR);
+            }
+        }
         /* A changed limit, display rate, game request or surface takes effect here. */
         int swap = effective_swap_interval();
         if (swap != egl_swap_applied) {
@@ -2765,8 +3285,11 @@ static void gl_present(d3d_device *dev)
         /* Present hands off after the swap and frame state are committed. */
         struct timespec swap_start, swap_end;
         clock_gettime(CLOCK_MONOTONIC, &swap_start);
-        eglSwapBuffers(egl_display, egl_surface);
+        EGLBoolean presented = eglSwapBuffers(egl_display, egl_surface);
         clock_gettime(CLOCK_MONOTONIC, &swap_end);
+        if (presented && bb && dw > 0 && dh > 0) void_android_frame_presented();
+        /* The launcher's renderer failure policy (cdr_renderer_failure.c): a lost context ends the start. */
+        if (!presented && eglGetError() == EGL_CONTEXT_LOST) cdr_renderer_failed(1, "eglSwapBuffers: EGL_CONTEXT_LOST");
         swap_ns += (uint64_t)(swap_end.tv_sec - swap_start.tv_sec) * 1000000000ull + (uint64_t)swap_end.tv_nsec -
                    (uint64_t)swap_start.tv_nsec;
         glBindFramebuffer(GL_FRAMEBUFFER, fbo);
@@ -2779,9 +3302,7 @@ static void gl_present(d3d_device *dev)
     dev->fbo_dirty = 1;
     raster_state_valid = 0;
     scene_phase = scene_promoted = 0;
-    temporal_clear = 1;
     publish_ui_scale(dev);
-    void_android_frame_presented();
     void_perf_frame_end(dev->frame);
 }
 

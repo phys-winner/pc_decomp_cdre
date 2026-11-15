@@ -38988,7 +38988,15 @@ L_0057F3AE:
     RECOMP_REGS_OUT();
 }
 
+static void sub_0057F3E0_lifted(void);
 void sub_0057F3E0(void) {
+    extern void crashday_ui_layout_reset(void), crashday_ui_prepare(void);
+    crashday_ui_layout_reset();
+    sub_0057F3E0_lifted();
+    crashday_ui_prepare();
+}
+
+static void sub_0057F3E0_lifted(void) {
     uint32_t _cf = 0;
     int _df = 1;
     uint32_t _flag_k = FK_NONE;

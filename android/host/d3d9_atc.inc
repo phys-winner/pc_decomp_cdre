@@ -297,3 +297,35 @@ static int is_atc_storage(const d3d_native_format *native)
 {
     return native == &atc_formats[0] || native == &atc_formats[1];
 }
+
+static const d3d_native_format s3tc_storage[] = {
+    {FOURCC('D','X','T','1'), 0x83F1, 4, 4, 8, 0},
+    {FOURCC('D','X','T','3'), 0x83F2, 4, 4, 16, 0},
+    {FOURCC('D','X','T','5'), 0x83F3, 4, 4, 16, 0},
+};
+
+static int is_s3tc_storage(const d3d_native_format *native)
+{
+    return native && native->internal >= 0x83f1 && native->internal <= 0x83f3;
+}
+
+static const d3d_native_format *s3tc_for_texture(const d3d_texture *t)
+{
+    if ((t->target != GL_TEXTURE_2D && t->target != GL_TEXTURE_CUBE_MAP) ||
+        (t->usage & (D3DUSAGE_RENDERTARGET | D3DUSAGE_DEPTHSTENCIL | D3DUSAGE_AUTOGENMIPMAP))) return NULL;
+    int which = t->fmt->conv == CONV_DXT1 ? 0 : t->fmt->conv == CONV_DXT3 ? 1 : t->fmt->conv == CONV_DXT5 ? 2 : -1;
+    /* D3DFMT_DXT1 allows punch-through alpha even when DDS flags omit it. */
+    if (which < 0 || !(d3d_gl_limits.s3tc_formats & (S3TC_DXT1_RGBA << (2 * which)))) return NULL;
+    if (!d3d_gl_limits.s3tc_full) {
+        for (uint32_t i = 0, w = t->width, h = t->height; i < t->levels; ++i) {
+            /* ANGLE's DXT3/5 require dimensions divisible by four, or 1 or 2. */
+            if (which && ((w > 2 && w % 4) || (h > 2 && h % 4))) return NULL;
+            /* A partial odd edge requires the whole axis with the DXT-only extensions.
+             * Only managed textures have the backing needed to expand such a lock. */
+            if (t->pool != D3DPOOL_MANAGED && ((w > 4 && w % 4) || (h > 4 && h % 4))) return NULL;
+            if (w > 1) w >>= 1;
+            if (h > 1) h >>= 1;
+        }
+    }
+    return &s3tc_storage[which];
+}

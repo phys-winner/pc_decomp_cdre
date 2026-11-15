@@ -21,19 +21,42 @@ public final class WorkshopLauncher {
         card.addView(ui.label(PortText.get(language, "Discover mods, download them and build your own collection for the next race.",
             "Находите новые моды, скачивайте и собирайте свой набор для следующей гонки."), 14, ui.muted));
         TextView counts = new TextView(activity) {
+            private int generation;
+            private boolean reading;
+
             private void refreshCounts() {
-                try {
-                    WorkshopStore store = WorkshopStore.get(activity);
-                    int installed = 0, active = 0;
-                    for (WorkshopStore.Entry entry : store.entries()) if (entry.installed) {
-                        ++installed; if (entry.enabled && !store.disabled()) ++active;
-                    }
-                    setText(active + "/" + installed + PortText.get(GameOptions.language(activity), " mods active", " модов включено"));
-                } catch (java.io.IOException error) { setText(error.getMessage()); }
+                if (!isShown() || !hasWindowFocus()) return;
+                int request = ++generation;
+                if (reading) return;
+                reading = true;
+                new Thread(() -> {
+                    String message;
+                    try {
+                        WorkshopStore store = WorkshopStore.get(activity);
+                        int installed = 0, active = 0;
+                        boolean enabled = !store.disabled();
+                        for (WorkshopStore.Entry entry : store.entries()) if (entry.installed) {
+                            ++installed; if (entry.enabled && enabled) ++active;
+                        }
+                        message = active + "/" + installed + PortText.get(GameOptions.language(activity), " mods active", " модов включено");
+                    } catch (java.io.IOException e) { message = e.getMessage(); }
+                    final String value = message;
+                    activity.runOnUiThread(() -> {
+                        reading = false;
+                        if (!isAttachedToWindow() || activity.isDestroyed()) return;
+                        if (request == generation) setText(value);
+                        else refreshCounts();
+                    });
+                }, "workshop-count").start();
             }
-            @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); refreshCounts(); }
+
+            @Override protected void onVisibilityChanged(android.view.View view, int visibility) {
+                super.onVisibilityChanged(view, visibility);
+                if (visibility == VISIBLE && isAttachedToWindow()) refreshCounts();
+            }
             @Override public void onWindowFocusChanged(boolean focused) {
-                super.onWindowFocusChanged(focused); if (focused) refreshCounts();
+                super.onWindowFocusChanged(focused);
+                if (focused) refreshCounts();
             }
         };
         counts.setTextColor(ui.muted); counts.setTextSize(14); card.addView(counts);

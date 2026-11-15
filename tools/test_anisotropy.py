@@ -24,6 +24,7 @@ enum { GL_NUM_EXTENSIONS, GL_EXTENSIONS, GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT,
        GL_LINEAR, GL_NEAREST, GL_LINEAR_MIPMAP_NEAREST, GL_NEAREST_MIPMAP_NEAREST,
        GL_LINEAR_MIPMAP_LINEAR, GL_NEAREST_MIPMAP_LINEAR, GL_TEXTURE_MIN_FILTER,
        GL_TEXTURE_MIN_LOD };
+static int border_clamp_native = 1;   /* OpenGL ES 3.2 or the border-clamp extension */
 static const char *extensions[3];
 static int extension_count, limit_queries, sampler_calls;
 static float reported_limit, sampled_limit;

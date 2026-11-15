@@ -1,6 +1,7 @@
 #define RECOMP_GENERATED_CODE
 
 #include "functions.h"
+#include "crashday_thunks.h"
 
 void sub_007B6500(void) {
     uint32_t _cf = 0;
@@ -23,53 +24,13 @@ L_007B6500:
 }
 
 void sub_007B650E(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B650Eu);
-
-    goto L_007B650E;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B650E:
-    edx = MEM32(esp + 0x8); /* 0x007B650E: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B6512: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0x14)); /* 0x007B6515: mov ecx, dword ptr [edx - 0x14] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B6518: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B651A: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x00840138u; /* 0x007B651F: mov eax, 0x840138 */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B6524: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookie [edx - 0x14] from [edx + 0xC], vtable 0x00840138, tail deleting destructor */
+    cd_gs_cookie(0x007B650Eu, 0xC, -0x14, 0x00840138u);
 }
 
 void sub_007B6530(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6530u);
-
-L_007B6530:
-    ecx = ebp + (-0x2C); /* 0x007B6530: lea ecx, [ebp - 0x2c] */
-    goto L_0040A000; /* 0x007B6533: jmp 0x40a000 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0040A000: RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = ebp - 0x2C; tail 0x0040A000 */
+    cd_ebp_lea(0x007B6530u, -0x2C, 0x0040A000u);
 }
 
 void sub_007B6538(void) {
@@ -93,70 +54,23 @@ L_007B6538:
 }
 
 void sub_007B6546(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6546u);
-
-L_007B6546:
-    ecx = ebp + (-0x5C); /* 0x007B6546: lea ecx, [ebp - 0x5c] */
-    goto L_0040A000; /* 0x007B6549: jmp 0x40a000 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0040A000: RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = ebp - 0x5C; tail 0x0040A000 */
+    cd_ebp_lea(0x007B6546u, -0x5C, 0x0040A000u);
 }
 
 void sub_007B654E(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B654Eu);
-
-L_007B654E:
-    ecx = ebp + (-0x44); /* 0x007B654E: lea ecx, [ebp - 0x44] */
-    goto L_0040A000; /* 0x007B6551: jmp 0x40a000 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0040A000: RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = ebp - 0x44; tail 0x0040A000 */
+    cd_ebp_lea(0x007B654Eu, -0x44, 0x0040A000u);
 }
 
 void sub_007B6556(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6556u);
-
-L_007B6556:
-    ecx = ebp + (-0x44); /* 0x007B6556: lea ecx, [ebp - 0x44] */
-    goto L_0040A000; /* 0x007B6559: jmp 0x40a000 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0040A000: RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = ebp - 0x44; tail 0x0040A000 */
+    cd_ebp_lea(0x007B6556u, -0x44, 0x0040A000u);
 }
 
 void sub_007B655E(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B655Eu);
-
-L_007B655E:
-    goto L_00409980; /* 0x007B655E: jmp 0x409980 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_00409980: RECOMP_ITAIL(0x00409980u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* tail 0x00409980 */
+    cd_tail(0x007B655Eu, 0x00409980u);
 }
 
 void sub_007B6563(void) {
@@ -189,43 +103,8 @@ L_007B657E:
 }
 
 void sub_007B657F(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B657Fu);
-
-    goto L_007B657F;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B657F:
-    edx = MEM32(esp + 0x8); /* 0x007B657F: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B6583: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0x88)); /* 0x007B6586: mov ecx, dword ptr [edx - 0x88] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B658C: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B658E: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    ecx = MEM32(edx + (-0x8)); /* 0x007B6593: mov ecx, dword ptr [edx - 8] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B6596: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B6598: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x00840168u; /* 0x007B659D: mov eax, 0x840168 */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B65A2: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookies [edx - 0x88] and [edx - 0x8] from [edx + 0xC], eax += 0, vtable 0x00840168, tail deleting destructor */
+    cd_gs_cookie2(0x007B657Fu, 0xC, -0x88, 0, -0x8, 0x00840168u);
 }
 
 void sub_007B65B0(void) {
@@ -278,275 +157,58 @@ L_007B65C9:
 }
 
 void sub_007B65D7(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B65D7u);
-
-L_007B65D7:
-    ecx = MEM32(ebp + (-0x48)); /* 0x007B65D7: mov ecx, dword ptr [ebp - 0x48] */
-    goto L_0040A000; /* 0x007B65DA: jmp 0x40a000 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0040A000: RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = *(ebp - 0x48); tail 0x0040A000 */
+    cd_ebp_load(0x007B65D7u, -0x48, 0x0040A000u);
 }
 
 void sub_007B65DF(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B65DFu);
-
-L_007B65DF:
-    ecx = MEM32(ebp + (-0x60)); /* 0x007B65DF: mov ecx, dword ptr [ebp - 0x60] */
-    goto L_0040A000; /* 0x007B65E2: jmp 0x40a000 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0040A000: RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = *(ebp - 0x60); tail 0x0040A000 */
+    cd_ebp_load(0x007B65DFu, -0x60, 0x0040A000u);
 }
 
 void sub_007B65E7(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B65E7u);
-
-L_007B65E7:
-    ecx = ebp + (-0x2C); /* 0x007B65E7: lea ecx, [ebp - 0x2c] */
-    goto L_0040A000; /* 0x007B65EA: jmp 0x40a000 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0040A000: RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = ebp - 0x2C; tail 0x0040A000 */
+    cd_ebp_lea(0x007B65E7u, -0x2C, 0x0040A000u);
 }
 
 void sub_007B65EF(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B65EFu);
-
-L_007B65EF:
-    ecx = ebp + (-0x44); /* 0x007B65EF: lea ecx, [ebp - 0x44] */
-    goto L_0040A000; /* 0x007B65F2: jmp 0x40a000 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0040A000: RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = ebp - 0x44; tail 0x0040A000 */
+    cd_ebp_lea(0x007B65EFu, -0x44, 0x0040A000u);
 }
 
 void sub_007B65F7(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B65F7u);
-
-L_007B65F7:
-    goto L_00409980; /* 0x007B65F7: jmp 0x409980 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_00409980: RECOMP_ITAIL(0x00409980u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* tail 0x00409980 */
+    cd_tail(0x007B65F7u, 0x00409980u);
 }
 
 void sub_007B65FC(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B65FCu);
-
-    goto L_007B65FC;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B65FC:
-    edx = MEM32(esp + 0x8); /* 0x007B65FC: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B6600: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0x68)); /* 0x007B6603: mov ecx, dword ptr [edx - 0x68] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B6606: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B6608: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    ecx = MEM32(edx + (-0x8)); /* 0x007B660D: mov ecx, dword ptr [edx - 8] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B6610: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B6612: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x008401D8u; /* 0x007B6617: mov eax, 0x8401d8 */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B661C: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookies [edx - 0x68] and [edx - 0x8] from [edx + 0xC], eax += 0, vtable 0x008401D8, tail deleting destructor */
+    cd_gs_cookie2(0x007B65FCu, 0xC, -0x68, 0, -0x8, 0x008401D8u);
 }
 
 void sub_007B6630(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6630u);
-
-    goto L_007B6630;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B6630:
-    edx = MEM32(esp + 0x8); /* 0x007B6630: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B6634: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0x20)); /* 0x007B6637: mov ecx, dword ptr [edx - 0x20] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B663A: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B663C: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x00840234u; /* 0x007B6641: mov eax, 0x840234 */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B6646: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookie [edx - 0x20] from [edx + 0xC], vtable 0x00840234, tail deleting destructor */
+    cd_gs_cookie(0x007B6630u, 0xC, -0x20, 0x00840234u);
 }
 
 void sub_007B6650(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6650u);
-
-    goto L_007B6650;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B6650:
-    edx = MEM32(esp + 0x8); /* 0x007B6650: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B6654: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0x18)); /* 0x007B6657: mov ecx, dword ptr [edx - 0x18] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B665A: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B665C: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x0084028Cu; /* 0x007B6661: mov eax, 0x84028c */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B6666: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookie [edx - 0x18] from [edx + 0xC], vtable 0x0084028C, tail deleting destructor */
+    cd_gs_cookie(0x007B6650u, 0xC, -0x18, 0x0084028Cu);
 }
 
 void sub_007B6670(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6670u);
-
-    goto L_007B6670;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B6670:
-    edx = MEM32(esp + 0x8); /* 0x007B6670: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B6674: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0x24)); /* 0x007B6677: mov ecx, dword ptr [edx - 0x24] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B667A: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B667C: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x008402E4u; /* 0x007B6681: mov eax, 0x8402e4 */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B6686: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookie [edx - 0x24] from [edx + 0xC], vtable 0x008402E4, tail deleting destructor */
+    cd_gs_cookie(0x007B6670u, 0xC, -0x24, 0x008402E4u);
 }
 
 void sub_007B6690(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6690u);
-
-L_007B6690:
-    goto L_00409980; /* 0x007B6690: jmp 0x409980 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_00409980: RECOMP_ITAIL(0x00409980u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* tail 0x00409980 */
+    cd_tail(0x007B6690u, 0x00409980u);
 }
 
 void sub_007B6695(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6695u);
-
-    goto L_007B6695;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B6695:
-    edx = MEM32(esp + 0x8); /* 0x007B6695: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B6699: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0x14)); /* 0x007B669C: mov ecx, dword ptr [edx - 0x14] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B669F: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B66A1: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x0084033Cu; /* 0x007B66A6: mov eax, 0x84033c */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B66AB: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookie [edx - 0x14] from [edx + 0xC], vtable 0x0084033C, tail deleting destructor */
+    cd_gs_cookie(0x007B6695u, 0xC, -0x14, 0x0084033Cu);
 }
 
 void sub_007B66B0(void) {
@@ -640,98 +302,49 @@ L_007B66B0:
 
 void sub_007B66B8(void) {
     uint32_t _cf = 0;
-    int _df = 1;
     uint32_t _flag_k = FK_NONE;
     uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
     RECOMP_REGS_LOCALS
     RECOMP_ENTER(0x007B66B8u);
-
-L_007B66B8:
     ecx = MEM32(ebp + (-0x10)); /* 0x007B66B8: mov ecx, dword ptr [ebp - 0x10] */
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(0x7Cu);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     ecx = ecx + 0x7Cu; /* 0x007B66BB: add ecx, 0x7c */
     _flag_k = FK_ADD;
-    goto L_0040A000; /* 0x007B66BE: jmp 0x40a000 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0040A000: RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
 }
 
 void sub_007B66C3(void) {
     uint32_t _cf = 0;
-    int _df = 1;
     uint32_t _flag_k = FK_NONE;
     uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
     RECOMP_REGS_LOCALS
     RECOMP_ENTER(0x007B66C3u);
-
-L_007B66C3:
     ecx = MEM32(ebp + (-0x14)); /* 0x007B66C3: mov ecx, dword ptr [ebp - 0x14] */
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(8);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     ecx = ecx + 8; /* 0x007B66C6: add ecx, 8 */
     _flag_k = FK_ADD;
-    goto L_0040A000; /* 0x007B66C9: jmp 0x40a000 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0040A000: RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
 }
 
 void sub_007B66CE(void) {
     uint32_t _cf = 0;
-    int _df = 1;
     uint32_t _flag_k = FK_NONE;
     uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
     RECOMP_REGS_LOCALS
     RECOMP_ENTER(0x007B66CEu);
-
-L_007B66CE:
     ecx = MEM32(ebp + (-0x10)); /* 0x007B66CE: mov ecx, dword ptr [ebp - 0x10] */
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(0x9Cu);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     ecx = ecx + 0x9Cu; /* 0x007B66D1: add ecx, 0x9c */
     _flag_k = FK_ADD;
-    goto L_004D0820; /* 0x007B66D7: jmp 0x4d0820 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_004D0820: RECOMP_ITAIL(0x004D0820u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    RECOMP_ITAIL(0x004D0820u); { RECOMP_REGS_OUT(); return; }
 }
 
 void sub_007B66DC(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B66DCu);
-
-    goto L_007B66DC;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B66DC:
-    edx = MEM32(esp + 0x8); /* 0x007B66DC: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B66E0: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0xC)); /* 0x007B66E3: mov ecx, dword ptr [edx - 0xc] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B66E6: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B66E8: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x0084039Cu; /* 0x007B66ED: mov eax, 0x84039c */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B66F2: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookie [edx - 0xC] from [edx + 0xC], vtable 0x0084039C, tail deleting destructor */
+    cd_gs_cookie(0x007B66DCu, 0xC, -0xC, 0x0084039Cu);
 }
 
 void sub_007B6700(void) {
@@ -825,98 +438,49 @@ L_007B6700:
 
 void sub_007B6708(void) {
     uint32_t _cf = 0;
-    int _df = 1;
     uint32_t _flag_k = FK_NONE;
     uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
     RECOMP_REGS_LOCALS
     RECOMP_ENTER(0x007B6708u);
-
-L_007B6708:
     ecx = MEM32(ebp + (-0x10)); /* 0x007B6708: mov ecx, dword ptr [ebp - 0x10] */
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(0x7Cu);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     ecx = ecx + 0x7Cu; /* 0x007B670B: add ecx, 0x7c */
     _flag_k = FK_ADD;
-    goto L_0040A000; /* 0x007B670E: jmp 0x40a000 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0040A000: RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
 }
 
 void sub_007B6713(void) {
     uint32_t _cf = 0;
-    int _df = 1;
     uint32_t _flag_k = FK_NONE;
     uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
     RECOMP_REGS_LOCALS
     RECOMP_ENTER(0x007B6713u);
-
-L_007B6713:
     ecx = MEM32(ebp + (-0x10)); /* 0x007B6713: mov ecx, dword ptr [ebp - 0x10] */
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(0x9Cu);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     ecx = ecx + 0x9Cu; /* 0x007B6716: add ecx, 0x9c */
     _flag_k = FK_ADD;
-    goto L_004D0820; /* 0x007B671C: jmp 0x4d0820 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_004D0820: RECOMP_ITAIL(0x004D0820u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    RECOMP_ITAIL(0x004D0820u); { RECOMP_REGS_OUT(); return; }
 }
 
 void sub_007B6721(void) {
     uint32_t _cf = 0;
-    int _df = 1;
     uint32_t _flag_k = FK_NONE;
     uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
     RECOMP_REGS_LOCALS
     RECOMP_ENTER(0x007B6721u);
-
-L_007B6721:
     ecx = MEM32(ebp + (-0x14)); /* 0x007B6721: mov ecx, dword ptr [ebp - 0x14] */
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(8);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     ecx = ecx + 8; /* 0x007B6724: add ecx, 8 */
     _flag_k = FK_ADD;
-    goto L_0040A000; /* 0x007B6727: jmp 0x40a000 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0040A000: RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
 }
 
 void sub_007B672C(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B672Cu);
-
-    goto L_007B672C;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B672C:
-    edx = MEM32(esp + 0x8); /* 0x007B672C: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B6730: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0x18)); /* 0x007B6733: mov ecx, dword ptr [edx - 0x18] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B6736: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B6738: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x008403E0u; /* 0x007B673D: mov eax, 0x8403e0 */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B6742: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookie [edx - 0x18] from [edx + 0xC], vtable 0x008403E0, tail deleting destructor */
+    cd_gs_cookie(0x007B672Cu, 0xC, -0x18, 0x008403E0u);
 }
 
 void sub_007B6750(void) {
@@ -939,36 +503,8 @@ L_007B6750:
 }
 
 void sub_007B675C(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B675Cu);
-
-    goto L_007B675C;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B675C:
-    edx = MEM32(esp + 0x8); /* 0x007B675C: mov edx, dword ptr [esp + 8] */
-    eax = edx + (-0x1C); /* 0x007B6760: lea eax, [edx - 0x1c] */
-    ecx = MEM32(edx + (-0x20)); /* 0x007B6763: mov ecx, dword ptr [edx - 0x20] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B6766: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B6768: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x00840424u; /* 0x007B676D: mov eax, 0x840424 */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B6772: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookie [edx - 0x20] from [edx - 0x1C], vtable 0x00840424, tail deleting destructor */
+    cd_gs_cookie(0x007B675Cu, -0x1C, -0x20, 0x00840424u);
 }
 
 void sub_007B6780(void) {
@@ -1086,36 +622,8 @@ L_007B678C:
 }
 
 void sub_007B6794(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6794u);
-
-    goto L_007B6794;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B6794:
-    edx = MEM32(esp + 0x8); /* 0x007B6794: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B6798: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0x14)); /* 0x007B679B: mov ecx, dword ptr [edx - 0x14] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B679E: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B67A0: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x00840450u; /* 0x007B67A5: mov eax, 0x840450 */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B67AA: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookie [edx - 0x14] from [edx + 0xC], vtable 0x00840450, tail deleting destructor */
+    cd_gs_cookie(0x007B6794u, 0xC, -0x14, 0x00840450u);
 }
 
 void sub_007B67B0(void) {
@@ -1214,36 +722,8 @@ L_007B67B0:
 }
 
 void sub_007B67B8(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B67B8u);
-
-    goto L_007B67B8;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B67B8:
-    edx = MEM32(esp + 0x8); /* 0x007B67B8: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B67BC: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0xC)); /* 0x007B67BF: mov ecx, dword ptr [edx - 0xc] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B67C2: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B67C4: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x00840484u; /* 0x007B67C9: mov eax, 0x840484 */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B67CE: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookie [edx - 0xC] from [edx + 0xC], vtable 0x00840484, tail deleting destructor */
+    cd_gs_cookie(0x007B67B8u, 0xC, -0xC, 0x00840484u);
 }
 
 void sub_007B67E0(void) {
@@ -1338,56 +818,21 @@ L_007B67E0:
 
 void sub_007B67E8(void) {
     uint32_t _cf = 0;
-    int _df = 1;
     uint32_t _flag_k = FK_NONE;
     uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
     RECOMP_REGS_LOCALS
     RECOMP_ENTER(0x007B67E8u);
-
-L_007B67E8:
     ecx = MEM32(ebp + (-0x10)); /* 0x007B67E8: mov ecx, dword ptr [ebp - 0x10] */
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(0x1A8u);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     ecx = ecx + 0x1A8u; /* 0x007B67EB: add ecx, 0x1a8 */
     _flag_k = FK_ADD;
-    goto L_00419790; /* 0x007B67F1: jmp 0x419790 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_00419790: RECOMP_ITAIL(0x00419790u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    RECOMP_ITAIL(0x00419790u); { RECOMP_REGS_OUT(); return; }
 }
 
 void sub_007B67F6(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B67F6u);
-
-    goto L_007B67F6;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B67F6:
-    edx = MEM32(esp + 0x8); /* 0x007B67F6: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B67FA: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0xC)); /* 0x007B67FD: mov ecx, dword ptr [edx - 0xc] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B6800: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B6802: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x008404B0u; /* 0x007B6807: mov eax, 0x8404b0 */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B680C: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookie [edx - 0xC] from [edx + 0xC], vtable 0x008404B0, tail deleting destructor */
+    cd_gs_cookie(0x007B67F6u, 0xC, -0xC, 0x008404B0u);
 }
 
 void sub_007B6820(void) {
@@ -1424,36 +869,8 @@ L_007B6820:
 }
 
 void sub_007B6828(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6828u);
-
-    goto L_007B6828;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B6828:
-    edx = MEM32(esp + 0x8); /* 0x007B6828: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B682C: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0xC)); /* 0x007B682F: mov ecx, dword ptr [edx - 0xc] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B6832: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B6834: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x008404E4u; /* 0x007B6839: mov eax, 0x8404e4 */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B683E: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookie [edx - 0xC] from [edx + 0xC], vtable 0x008404E4, tail deleting destructor */
+    cd_gs_cookie(0x007B6828u, 0xC, -0xC, 0x008404E4u);
 }
 
 void sub_007B6850(void) {
@@ -1490,136 +907,69 @@ L_007B6850:
 }
 
 void sub_007B6858(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6858u);
-
-    goto L_007B6858;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B6858:
-    edx = MEM32(esp + 0x8); /* 0x007B6858: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B685C: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0x8)); /* 0x007B685F: mov ecx, dword ptr [edx - 8] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B6862: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B6864: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x00840510u; /* 0x007B6869: mov eax, 0x840510 */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B686E: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookie [edx - 0x8] from [edx + 0xC], vtable 0x00840510, tail deleting destructor */
+    cd_gs_cookie(0x007B6858u, 0xC, -0x8, 0x00840510u);
 }
 
 void sub_007B6880(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6880u);
-
-L_007B6880:
-    goto L_0061D4F0; /* 0x007B6880: jmp 0x61d4f0 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0061D4F0: RECOMP_ITAIL(0x0061D4F0u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* tail 0x0061D4F0 */
+    cd_tail(0x007B6880u, 0x0061D4F0u);
 }
 
 void sub_007B6885(void) {
     uint32_t _cf = 0;
-    int _df = 1;
     uint32_t _flag_k = FK_NONE;
     uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
     RECOMP_REGS_LOCALS
     RECOMP_ENTER(0x007B6885u);
-
-L_007B6885:
     ecx = MEM32(ebp + (-0x10)); /* 0x007B6885: mov ecx, dword ptr [ebp - 0x10] */
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(8);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     ecx = ecx + 8; /* 0x007B6888: add ecx, 8 */
     _flag_k = FK_ADD;
-    goto L_0040A000; /* 0x007B688B: jmp 0x40a000 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0040A000: RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
 }
 
 void sub_007B6890(void) {
     uint32_t _cf = 0;
-    int _df = 1;
     uint32_t _flag_k = FK_NONE;
     uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
     RECOMP_REGS_LOCALS
     RECOMP_ENTER(0x007B6890u);
-
-L_007B6890:
     ecx = MEM32(ebp + (-0x10)); /* 0x007B6890: mov ecx, dword ptr [ebp - 0x10] */
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(0x20u);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     ecx = ecx + 0x20u; /* 0x007B6893: add ecx, 0x20 */
     _flag_k = FK_ADD;
-    goto L_0040A000; /* 0x007B6896: jmp 0x40a000 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0040A000: RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
 }
 
 void sub_007B689B(void) {
     uint32_t _cf = 0;
-    int _df = 1;
     uint32_t _flag_k = FK_NONE;
     uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
     RECOMP_REGS_LOCALS
     RECOMP_ENTER(0x007B689Bu);
-
-L_007B689B:
     ecx = MEM32(ebp + (-0x10)); /* 0x007B689B: mov ecx, dword ptr [ebp - 0x10] */
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(0x48u);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     ecx = ecx + 0x48u; /* 0x007B689E: add ecx, 0x48 */
     _flag_k = FK_ADD;
-    goto L_0061BB00; /* 0x007B68A1: jmp 0x61bb00 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0061BB00: RECOMP_ITAIL(0x0061BB00u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    RECOMP_ITAIL(0x0061BB00u); { RECOMP_REGS_OUT(); return; }
 }
 
 void sub_007B68A6(void) {
     uint32_t _cf = 0;
-    int _df = 1;
     uint32_t _flag_k = FK_NONE;
     uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
     RECOMP_REGS_LOCALS
     RECOMP_ENTER(0x007B68A6u);
-
-L_007B68A6:
     ecx = MEM32(ebp + (-0x10)); /* 0x007B68A6: mov ecx, dword ptr [ebp - 0x10] */
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(0x108u);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     ecx = ecx + 0x108u; /* 0x007B68A9: add ecx, 0x108 */
     _flag_k = FK_ADD;
-    goto L_0061BB00; /* 0x007B68AF: jmp 0x61bb00 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0061BB00: RECOMP_ITAIL(0x0061BB00u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    RECOMP_ITAIL(0x0061BB00u); { RECOMP_REGS_OUT(); return; }
 }
 
 void sub_007B68B4(void) {
@@ -1783,156 +1133,82 @@ L_007B68B4:
 
 void sub_007B68C2(void) {
     uint32_t _cf = 0;
-    int _df = 1;
     uint32_t _flag_k = FK_NONE;
     uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
     RECOMP_REGS_LOCALS
     RECOMP_ENTER(0x007B68C2u);
-
-L_007B68C2:
     ecx = MEM32(ebp + (-0x10)); /* 0x007B68C2: mov ecx, dword ptr [ebp - 0x10] */
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(0x0001AF38u);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     ecx = ecx + 0x0001AF38u; /* 0x007B68C5: add ecx, 0x1af38 */
     _flag_k = FK_ADD;
-    goto L_0061D500; /* 0x007B68CB: jmp 0x61d500 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0061D500: RECOMP_ITAIL(0x0061D500u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    RECOMP_ITAIL(0x0061D500u); { RECOMP_REGS_OUT(); return; }
 }
 
 void sub_007B68D0(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B68D0u);
-
-    goto L_007B68D0;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B68D0:
-    edx = MEM32(esp + 0x8); /* 0x007B68D0: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B68D4: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0x10)); /* 0x007B68D7: mov ecx, dword ptr [edx - 0x10] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B68DA: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B68DC: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x0084053Cu; /* 0x007B68E1: mov eax, 0x84053c */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B68E6: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookie [edx - 0x10] from [edx + 0xC], vtable 0x0084053C, tail deleting destructor */
+    cd_gs_cookie(0x007B68D0u, 0xC, -0x10, 0x0084053Cu);
 }
 
 void sub_007B68F0(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B68F0u);
-
-L_007B68F0:
-    goto L_0061D4F0; /* 0x007B68F0: jmp 0x61d4f0 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0061D4F0: RECOMP_ITAIL(0x0061D4F0u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* tail 0x0061D4F0 */
+    cd_tail(0x007B68F0u, 0x0061D4F0u);
 }
 
 void sub_007B68F5(void) {
     uint32_t _cf = 0;
-    int _df = 1;
     uint32_t _flag_k = FK_NONE;
     uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
     RECOMP_REGS_LOCALS
     RECOMP_ENTER(0x007B68F5u);
-
-L_007B68F5:
     ecx = MEM32(ebp + (-0x10)); /* 0x007B68F5: mov ecx, dword ptr [ebp - 0x10] */
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(8);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     ecx = ecx + 8; /* 0x007B68F8: add ecx, 8 */
     _flag_k = FK_ADD;
-    goto L_0040A000; /* 0x007B68FB: jmp 0x40a000 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0040A000: RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
 }
 
 void sub_007B6900(void) {
     uint32_t _cf = 0;
-    int _df = 1;
     uint32_t _flag_k = FK_NONE;
     uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
     RECOMP_REGS_LOCALS
     RECOMP_ENTER(0x007B6900u);
-
-L_007B6900:
     ecx = MEM32(ebp + (-0x10)); /* 0x007B6900: mov ecx, dword ptr [ebp - 0x10] */
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(0x20u);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     ecx = ecx + 0x20u; /* 0x007B6903: add ecx, 0x20 */
     _flag_k = FK_ADD;
-    goto L_0040A000; /* 0x007B6906: jmp 0x40a000 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0040A000: RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
 }
 
 void sub_007B690B(void) {
     uint32_t _cf = 0;
-    int _df = 1;
     uint32_t _flag_k = FK_NONE;
     uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
     RECOMP_REGS_LOCALS
     RECOMP_ENTER(0x007B690Bu);
-
-L_007B690B:
     ecx = MEM32(ebp + (-0x10)); /* 0x007B690B: mov ecx, dword ptr [ebp - 0x10] */
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(0x48u);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     ecx = ecx + 0x48u; /* 0x007B690E: add ecx, 0x48 */
     _flag_k = FK_ADD;
-    goto L_0061BB00; /* 0x007B6911: jmp 0x61bb00 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0061BB00: RECOMP_ITAIL(0x0061BB00u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    RECOMP_ITAIL(0x0061BB00u); { RECOMP_REGS_OUT(); return; }
 }
 
 void sub_007B6916(void) {
     uint32_t _cf = 0;
-    int _df = 1;
     uint32_t _flag_k = FK_NONE;
     uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
     RECOMP_REGS_LOCALS
     RECOMP_ENTER(0x007B6916u);
-
-L_007B6916:
     ecx = MEM32(ebp + (-0x10)); /* 0x007B6916: mov ecx, dword ptr [ebp - 0x10] */
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(0x108u);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     ecx = ecx + 0x108u; /* 0x007B6919: add ecx, 0x108 */
     _flag_k = FK_ADD;
-    goto L_0061BB00; /* 0x007B691F: jmp 0x61bb00 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0061BB00: RECOMP_ITAIL(0x0061BB00u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    RECOMP_ITAIL(0x0061BB00u); { RECOMP_REGS_OUT(); return; }
 }
 
 void sub_007B6924(void) {
@@ -2096,56 +1372,21 @@ L_007B6924:
 
 void sub_007B6932(void) {
     uint32_t _cf = 0;
-    int _df = 1;
     uint32_t _flag_k = FK_NONE;
     uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
     RECOMP_REGS_LOCALS
     RECOMP_ENTER(0x007B6932u);
-
-L_007B6932:
     ecx = MEM32(ebp + (-0x10)); /* 0x007B6932: mov ecx, dword ptr [ebp - 0x10] */
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(0x0001AF38u);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     ecx = ecx + 0x0001AF38u; /* 0x007B6935: add ecx, 0x1af38 */
     _flag_k = FK_ADD;
-    goto L_0061D500; /* 0x007B693B: jmp 0x61d500 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0061D500: RECOMP_ITAIL(0x0061D500u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    RECOMP_ITAIL(0x0061D500u); { RECOMP_REGS_OUT(); return; }
 }
 
 void sub_007B6940(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6940u);
-
-    goto L_007B6940;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B6940:
-    edx = MEM32(esp + 0x8); /* 0x007B6940: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B6944: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0x14)); /* 0x007B6947: mov ecx, dword ptr [edx - 0x14] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B694A: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B694C: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x00840598u; /* 0x007B6951: mov eax, 0x840598 */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B6956: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookie [edx - 0x14] from [edx + 0xC], vtable 0x00840598, tail deleting destructor */
+    cd_gs_cookie(0x007B6940u, 0xC, -0x14, 0x00840598u);
 }
 
 void sub_007B6960(void) {
@@ -2182,20 +1423,8 @@ L_007B6960:
 }
 
 void sub_007B6968(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6968u);
-
-L_007B6968:
-    ecx = ebp + (-0x80); /* 0x007B6968: lea ecx, [ebp - 0x80] */
-    goto L_0061C4B0; /* 0x007B696B: jmp 0x61c4b0 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0061C4B0: RECOMP_ITAIL(0x0061C4B0u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = ebp - 0x80; tail 0x0061C4B0 */
+    cd_ebp_lea(0x007B6968u, -0x80, 0x0061C4B0u);
 }
 
 void sub_007B6970(void) {
@@ -2232,52 +1461,13 @@ L_007B6970:
 }
 
 void sub_007B6978(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6978u);
-
-    goto L_007B6978;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B6978:
-    edx = MEM32(esp + 0x8); /* 0x007B6978: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B697C: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0x84)); /* 0x007B697F: mov ecx, dword ptr [edx - 0x84] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B6985: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B6987: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x008405F4u; /* 0x007B698C: mov eax, 0x8405f4 */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B6991: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookie [edx - 0x84] from [edx + 0xC], vtable 0x008405F4, tail deleting destructor */
+    cd_gs_cookie(0x007B6978u, 0xC, -0x84, 0x008405F4u);
 }
 
 void sub_007B69A0(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B69A0u);
-
-L_007B69A0:
-    goto L_00409980; /* 0x007B69A0: jmp 0x409980 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_00409980: RECOMP_ITAIL(0x00409980u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* tail 0x00409980 */
+    cd_tail(0x007B69A0u, 0x00409980u);
 }
 
 void sub_007B69A5(void) {
@@ -2347,118 +1537,23 @@ L_007B69AD:
 }
 
 void sub_007B69B5(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B69B5u);
-
-    goto L_007B69B5;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B69B5:
-    edx = MEM32(esp + 0x8); /* 0x007B69B5: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B69B9: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0x10)); /* 0x007B69BC: mov ecx, dword ptr [edx - 0x10] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B69BF: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B69C1: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x00840630u; /* 0x007B69C6: mov eax, 0x840630 */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B69CB: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookie [edx - 0x10] from [edx + 0xC], vtable 0x00840630, tail deleting destructor */
+    cd_gs_cookie(0x007B69B5u, 0xC, -0x10, 0x00840630u);
 }
 
 void sub_007B69D0(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B69D0u);
-
-    goto L_007B69D0;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B69D0:
-    edx = MEM32(esp + 0x8); /* 0x007B69D0: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B69D4: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0x20)); /* 0x007B69D7: mov ecx, dword ptr [edx - 0x20] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B69DA: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B69DC: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x0084066Cu; /* 0x007B69E1: mov eax, 0x84066c */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B69E6: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookie [edx - 0x20] from [edx + 0xC], vtable 0x0084066C, tail deleting destructor */
+    cd_gs_cookie(0x007B69D0u, 0xC, -0x20, 0x0084066Cu);
 }
 
 void sub_007B69F0(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B69F0u);
-
-    goto L_007B69F0;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B69F0:
-    edx = MEM32(esp + 0x8); /* 0x007B69F0: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B69F4: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0x1C)); /* 0x007B69F7: mov ecx, dword ptr [edx - 0x1c] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B69FA: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B69FC: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x008406C4u; /* 0x007B6A01: mov eax, 0x8406c4 */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B6A06: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookie [edx - 0x1C] from [edx + 0xC], vtable 0x008406C4, tail deleting destructor */
+    cd_gs_cookie(0x007B69F0u, 0xC, -0x1C, 0x008406C4u);
 }
 
 void sub_007B6A10(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6A10u);
-
-L_007B6A10:
-    goto L_00409980; /* 0x007B6A10: jmp 0x409980 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_00409980: RECOMP_ITAIL(0x00409980u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* tail 0x00409980 */
+    cd_tail(0x007B6A10u, 0x00409980u);
 }
 
 void sub_007B6A15(void) {
@@ -2495,36 +1590,8 @@ L_007B6A15:
 }
 
 void sub_007B6A1D(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6A1Du);
-
-    goto L_007B6A1D;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B6A1D:
-    edx = MEM32(esp + 0x8); /* 0x007B6A1D: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B6A21: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0x20)); /* 0x007B6A24: mov ecx, dword ptr [edx - 0x20] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B6A27: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B6A29: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x0084071Cu; /* 0x007B6A2E: mov eax, 0x84071c */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B6A33: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookie [edx - 0x20] from [edx + 0xC], vtable 0x0084071C, tail deleting destructor */
+    cd_gs_cookie(0x007B6A1Du, 0xC, -0x20, 0x0084071Cu);
 }
 
 void sub_007B6A40(void) {
@@ -2615,43 +1682,8 @@ L_007B6A8A:
 }
 
 void sub_007B6A8B(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6A8Bu);
-
-    goto L_007B6A8B;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B6A8B:
-    edx = MEM32(esp + 0x8); /* 0x007B6A8B: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B6A8F: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0x50)); /* 0x007B6A92: mov ecx, dword ptr [edx - 0x50] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B6A95: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B6A97: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    ecx = MEM32(edx + (-0x8)); /* 0x007B6A9C: mov ecx, dword ptr [edx - 8] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B6A9F: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B6AA1: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x00840784u; /* 0x007B6AA6: mov eax, 0x840784 */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B6AAB: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookies [edx - 0x50] and [edx - 0x8] from [edx + 0xC], eax += 0, vtable 0x00840784, tail deleting destructor */
+    cd_gs_cookie2(0x007B6A8Bu, 0xC, -0x50, 0, -0x8, 0x00840784u);
 }
 
 void sub_007B6AB0(void) {
@@ -2742,52 +1774,13 @@ L_007B6AFA:
 }
 
 void sub_007B6AFB(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6AFBu);
-
-    goto L_007B6AFB;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B6AFB:
-    edx = MEM32(esp + 0x8); /* 0x007B6AFB: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B6AFF: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0x34)); /* 0x007B6B02: mov ecx, dword ptr [edx - 0x34] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B6B05: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B6B07: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x008407C0u; /* 0x007B6B0C: mov eax, 0x8407c0 */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B6B11: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookie [edx - 0x34] from [edx + 0xC], vtable 0x008407C0, tail deleting destructor */
+    cd_gs_cookie(0x007B6AFBu, 0xC, -0x34, 0x008407C0u);
 }
 
 void sub_007B6B20(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6B20u);
-
-L_007B6B20:
-    goto L_00409980; /* 0x007B6B20: jmp 0x409980 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_00409980: RECOMP_ITAIL(0x00409980u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* tail 0x00409980 */
+    cd_tail(0x007B6B20u, 0x00409980u);
 }
 
 void sub_007B6B25(void) {
@@ -2820,243 +1813,62 @@ L_007B6B3D:
 }
 
 void sub_007B6B3E(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6B3Eu);
-
-    goto L_007B6B3E;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B6B3E:
-    edx = MEM32(esp + 0x8); /* 0x007B6B3E: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B6B42: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0x30)); /* 0x007B6B45: mov ecx, dword ptr [edx - 0x30] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B6B48: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B6B4A: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    ecx = MEM32(edx + (-0x8)); /* 0x007B6B4F: mov ecx, dword ptr [edx - 8] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B6B52: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B6B54: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x008407FCu; /* 0x007B6B59: mov eax, 0x8407fc */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B6B5E: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookies [edx - 0x30] and [edx - 0x8] from [edx + 0xC], eax += 0, vtable 0x008407FC, tail deleting destructor */
+    cd_gs_cookie2(0x007B6B3Eu, 0xC, -0x30, 0, -0x8, 0x008407FCu);
 }
 
 void sub_007B6B70(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6B70u);
-
-L_007B6B70:
-    ecx = ebp + (-0x2C); /* 0x007B6B70: lea ecx, [ebp - 0x2c] */
-    goto L_0040A000; /* 0x007B6B73: jmp 0x40a000 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0040A000: RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = ebp - 0x2C; tail 0x0040A000 */
+    cd_ebp_lea(0x007B6B70u, -0x2C, 0x0040A000u);
 }
 
 void sub_007B6B78(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6B78u);
-
-L_007B6B78:
-    ecx = ebp + (-0x40); /* 0x007B6B78: lea ecx, [ebp - 0x40] */
-    goto L_005C6270; /* 0x007B6B7B: jmp 0x5c6270 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_005C6270: RECOMP_ITAIL(0x005C6270u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = ebp - 0x40; tail 0x005C6270 */
+    cd_ebp_lea(0x007B6B78u, -0x40, 0x005C6270u);
 }
 
 void sub_007B6B80(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6B80u);
-
-    goto L_007B6B80;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B6B80:
-    edx = MEM32(esp + 0x8); /* 0x007B6B80: mov edx, dword ptr [esp + 8] */
-    eax = edx + (-0x4C); /* 0x007B6B84: lea eax, [edx - 0x4c] */
-    ecx = MEM32(edx + (-0x50)); /* 0x007B6B87: mov ecx, dword ptr [edx - 0x50] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B6B8A: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B6B8C: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    _flag_a = (uint32_t)(eax); _flag_b = (uint32_t)(0xCu);
-    _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
-    eax = eax + 0xCu; /* 0x007B6B91: add eax, 0xc */
-    _flag_k = FK_ADD;
-    ecx = MEM32(edx + (-0x8)); /* 0x007B6B94: mov ecx, dword ptr [edx - 8] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B6B97: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B6B99: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x00840840u; /* 0x007B6B9E: mov eax, 0x840840 */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B6BA3: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookies [edx - 0x50] and [edx - 0x8] from [edx - 0x4C], eax += 0xC, vtable 0x00840840, tail deleting destructor */
+    cd_gs_cookie2(0x007B6B80u, -0x4C, -0x50, 0xC, -0x8, 0x00840840u);
 }
 
 void sub_007B6BB0(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6BB0u);
-
-L_007B6BB0:
-    ecx = MEM32(ebp + (-0x10)); /* 0x007B6BB0: mov ecx, dword ptr [ebp - 0x10] */
-    goto L_0061DF60; /* 0x007B6BB3: jmp 0x61df60 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0061DF60: RECOMP_ITAIL(0x0061DF60u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = *(ebp - 0x10); tail 0x0061DF60 */
+    cd_ebp_load(0x007B6BB0u, -0x10, 0x0061DF60u);
 }
 
 void sub_007B6BB8(void) {
     uint32_t _cf = 0;
-    int _df = 1;
     uint32_t _flag_k = FK_NONE;
     uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
     RECOMP_REGS_LOCALS
     RECOMP_ENTER(0x007B6BB8u);
-
-L_007B6BB8:
     ecx = MEM32(ebp + (-0x10)); /* 0x007B6BB8: mov ecx, dword ptr [ebp - 0x10] */
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(0xCu);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     ecx = ecx + 0xCu; /* 0x007B6BBB: add ecx, 0xc */
     _flag_k = FK_ADD;
-    goto L_00419790; /* 0x007B6BBE: jmp 0x419790 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_00419790: RECOMP_ITAIL(0x00419790u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    RECOMP_ITAIL(0x00419790u); { RECOMP_REGS_OUT(); return; }
 }
 
 void sub_007B6BC3(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6BC3u);
-
-    goto L_007B6BC3;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B6BC3:
-    edx = MEM32(esp + 0x8); /* 0x007B6BC3: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B6BC7: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0xC)); /* 0x007B6BCA: mov ecx, dword ptr [edx - 0xc] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B6BCD: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B6BCF: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x0084087Cu; /* 0x007B6BD4: mov eax, 0x84087c */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B6BD9: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookie [edx - 0xC] from [edx + 0xC], vtable 0x0084087C, tail deleting destructor */
+    cd_gs_cookie(0x007B6BC3u, 0xC, -0xC, 0x0084087Cu);
 }
 
 void sub_007B6BE0(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6BE0u);
-
-L_007B6BE0:
-    ecx = ebp + (-0x40); /* 0x007B6BE0: lea ecx, [ebp - 0x40] */
-    goto L_0040A000; /* 0x007B6BE3: jmp 0x40a000 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0040A000: RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = ebp - 0x40; tail 0x0040A000 */
+    cd_ebp_lea(0x007B6BE0u, -0x40, 0x0040A000u);
 }
 
 void sub_007B6BE8(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6BE8u);
-
-L_007B6BE8:
-    ecx = ebp + (-0x28); /* 0x007B6BE8: lea ecx, [ebp - 0x28] */
-    goto L_0040A000; /* 0x007B6BEB: jmp 0x40a000 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0040A000: RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = ebp - 0x28; tail 0x0040A000 */
+    cd_ebp_lea(0x007B6BE8u, -0x28, 0x0040A000u);
 }
 
 void sub_007B6BF0(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6BF0u);
-
-L_007B6BF0:
-    ecx = ebp + (-0x58); /* 0x007B6BF0: lea ecx, [ebp - 0x58] */
-    goto L_0040A000; /* 0x007B6BF3: jmp 0x40a000 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0040A000: RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = ebp - 0x58; tail 0x0040A000 */
+    cd_ebp_lea(0x007B6BF0u, -0x58, 0x0040A000u);
 }
 
 void sub_007B6BF8(void) {
@@ -3089,91 +1901,16 @@ L_007B6C10:
 }
 
 void sub_007B6C11(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6C11u);
-
-    goto L_007B6C11;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B6C11:
-    edx = MEM32(esp + 0x8); /* 0x007B6C11: mov edx, dword ptr [esp + 8] */
-    eax = edx + 0xC; /* 0x007B6C15: lea eax, [edx + 0xc] */
-    ecx = MEM32(edx + (-0x60)); /* 0x007B6C18: mov ecx, dword ptr [edx - 0x60] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B6C1B: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B6C1D: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    ecx = MEM32(edx + (-0x4)); /* 0x007B6C22: mov ecx, dword ptr [edx - 4] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B6C25: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B6C27: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x008408B0u; /* 0x007B6C2C: mov eax, 0x8408b0 */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B6C31: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookies [edx - 0x60] and [edx - 0x4] from [edx + 0xC], eax += 0, vtable 0x008408B0, tail deleting destructor */
+    cd_gs_cookie2(0x007B6C11u, 0xC, -0x60, 0, -0x4, 0x008408B0u);
 }
 
 void sub_007B6C40(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6C40u);
-
-L_007B6C40:
-    ecx = ebp + (-0x20); /* 0x007B6C40: lea ecx, [ebp - 0x20] */
-    goto L_005C6270; /* 0x007B6C43: jmp 0x5c6270 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_005C6270: RECOMP_ITAIL(0x005C6270u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = ebp - 0x20; tail 0x005C6270 */
+    cd_ebp_lea(0x007B6C40u, -0x20, 0x005C6270u);
 }
 
 void sub_007B6C48(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007B6C48u);
-
-    goto L_007B6C48;
-L_0078001C:
-    { _itail_tgt = (uint32_t)(MEM32(0x7CC670)); goto _ljump; }
-L_007B6C48:
-    edx = MEM32(esp + 0x8); /* 0x007B6C48: mov edx, dword ptr [esp + 8] */
-    eax = edx + (-0x24); /* 0x007B6C4C: lea eax, [edx - 0x24] */
-    ecx = MEM32(edx + (-0x28)); /* 0x007B6C4F: mov ecx, dword ptr [edx - 0x28] */
-    _flag_a = (uint32_t)((ecx ^ eax)); _flag_b = (uint32_t)((ecx ^ eax));
-    ecx = ecx ^ eax; /* 0x007B6C52: xor ecx, eax */
-    _cf = 0;
-    _flag_k = FK_TEST;
-    RECOMP_CALL(sub_0077F4C2); /* 0x007B6C54: call 0x77f4c2 */
-    RECOMP_FLAGS_IN();
-    eax = 0x008408F4u; /* 0x007B6C59: mov eax, 0x8408f4 */
-    RECOMP_BACKEDGE();
-    goto L_0078001C; /* 0x007B6C5E: jmp 0x78001c */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-  _ljump:
-    switch (_itail_tgt) {
-      default: RECOMP_ITAIL(_itail_tgt); { RECOMP_REGS_OUT(); return; }
-    }
-    RECOMP_REGS_OUT();
+    /* GS cookie [edx - 0x28] from [edx - 0x24], vtable 0x008408F4, tail deleting destructor */
+    cd_gs_cookie(0x007B6C48u, -0x24, -0x28, 0x008408F4u);
 }

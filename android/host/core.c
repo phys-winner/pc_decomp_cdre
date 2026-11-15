@@ -1,9 +1,11 @@
 /* Register file, dispatch, CPUID, x87 helpers and fatal diagnostics. */
 #define _GNU_SOURCE
 #include "host.h"
+#include "../launcher/native/replacements/crash_marker.h"
 #include <dlfcn.h>
 #include <errno.h>
 #include <signal.h>
+#include <time.h>
 #include <ucontext.h>
 #include <stdatomic.h>
 #include <string.h>
@@ -201,41 +203,300 @@ int void_fpu_restore32(uint32_t address)
 }
 
 /* --------------------------------------------------------------- logging */
+/* Session bytes are queued in a fixed ring and written off the caller. stderr and logcat stay synchronous.
+ * The writer waits on a condition while idle and, once data is pending, batches for up to 20 ms. Flush,
+ * rotation, close and a full ring drain on the caller so accepted bytes stay ordered. head/tail are monotonic
+ * and are not zeroed when the file is reopened. */
 static pthread_mutex_t log_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t log_drain_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t log_wake_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t log_wake = PTHREAD_COND_INITIALIZER;
 static FILE *log_file;
 enum { LOG_LIMIT = 16 * 1024 * 1024, LOG_STARTUP = 64 * 1024 };
-static char log_path[1024], log_startup[LOG_STARTUP];
+#define LOG_RING_SIZE (1u << 20)
+#define LOG_BATCH_NS 20000000L
+static char log_path[1024], log_startup[LOG_STARTUP], log_ring[LOG_RING_SIZE];
 static size_t log_bytes, log_startup_bytes;
+static uint64_t log_ring_head, log_ring_tail;
+static int log_fd = -1;
+static int log_writer_alive, log_writer_stop, log_sync_fallback;
+static pthread_t log_writer_thread;
+/* Set by on_signal before it logs. Per thread, so a handler bypasses mutexes it interrupted. */
+static __thread volatile sig_atomic_t log_in_signal;
+
+extern int void_native_worker_affinity_apply(void);
+
+#ifndef CLOCK_REALTIME
+#define CLOCK_REALTIME 0
+#endif
+
+static sig_atomic_t log_signal_enter(void)
+{
+    sig_atomic_t previous = log_in_signal;
+    log_in_signal = 1;
+    return previous;
+}
+
+static void log_signal_leave(sig_atomic_t previous)
+{
+    log_in_signal = previous;
+}
+
+static int log_os_write(int fd, const char *buf, size_t n)
+{
+    if (fd < 0 || !n) return 0;
+#if defined(_WIN32)
+    return _write(fd, buf, (unsigned)n);
+#else
+    return (int)write(fd, buf, n);
+#endif
+}
+
+/* Bytes actually transferred. Zero, a hard error, or a stuck EINTR stops the call. */
+static size_t log_write_all(int fd, const char *data, size_t length, int *fail)
+{
+    size_t off = 0;
+    int eintr = 0;
+    *fail = 0;
+    while (off < length) {
+        int n = log_os_write(fd, data + off, length - off);
+        if (n > 0) { off += (size_t)n; eintr = 0; continue; }
+        if (n < 0 && errno == EINTR && ++eintr <= 8) continue;
+        *fail = 1;
+        break;
+    }
+    return off;
+}
+
+static size_t log_fwrite_all(FILE *f, const char *data, size_t length, int *fail)
+{
+    size_t off = 0;
+    int eintr = 0;
+    *fail = 0;
+    while (off < length) {
+        size_t n = fwrite(data + off, 1, length - off, f);
+        if (n > 0) { off += n; eintr = 0; continue; }
+        if (errno == EINTR && ++eintr <= 8) { clearerr(f); continue; }
+        *fail = 1;
+        break;
+    }
+    return off;
+}
+
+static void log_publish_file(FILE *f)
+{
+    int fd = -1;
+    log_file = f;
+    if (f) {
+#if defined(_WIN32)
+        fd = _fileno(f);
+#else
+        fd = fileno(f);
+#endif
+    }
+    __atomic_store_n(&log_fd, fd, __ATOMIC_RELEASE);
+}
+
+/* drain_lock held. Does not rewind tail. A failed write leaves the unsent suffix queued. */
+static void log_drain_locked(void)
+{
+    FILE *f = log_file;
+    uint64_t head = __atomic_load_n(&log_ring_head, __ATOMIC_ACQUIRE);
+    uint64_t tail = __atomic_load_n(&log_ring_tail, __ATOMIC_RELAXED);
+    while (tail < head) {
+        size_t at = (size_t)(tail % LOG_RING_SIZE);
+        size_t n = (size_t)(head - tail);
+        int fail = 0;
+        size_t wrote;
+        if (n > LOG_RING_SIZE - at) n = LOG_RING_SIZE - at;
+        if (!f) { tail += n; __atomic_store_n(&log_ring_tail, tail, __ATOMIC_RELEASE); continue; }
+        wrote = log_fwrite_all(f, log_ring + at, n, &fail);
+        if (wrote) {
+            tail += wrote;
+            __atomic_store_n(&log_ring_tail, tail, __ATOMIC_RELEASE);
+        }
+        if (fail || wrote != n) break;
+        head = __atomic_load_n(&log_ring_head, __ATOMIC_ACQUIRE);
+    }
+    if (f) fflush(f);
+}
+
+/* Lock-free snapshot for a handler that interrupted the logger. The writer's tail is not stored. */
+static void log_drain_from_signal(int fd)
+{
+    uint64_t head = __atomic_load_n(&log_ring_head, __ATOMIC_ACQUIRE);
+    uint64_t tail = __atomic_load_n(&log_ring_tail, __ATOMIC_ACQUIRE);
+    if (fd < 0 || tail > head || head - tail > LOG_RING_SIZE) return;
+    while (tail < head) {
+        size_t at = (size_t)(tail % LOG_RING_SIZE), n = (size_t)(head - tail);
+        int fail = 0;
+        size_t wrote;
+        if (n > LOG_RING_SIZE - at) n = LOG_RING_SIZE - at;
+        wrote = log_write_all(fd, log_ring + at, n, &fail);
+        tail += wrote;
+        if (fail || wrote != n) break;
+    }
+}
+
+static void log_wake_writer(void)
+{
+    pthread_mutex_lock(&log_wake_lock);
+    pthread_cond_signal(&log_wake);
+    pthread_mutex_unlock(&log_wake_lock);
+}
+
+static void *log_writer(void *unused)
+{
+    (void)unused;
+    (void)void_native_worker_affinity_apply();
+    for (;;) {
+        int stop, pending;
+        uint64_t before, after;
+        pthread_mutex_lock(&log_wake_lock);
+        while (!log_writer_stop &&
+               __atomic_load_n(&log_ring_tail, __ATOMIC_ACQUIRE) ==
+               __atomic_load_n(&log_ring_head, __ATOMIC_ACQUIRE))
+            pthread_cond_wait(&log_wake, &log_wake_lock);
+        stop = log_writer_stop;
+        pending = __atomic_load_n(&log_ring_tail, __ATOMIC_ACQUIRE) !=
+                  __atomic_load_n(&log_ring_head, __ATOMIC_ACQUIRE);
+        if (pending && !stop) {
+            struct timespec ts;
+            clock_gettime(CLOCK_REALTIME, &ts);
+            ts.tv_nsec += LOG_BATCH_NS;
+            if (ts.tv_nsec >= 1000000000L) { ts.tv_sec++; ts.tv_nsec -= 1000000000L; }
+            pthread_cond_timedwait(&log_wake, &log_wake_lock, &ts);
+            stop = log_writer_stop;
+        }
+        pthread_mutex_unlock(&log_wake_lock);
+        pthread_mutex_lock(&log_drain_lock);
+        before = __atomic_load_n(&log_ring_tail, __ATOMIC_RELAXED);
+        log_drain_locked();
+        after = __atomic_load_n(&log_ring_tail, __ATOMIC_RELAXED);
+        pthread_mutex_unlock(&log_drain_lock);
+        if (stop) break;
+        if (before == after &&
+            __atomic_load_n(&log_ring_tail, __ATOMIC_ACQUIRE) !=
+            __atomic_load_n(&log_ring_head, __ATOMIC_ACQUIRE)) {
+            uint64_t h = __atomic_load_n(&log_ring_head, __ATOMIC_ACQUIRE);
+            uint64_t t = __atomic_load_n(&log_ring_tail, __ATOMIC_ACQUIRE);
+            pthread_mutex_lock(&log_wake_lock);
+            while (!log_writer_stop &&
+                   __atomic_load_n(&log_ring_head, __ATOMIC_ACQUIRE) == h &&
+                   __atomic_load_n(&log_ring_tail, __ATOMIC_ACQUIRE) == t)
+                pthread_cond_wait(&log_wake, &log_wake_lock);
+            pthread_mutex_unlock(&log_wake_lock);
+        }
+    }
+    return NULL;
+}
+
+static void log_writer_ensure(void)
+{
+    if (log_writer_alive || log_sync_fallback) return;
+    log_writer_alive = 1;
+    if (pthread_create(&log_writer_thread, NULL, log_writer, NULL) != 0) {
+        log_writer_alive = 0;
+        log_sync_fallback = 1;
+    }
+}
+
+/* log_lock held, drain_lock not held. The writer does not take log_lock, so the join can. */
+static void log_writer_join(void)
+{
+    if (!log_writer_alive) return;
+    pthread_mutex_lock(&log_wake_lock);
+    log_writer_stop = 1;
+    pthread_cond_signal(&log_wake);
+    pthread_mutex_unlock(&log_wake_lock);
+    pthread_join(log_writer_thread, NULL);
+    log_writer_alive = 0;
+    log_writer_stop = 0;
+}
+
+static void log_write_sync(const char *line, size_t length)
+{
+    int fail = 0;
+    size_t n;
+    pthread_mutex_lock(&log_drain_lock);
+    n = log_fwrite_all(log_file, line, length, &fail);
+    if (!fail && n == length) log_fwrite_all(log_file, "\n", 1, &fail);
+    if (log_file) fflush(log_file);
+    pthread_mutex_unlock(&log_drain_lock);
+}
+
+static void log_queue_line(const char *line, size_t length)
+{
+    size_t need = length + 1;
+    uint64_t head;
+    if (!log_file) return;
+    log_writer_ensure();
+    if (log_sync_fallback) { log_write_sync(line, length); return; }
+    for (;;) {
+        uint64_t tail = __atomic_load_n(&log_ring_tail, __ATOMIC_ACQUIRE);
+        uint64_t before;
+        head = __atomic_load_n(&log_ring_head, __ATOMIC_RELAXED);
+        if (head + need - tail <= LOG_RING_SIZE) break;
+        before = tail;
+        pthread_mutex_lock(&log_drain_lock);
+        log_drain_locked();
+        pthread_mutex_unlock(&log_drain_lock);
+        if (__atomic_load_n(&log_ring_tail, __ATOMIC_ACQUIRE) == before) return;
+    }
+    head = __atomic_load_n(&log_ring_head, __ATOMIC_RELAXED);
+    for (size_t i = 0; i < need; ++i)
+        log_ring[(head + i) % LOG_RING_SIZE] = i < length ? line[i] : '\n';
+    __atomic_store_n(&log_ring_head, head + need, __ATOMIC_RELEASE);
+    log_wake_writer();
+}
 
 static void log_rotate(void)
 {
     char tail[sizeof log_path + 8];
+    FILE *old;
+    pthread_mutex_lock(&log_drain_lock);
+    log_drain_locked();
+    /* Unwritable residue must not leak into the file opened below. */
+    __atomic_store_n(&log_ring_tail, __atomic_load_n(&log_ring_head, __ATOMIC_ACQUIRE), __ATOMIC_RELEASE);
     snprintf(tail, sizeof tail, "%s.tail", log_path);
-    fclose(log_file);
-    log_file = NULL;
+    old = log_file;
+    log_publish_file(NULL);
+    if (old) fclose(old);
     /* Keep the prior chunk if reopening fails; stderr/logcat remain available. */
-    if (rename(log_path, tail) != 0) return;
-    log_file = fopen(log_path, "w");
-    if (!log_file) return;
+    if (rename(log_path, tail) != 0) { pthread_mutex_unlock(&log_drain_lock); return; }
+    log_publish_file(fopen(log_path, "w"));
+    if (!log_file) { pthread_mutex_unlock(&log_drain_lock); return; }
     setvbuf(log_file, NULL, _IOLBF, 0);
-    fwrite(log_startup, 1, log_startup_bytes, log_file);
-    const char marker[] = "[log] earlier session lines rotated to .log.tail\n";
-    fwrite(marker, 1, sizeof marker - 1, log_file);
-    log_bytes = log_startup_bytes + sizeof marker - 1;
+    {
+        int fail = 0;
+        const char marker[] = "[log] earlier session lines rotated to .log.tail\n";
+        log_fwrite_all(log_file, log_startup, log_startup_bytes, &fail);
+        log_fwrite_all(log_file, marker, sizeof marker - 1, &fail);
+        log_bytes = log_startup_bytes + sizeof marker - 1;
+        fflush(log_file);
+    }
+    pthread_mutex_unlock(&log_drain_lock);
 }
 
 void void_log_open(const char *path)
 {
+    FILE *old;
     pthread_mutex_lock(&log_lock);
-    if (log_file) fclose(log_file);
+    log_writer_join();
+    pthread_mutex_lock(&log_drain_lock);
+    log_drain_locked();
+    __atomic_store_n(&log_ring_tail, __atomic_load_n(&log_ring_head, __ATOMIC_ACQUIRE), __ATOMIC_RELEASE);
+    old = log_file;
+    log_publish_file(NULL);
+    if (old) fclose(old);
     log_bytes = log_startup_bytes = 0;
     log_path[0] = 0;
-    log_file = NULL;
     if (path && strlen(path) < sizeof log_path) {
         strcpy(log_path, path);
-        log_file = fopen(path, "w");
+        log_publish_file(fopen(path, "w"));
     }
     if (log_file) setvbuf(log_file, NULL, _IOLBF, 0);
+    pthread_mutex_unlock(&log_drain_lock);
     pthread_mutex_unlock(&log_lock);
 #ifdef __ANDROID__
     char model[PROP_VALUE_MAX] = {0}, release[PROP_VALUE_MAX] = {0}, sdk[PROP_VALUE_MAX] = {0}, soc[PROP_VALUE_MAX] = {0};
@@ -249,22 +510,36 @@ void void_log_open(const char *path)
 #endif
 }
 
+static void log_signal_line(const char *line, size_t bytes)
+{
+    int fd, fail = 0;
+    fprintf(stderr, "%s\n", line);
+#ifdef __ANDROID__
+    __android_log_write(ANDROID_LOG_INFO, "Crashday", line);
+#endif
+    fd = __atomic_load_n(&log_fd, __ATOMIC_ACQUIRE);
+    if (fd < 0) return;
+    if (log_write_all(fd, line, bytes, &fail) == bytes && !fail) log_write_all(fd, "\n", 1, &fail);
+}
+
 static void log_va(const char *fmt, va_list ap)
 {
     char line[2048];
+    size_t bytes;
     vsnprintf(line, sizeof line, fmt, ap);
+    bytes = strlen(line);
+    if (log_in_signal) { log_signal_line(line, bytes); return; }
     pthread_mutex_lock(&log_lock);
     fprintf(stderr, "%s\n", line);
-    size_t bytes = strlen(line);
     if (log_file && log_bytes + bytes + 1 > LOG_LIMIT) log_rotate();
     if (log_file) {
-        fprintf(log_file, "%s\n", line);
         log_bytes += bytes + 1;
         if (log_startup_bytes + bytes + 1 <= sizeof log_startup) {
             memcpy(log_startup + log_startup_bytes, line, bytes);
             log_startup_bytes += bytes;
             log_startup[log_startup_bytes++] = '\n';
         }
+        log_queue_line(line, bytes);
     }
 #ifdef __ANDROID__
     __android_log_write(ANDROID_LOG_INFO, "Crashday", line);
@@ -282,9 +557,17 @@ void void_log(const char *fmt, ...)
 
 void void_log_flush(void)
 {
+    if (log_in_signal) {
+        fflush(stderr);
+        log_drain_from_signal(__atomic_load_n(&log_fd, __ATOMIC_ACQUIRE));
+        return;
+    }
     pthread_mutex_lock(&log_lock);
     fflush(stderr);
+    pthread_mutex_lock(&log_drain_lock);
+    log_drain_locked();
     if (log_file) fflush(log_file);
+    pthread_mutex_unlock(&log_drain_lock);
     pthread_mutex_unlock(&log_lock);
 }
 
@@ -403,10 +686,30 @@ recomp_func_t recomp_lookup_manual(uint32_t va)
  * methods all go through void_resolve) and log the busiest per frame. */
 static int count_thunks = -1;
 static uint32_t *thunk_calls;
+static struct {
+    uint32_t va;
+    const char *name, *route;
+    uint64_t calls;
+} d3dx_census[32];
+static unsigned d3dx_census_count;
+
+void void_d3dx_census_track(uint32_t va, const char *name, const char *route)
+{
+    if (!va) return;
+    for (unsigned i = 0; i < d3dx_census_count; ++i) if (d3dx_census[i].va == va) return;
+    if (d3dx_census_count == sizeof d3dx_census / sizeof d3dx_census[0])
+        void_fatal("D3DX census table full");
+    d3dx_census[d3dx_census_count].va = va;
+    d3dx_census[d3dx_census_count].name = name;
+    d3dx_census[d3dx_census_count++].route = route;
+}
 
 void void_thunk_stats(uint32_t frames)
 {
     if (count_thunks <= 0 || !thunk_calls || !frames) return;
+    for (unsigned i = 0; i < d3dx_census_count; ++i)
+        void_log("[d3dx-census] %s %s calls=%llu", d3dx_census[i].name, d3dx_census[i].route,
+                 (unsigned long long)d3dx_census[i].calls);
     for (int rank = 0; rank < 12; ++rank) {
         uint32_t best = 0, best_i = 0;
         for (uint32_t i = 0; i < thunk_count; ++i) if (thunk_calls[i] > best) { best = thunk_calls[i]; best_i = i; }
@@ -496,6 +799,8 @@ static __attribute__((noinline)) recomp_func_t resolve_slow(uint32_t va)
         }
         if (count_thunks && va >= GUEST_THUNK_BASE && va < GUEST_THUNK_BASE + 16u * thunk_count)
             ++thunk_calls[(va - GUEST_THUNK_BASE) >> 4];
+        for (unsigned i = 0; i < d3dx_census_count; ++i)
+            if (d3dx_census[i].va == va) { ++d3dx_census[i].calls; break; }
     }
     uint32_t slot = resolve_slot(va);
     if (__builtin_expect(resolve_cache[slot].va == va && va, 1)) return (recomp_func_t)resolve_cache[slot].fn;
@@ -670,8 +975,18 @@ static void log_host_backtrace(const void *context)
 #endif
 }
 
+static struct sigaction previous_actions[NSIG];
+static volatile sig_atomic_t crash_marker = -1;
+
+void void_note_first_present(void) { port_crash_marker_present(crash_marker); }
+
 static void on_signal(int signo, siginfo_t *info, void *context)
 {
+    int saved_errno = errno;
+    sig_atomic_t previous_log_signal = log_signal_enter();
+    port_crash_marker_signal(crash_marker, signo);
+    /* One snapshot of lines already queued, before the diagnostic text. */
+    void_log_flush();
     uintptr_t fault = (uintptr_t)info->si_addr;
     char where[96] = "";
     if (fault >= VOID_GUEST_BASE && fault < VOID_GUEST_BASE + VOID_GUEST_SPAN)
@@ -682,12 +997,15 @@ static void on_signal(int signo, siginfo_t *info, void *context)
         void_dump_state("host signal");
     }
     void_log_flush();
-    signal(signo, SIG_DFL);
-    raise(signo);
+    sigaction(signo, &previous_actions[signo], NULL);
+    if (info->si_code <= 0 || signo == SIGABRT) raise(signo);
+    log_signal_leave(previous_log_signal);
+    errno = saved_errno;
 }
 
 void void_install_fault_handlers(void)
 {
+    crash_marker = port_crash_marker_open();
     static char alt[256 * 1024];
     stack_t ss = { .ss_sp = alt, .ss_size = sizeof alt, .ss_flags = 0 };
     sigaltstack(&ss, NULL);
@@ -697,7 +1015,8 @@ void void_install_fault_handlers(void)
     sa.sa_flags = SA_SIGINFO | SA_ONSTACK;
     sigemptyset(&sa.sa_mask);
     int signals[] = { SIGSEGV, SIGBUS, SIGILL, SIGFPE, SIGABRT };
-    for (size_t i = 0; i < sizeof signals / sizeof signals[0]; ++i) sigaction(signals[i], &sa, NULL);
+    for (size_t i = 0; i < sizeof signals / sizeof signals[0]; ++i)
+        sigaction(signals[i], &sa, &previous_actions[signals[i]]);
 }
 
 /* ---------------------------------------------------------------- CPUID */

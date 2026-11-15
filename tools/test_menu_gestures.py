@@ -206,7 +206,7 @@ public final class MenuSyncProbe {
         void publishWeaponHud(boolean active){}void setWeaponsEnabled(int v){}boolean isEnabled(){return enabled;}void setVisibility(int v){visibility=v;}
     }
     static final class Handler {void postDelayed(Runnable r,int delay){}}
-    static final class Launch {void firstFrame(Object root){}void exited(int result){}}
+    static final class Launch {void firstFrame(Object root){}void exited(int result){}void rendererFailed(String reason,boolean lost){throw new AssertionError(reason);}}
     final Settings portSettings=new Settings();final View driveButton=new View(),status=new View(),continueButton=new View();final Driving drivingControls=new Driving();final Menu touchMenu=new Menu();final Scenes sceneControls=new Scenes();
     final Handler handler=new Handler();final Launch launch=new Launch();final Object root=new Object();
     static class Pad {void setSteering(int sensitivity,boolean active){}}
@@ -214,7 +214,7 @@ public final class MenuSyncProbe {
     static class Vibration {void stop(){}}
     final Vibration vibration=new Vibration();static int nativeRumble(boolean clear){return 0;}
     boolean touchEditor,hardwareInput,gameReady=true,surfaceReady=true,activityResumed=true,started=true,launcherVisible;static int pending;static boolean touchHud,countdown;
-    static int nativeStatus(){return Integer.MAX_VALUE;}static boolean nativeLauncherClick(){return false;}
+    static int nativeStatus(){return Integer.MAX_VALUE;}static boolean nativeLauncherClick(){return false;}static String nativeRendererFailure(){return null;}
     String tr(String en,String ru){return en;}
     static void nativeDriving(boolean active){if(!active)pending=0;}
     static void nativeTouchHud(boolean active){touchHud=active;}

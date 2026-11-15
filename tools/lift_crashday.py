@@ -344,6 +344,31 @@ def apply_host_adapter(spec, address, text):
         if text.count(signature) != 1:
             raise ValueError("VC12 memcpy owner changed")
         return text.replace(signature, replacement, 1)
+    if spec["name"] == "crashday" and address in (0x0048B2D0, 0x004948B0, 0x00494AC0):
+        signature = f"void sub_{address:08X}(void) {{"
+        if text.count(signature) != 1:
+            raise ValueError("GUI page/group transition owner changed")
+        return text.replace(signature, signature + "\n    extern void crashday_ui_layout_reset(void);\n"
+                            "    crashday_ui_layout_reset();", 1)
+    if spec["name"] == "crashday" and address == 0x005013D0:
+        signature = "void sub_005013D0(void) {"
+        replacement = ("static void sub_005013D0_lifted(void);\n" + signature + "\n"
+                       "    extern void crashday_ui_layout_reset(void), crashday_ui_prepare(void);\n"
+                       "    int refresh = MEM8(g_esp + 8) == 3;\n"
+                       "    if (refresh) crashday_ui_layout_reset();\n    sub_005013D0_lifted();\n"
+                       "    if (refresh) crashday_ui_prepare();\n}\n\nstatic void sub_005013D0_lifted(void) {")
+        if text.count(signature) != 1:
+            raise ValueError("Steering reset owner changed")
+        return text.replace(signature, replacement, 1)
+    if spec["name"] == "crashday" and address in (0x004FC8E0, 0x005095B0, 0x0057F3E0):
+        signature = f"void sub_{address:08X}(void) {{"
+        replacement = (f"static void sub_{address:08X}_lifted(void);\n" + signature + "\n"
+                       "    extern void crashday_ui_layout_reset(void), crashday_ui_prepare(void);\n"
+                       f"    crashday_ui_layout_reset();\n    sub_{address:08X}_lifted();\n"
+                       f"    crashday_ui_prepare();\n}}\n\nstatic void sub_{address:08X}_lifted(void) {{")
+        if text.count(signature) != 1:
+            raise ValueError("Dynamic menu layout owner changed")
+        return text.replace(signature, replacement, 1)
     if spec["name"] == "crashday" and address == 0x00492010:
         signature = "void sub_00492010(void) {"
         replacement = ("static void sub_00492010_lifted(void);\nvoid sub_00492010(void) {\n"

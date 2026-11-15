@@ -42,6 +42,9 @@ static d3d_surface *ui_surface(d3d_device *d,d3d_surface *s) {(void)d;return s;}
 static d3d_surface *d3d_surface_create_gpu(d3d_device *,uint32_t,uint32_t,uint32_t,uint32_t,uint32_t,uint32_t);
 static void d3d_surface_free_gpu(d3d_surface *);
 static void d3d_gl_bind_targets(d3d_device *);
+static int cdr_renderer_is_vulkan(void) { return 0; }
+static int cdr_vk_surface_create(d3d_surface *s) { (void)s; abort(); }
+static void cdr_vk_surface_destroy(d3d_surface *s) { (void)s; abort(); }
 /* PRODUCTION */
 #include "d3d9_msaa.inc"
 

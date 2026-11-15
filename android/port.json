@@ -16,6 +16,7 @@
     ],
     "hooks": "org.crashday.port.LauncherHooks",
     "allFilesAccess": true,
+    "performanceHud": true,
     "autoLaunch": false,
     "processes": {
       "launcher": ":launcher"
@@ -28,10 +29,6 @@
       {
         "path": "pcrecomp-LICENSE",
         "title": "pcrecomp"
-      },
-      {
-        "path": "mojoshader-LICENSE.txt",
-        "title": "MojoShader"
       },
       {
         "path": "astcenc-LICENSE.txt",
@@ -74,7 +71,10 @@
       "version": "1.5.44",
       "activity": "org.crashday.port.GameActivity",
       "renderers": [
-        "gles"
+        "gles",
+        "vulkan",
+        "vulkan-turnip",
+        "vulkan-panvk"
       ],
       "parts": [
         {
@@ -104,16 +104,86 @@
       {
         "id": "gles",
         "kind": "gles",
+        "gles": "3.0",
+        "textureCache": "read",
         "title": "OpenGL ES",
         "description": {
           "en": "Direct3D 9 through the port's native OpenGL ES renderer.",
           "ru": "Direct3D 9 через собственный рендерер OpenGL ES."
         }
+      },
+      {
+        "id": "vulkan",
+        "kind": "vulkan",
+        "textureCache": "read",
+        "probe": "version",
+        "title": "Vulkan",
+        "description": {
+          "en": "The port's native Vulkan renderer on the vendor driver.",
+          "ru": "Нативный рендерер Vulkan на драйвере устройства."
+        },
+        "vulkan": "1.0",
+        "vulkanRequires": ["androidSurface", "swapchain", "graphicsQueue"],
+        "needsBC": false
+      },
+      {
+        "id": "vulkan-turnip",
+        "aliases": ["turnip"],
+        "kind": "turnip",
+        "textureCache": "read",
+        "probe": "version",
+        "title": "Vulkan (Turnip)",
+        "description": {
+          "en": "The same native Vulkan renderer on Mesa Turnip for Adreno 6xx/7xx.",
+          "ru": "Тот же нативный рендерер Vulkan на Mesa Turnip для Adreno 6xx/7xx."
+        },
+        "vulkan": "1.1",
+        "needsBC": false,
+        "minSdk": 30,
+        "adreno": [600, 799],
+        "driver": "libcdr_turnip.so",
+        "libraries": [
+          "libadrenotools.so",
+          "libmain_hook.so",
+          "libhook_impl.so",
+          "libfile_redirect_hook.so",
+          "libgsl_alloc_hook.so",
+          "libc++_shared.so",
+          "libcdr_turnip.so"
+        ]
+      },
+      {
+        "id": "vulkan-panvk",
+        "aliases": ["panvk"],
+        "kind": "panvk",
+        "textureCache": "read",
+        "probe": "version",
+        "title": "Vulkan (PanVK)",
+        "description": {
+          "en": "The same native Vulkan renderer on Mesa PanVK.",
+          "ru": "Тот же нативный рендерер Vulkan на Mesa PanVK."
+        },
+        "vulkan": "1.1",
+        "needsBC": false,
+        "minSdk": 30,
+        "driver": "libvulkan_panfrost.so",
+        "libraries": [
+          "libadrenotools.so",
+          "libmain_hook.so",
+          "libhook_impl.so",
+          "libfile_redirect_hook.so",
+          "libgsl_alloc_hook.so",
+          "libc++_shared.so",
+          "libvulkan_panfrost.so"
+        ]
       }
     ]
   },
   "textures": {
-    "backend": "org.crashday.port.CrashdayTextureBackend"
+    "backend": "org.crashday.port.CrashdayTextureBackend",
+    "formats": ["DXT1", "DXT3", "DXT5"],
+    "etc2Formats": ["ETC2_RGB", "ETC2_RGBA"],
+    "astcFormats": ["ASTC_4x4", "ETC2_RGB"]
   },
   "hints": {
     "gameFiles": {
@@ -121,8 +191,8 @@
       "ru": "Выберите папку установки Crashday или ZIP с data и user."
     },
     "options": {
-      "en": "Driving controls, button positions, sizes and transparency are adjustable in Options → Additional settings. Language changes apply at the next game start.",
-      "ru": "Управление, позиции, размеры и прозрачность кнопок доступны в Настройки → Дополнительные настройки. Язык применяется при следующем запуске игры."
+      "en": "Driving controls, button positions, sizes and transparency are adjustable in Options → Additional settings.",
+      "ru": "Управление, позиции, размеры и прозрачность кнопок доступны в Настройки → Дополнительные настройки."
     }
   },
   "options": [
@@ -202,10 +272,44 @@
         "pl": "Przestrzeń adresowa 4 GB"
       },
       "hint": {
-        "en": "Allows the 32-bit game to use more than 2 GB. Applied at the next game start.",
-        "ru": "Позволяет 32-битной игре использовать более 2 ГБ. Применяется при следующем запуске игры.",
-        "de": "Erlaubt dem 32-Bit-Spiel mehr als 2 GB. Gilt ab dem nächsten Spielstart.",
-        "pl": "Pozwala 32-bitowej grze używać ponad 2 GB. Zacznie działać po ponownym uruchomieniu gry."
+        "en": "Allows the 32-bit game to use more than 2 GB.",
+        "ru": "Позволяет 32-битной игре использовать более 2 ГБ.",
+        "de": "Erlaubt dem 32-Bit-Spiel mehr als 2 GB.",
+        "pl": "Pozwala 32-bitowej grze używać ponad 2 GB."
+      }
+    },
+    {
+      "key": "adpf",
+      "type": "bool",
+      "default": "1",
+      "title": {
+        "en": "Performance hints (ADPF)",
+        "ru": "Подсказки производительности (ADPF)",
+        "de": "Leistungshinweise (ADPF)",
+        "pl": "Wskazówki wydajności (ADPF)"
+      },
+      "hint": {
+        "en": "Reports each frame's work time to Android so it can raise the processor clocks the game needs (Pixel phones run slowly without it). Turn it off if the phone overheats or the frame rate becomes unstable.",
+        "ru": "Сообщает Android время работы каждого кадра, чтобы система подняла нужные игре частоты процессора (на телефонах Pixel без этого игра работает медленно). Выключите, если телефон перегревается или частота кадров стала нестабильной.",
+        "de": "Meldet Android die Arbeitszeit jedes Bildes, damit das System die nötigen Prozessortakte anhebt (Pixel-Telefone laufen ohne das langsam). Schalten Sie es aus, wenn das Telefon überhitzt oder die Bildrate unruhig wird.",
+        "pl": "Przekazuje Androidowi czas pracy każdej klatki, aby system podniósł potrzebne grze taktowanie procesora (telefony Pixel bez tego działają wolno). Wyłącz, jeśli telefon się przegrzewa lub liczba klatek staje się niestabilna."
+      }
+    },
+    {
+      "key": "low_latency_audio",
+      "type": "bool",
+      "default": "0",
+      "title": {
+        "en": "Low audio latency",
+        "ru": "Низкая задержка звука",
+        "de": "Niedrige Audiolatenz",
+        "pl": "Niskie opóźnienie dźwięku"
+      },
+      "hint": {
+        "en": "Plays sound through Android's low-latency output (about 30 ms instead of about 120 ms on the test phone). Uses more processor time; leave it off if the phone gets hot or the battery drains quickly.",
+        "ru": "Выводит звук через низкозадержечный выход Android (на тестовом телефоне около 30 мс вместо примерно 120 мс). Нагружает процессор сильнее; оставьте выключенным, если телефон греется или быстро садится батарея.",
+        "de": "Gibt den Ton über den latenzarmen Ausgang von Android aus (auf dem Testtelefon etwa 30 ms statt etwa 120 ms). Braucht mehr Prozessorzeit; lassen Sie es aus, wenn das Telefon warm wird oder der Akku schnell leer ist.",
+        "pl": "Odtwarza dźwięk przez wyjście Androida o niskim opóźnieniu (na telefonie testowym około 30 ms zamiast około 120 ms). Zużywa więcej czasu procesora; zostaw wyłączone, jeśli telefon się nagrzewa lub bateria szybko się rozładowuje."
       }
     }
   ]

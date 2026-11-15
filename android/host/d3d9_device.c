@@ -274,14 +274,10 @@ static void_com_class d3d9_class = { "IDirect3D9", 17, d3d9_methods, 0 };
 WINAPI_EXPORT("d3d9.dll", Direct3DCreate9, 1)
 {
     const char *renderer = getenv("CRASHDAY_RENDERER");
-    if (renderer && !strcmp(renderer, "dxvk")) {
-        if (!ut3_dxvk_create9) {
-            void_log("[d3d9] DXVK requested but its bridge is unavailable");
-            return 0;
-        }
-        return ut3_dxvk_create9(ARG(0));
-    }
-    void_log("[d3d9] renderer=gles");
+    if (renderer && (!strcmp(renderer, "dxvk") || !strcmp(renderer, "dxvk-turnip")))
+        void_log("[d3d9] DXVK is not used");
+    if (!renderer || !renderer[0]) renderer = "gles";
+    void_log("[d3d9] renderer=%s", renderer);
     d3d9_t *d = (d3d9_t *)calloc(1, sizeof *d);
     uint32_t guest = void_com_wrap(&d->com, &d3d9_class, 0);
     void_log("[d3d9] Direct3DCreate9(%u) = %08X", ARG(0), guest);
@@ -426,11 +422,17 @@ static void make_backbuffer(d3d_device *dev)
     uint32_t format = dev->pp[2] ? dev->pp[2] : 22;
     if (format == 0) format = 22;
     if (dev->backbuffer) void_com_release(&dev->backbuffer->com);
-    dev->backbuffer = d3d_surface_new(dev, w, h, format, D3DUSAGE_RENDERTARGET, D3DPOOL_DEFAULT, dev->pp[4]);
+    uint32_t usage = D3DUSAGE_RENDERTARGET;
+    /* D3DSWAPEFFECT_DISCARD with no D3DPRESENTFLAG_LOCKABLE_BACKBUFFER. */
+    if (dev->pp[6] == 1 && !(dev->pp[11] & 1u)) usage |= D3DUSAGE_RESOLVE_ONLY;
+    dev->backbuffer = d3d_surface_new(dev, w, h, format, usage, D3DPOOL_DEFAULT, dev->pp[4]);
     if (!dev->backbuffer) void_fatal("Cannot allocate the presentation render target (%ux%u, %u samples)", w, h, dev->pp[4]);
     if (dev->auto_depth) { void_com_release(&dev->auto_depth->com); dev->auto_depth = NULL; }
     if (dev->pp[9]) {
-        dev->auto_depth = d3d_surface_new(dev, w, h, dev->pp[10], D3DUSAGE_DEPTHSTENCIL, D3DPOOL_DEFAULT, dev->pp[4]);
+        uint32_t depth_usage = D3DUSAGE_DEPTHSTENCIL;
+        /* The Vulkan presentation path resolves automatic 4x D24X8 (format 77). */
+        if (dev->pp[4] == 4 && dev->pp[10] == 77) depth_usage |= usage & D3DUSAGE_RESOLVE_ONLY;
+        dev->auto_depth = d3d_surface_new(dev, w, h, dev->pp[10], depth_usage, D3DPOOL_DEFAULT, dev->pp[4]);
         if (!dev->auto_depth) void_fatal("Cannot allocate the presentation depth buffer (%ux%u, %u samples)", w, h, dev->pp[4]);
     }
     for (int i = 0; i < 4; ++i) bind_surface(&dev->rt[i], NULL);
@@ -524,10 +526,15 @@ COM_METHOD(dev, Reset, 2)
 COM_METHOD(dev, Present, 5)
 {
     d3d_device *d = DEV;
+    /* ADPF (adpf.c): the frame's CPU work ends here, before the native present and the limiter (GLES and
+     * Vulkan alike), and the next frame's work starts when this Present returns to the game. */
+    extern void crashday_adpf_work_end(void), crashday_adpf_work_begin(void);
+    crashday_adpf_work_end();
     d3d_gl_present(d);
     ++d->frame;
     d3d_gl_frame_pace();
     if (recomp_yield_hook) recomp_yield_hook();
+    crashday_adpf_work_begin();
     return D3D_OK;
 }
 
@@ -761,10 +768,6 @@ COM_METHOD(dev, SetTransform, 3)
     d3d_device *d = DEV;
     uint32_t slot = transform_slot(ARG(1));
     memcpy(target_state(d)->transforms[slot], GPTR(ARG(2)), 64);
-    if (slot == 256) {
-        target_state(d)->world_identity = ARG(2);
-        DIRTY(d, target_state(d)->world_identity);
-    }
     DIRTY(d, target_state(d)->transforms[slot]);
     if (d->recording) d->recording->rec_transform[slot] = 1;
     return D3D_OK;
@@ -789,10 +792,6 @@ COM_METHOD(dev, MultiplyTransform, 3)
         r[i * 4 + j] = s;
     }
     memcpy(target_state(d)->transforms[slot], r, 64);
-    if (slot == 256) {
-        target_state(d)->world_identity = 0;
-        DIRTY(d, target_state(d)->world_identity);
-    }
     DIRTY(d, target_state(d)->transforms[slot]);
     return D3D_OK;
 }

@@ -45,7 +45,7 @@ def compile_unit(unit):
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    with ThreadPoolExecutor(max_workers=12) as pool:
+    with ThreadPoolExecutor(max_workers=4) as pool:
         objects = list(pool.map(compile_unit, units()))
     command = [str(CXX), "--target=" + TARGET, "-shared", "-fuse-ld=lld", "-static-libstdc++", "-Wl,--gc-sections",
                "-Wl,--no-undefined", "-Wl,-z,max-page-size=16384", "-Wl,--build-id=sha1", *map(str, objects),

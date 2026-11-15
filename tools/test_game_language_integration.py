@@ -29,11 +29,13 @@ class LanguageIntegration(unittest.TestCase):
         end = activity.index('        nativeUiScale(uiScale);', start)
         initialization = activity[start:end]
         launch_option = method((LAUNCHER / "Launch.java").read_text(encoding="utf-8"), 'public String option(String key)')
+        launch_option += '\n' + method((LAUNCHER / "Launch.java").read_text(encoding="utf-8"), 'public static String option(Context context, String key)')
         launch_option += '\n' + method((LAUNCHER / "Launch.java").read_text(encoding="utf-8"), 'static String option(Context context, Spec.Option option)')
         launch_option += '\n' + method((LAUNCHER / "Launch.java").read_text(encoding="utf-8"), 'static String memoryDefault(Spec.Option option, long totalMem)')
         ui = (LAUNCHER / "LauncherActivity.java").read_text(encoding="utf-8")
-        key_line = next(line.strip() for line in ui.splitlines() if 'String key = "option." + o.key' in line)
-        put_line = next(line.strip() for line in ui.splitlines() if 'State.put(this, State.CHOICES, key, choice);' in line)
+        select = method(ui, 'private void selectOption(Spec.Option option, String value)')
+        save = 'State.put(this, State.CHOICES, "option." + option.key, value)'
+        self.assertIn(save, select)
         with tempfile.TemporaryDirectory() as temporary:
             folder = Path(temporary)
             files = {
@@ -56,11 +58,13 @@ final class Work { static void warn(String s, Exception e) {} }''',
 import android.content.Context;
 import android.app.ActivityManager;
 public final class Launch {
-    final Context activity; final Spec spec=new Spec();
+    final Context activity;
     public Launch(Context activity) { this.activity=activity; }
+    public String renderer() { return "gles"; }
     OPTION_METHOD
 }
 final class Spec {
+    static Spec get(Context context) { return new Spec(); }
     static final class Option { boolean arm64Only; int defaultMinRamGiB; String key="game_language", value=DEFAULT; }
     final Option[] options={new Option()};
 }'''.replace('OPTION_METHOD', launch_option).replace('DEFAULT', json.dumps(option['default'])),
@@ -68,14 +72,18 @@ final class Spec {
 import java.io.File;
 public final class LauncherChoice extends android.content.Context {
     public LauncherChoice(File files) { super(files); }
-    public void select(String choice) { Spec.Option o=new Spec.Option(); KEY_LINE PUT_LINE }
-}'''.replace('KEY_LINE', key_line).replace('PUT_LINE', put_line),
+    public void select(String value) { Spec.Option option=new Spec.Option(); SAVE; }
+}'''.replace('SAVE', save),
                 'LanguageIntegrationProbe.java': r'''package org.crashday.port;
 import java.io.File;
 import java.util.Locale;
 import org.crashday.port.launcher.*;
 public final class LanguageIntegrationProbe extends android.content.Context {
     static final int MODE_PRIVATE=0;
+    static final class Build {
+        static final String MANUFACTURER="test", MODEL="test";
+        static final class VERSION { static final int SDK_INT=30; }
+    }
     Launch launch; boolean qaPreferences; Prefs preferences;
     String language,runningLanguage,delivered,suffix,profile,prefLanguage="german";
     int uiScale,renderScale,runningRenderScale;
@@ -135,7 +143,8 @@ public final class LanguageIntegrationProbe extends android.content.Context {
                 path = folder / name
                 path.write_text(source, encoding='utf-8')
                 paths.append(path)
-            subprocess.run(['javac', '-encoding', 'UTF-8', '-d', str(folder), *map(str, paths)], check=True, capture_output=True, text=True)
+            result = subprocess.run(['javac', '-encoding', 'UTF-8', '-d', str(folder), *map(str, paths)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             command = ['java', '-ea', '-cp', str(folder), 'org.crashday.port.LanguageIntegrationProbe']
             state_dir = folder / 'state'
             subprocess.run(command + ['write', str(state_dir)], check=True, capture_output=True, text=True)

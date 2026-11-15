@@ -22,10 +22,8 @@ typedef struct {uint32_t width,height;fmt *fmt;uint32_t multisample;} d3d_surfac
 typedef struct {uint32_t frame;d3d_surface *backbuffer,*rt[1];} d3d_device;
 static uint32_t trace_pixel[4],trace_pixel_frame;
 static unsigned trace_pixel_draws;
-static d3d_surface *scaled;
 static GLint read_fb=7,draw_fb=9,read_buffers[16];
 static unsigned reads;static GLint read_x,read_y;
-static d3d_surface *ui_surface(d3d_device*d,d3d_surface*s){(void)d;return scaled?scaled:s;}
 static void glGetIntegerv(GLenum e,GLint*v){*v=e==GL_READ_FRAMEBUFFER_BINDING?read_fb:e==GL_DRAW_FRAMEBUFFER_BINDING?draw_fb:read_buffers[read_fb];}
 static void glBindFramebuffer(GLenum e,GLuint v){assert(e==GL_READ_FRAMEBUFFER);read_fb=(GLint)v;}
 static void glReadBuffer(GLenum e){read_buffers[read_fb]=(GLint)e;}
@@ -61,17 +59,17 @@ int main(void){
  fmt format={0,0};d3d_surface bb={2400,1080,&format},small={1200,540,&format},other=bb;
  d3d_device d={42,&bb,{&bb}};uint8_t rgba[4];
  trace_pixel_frame=42;trace_pixel[0]=0;trace_pixel[1]=0;trace_pixel[2]=2400;trace_pixel[3]=1080;
- read_buffers[7]=71;read_buffers[9]=91;scaled=&small;
- assert(trace_pixel_read(&d,rgba,xy));assert(reads==1&&read_x==0&&read_y==0&&!memcmp(rgba,"ABCD",4));
+ read_buffers[7]=71;read_buffers[9]=91;
+ assert(trace_pixel_read(&d,&small,rgba,xy));assert(reads==1&&read_x==0&&read_y==0&&!memcmp(rgba,"ABCD",4));
  assert(read_fb==7&&draw_fb==9&&read_buffers[7]==71&&read_buffers[9]==91);
- trace_pixel[1]=1079;assert(trace_pixel_read(&d,rgba,xy)&&read_y==539);
- small.multisample=4;assert(trace_pixel_read(&d,rgba,xy)&&rgba[0]==0&&rgba[1]==128&&rgba[2]==255&&rgba[3]==255);
+ trace_pixel[1]=1079;assert(trace_pixel_read(&d,&small,rgba,xy)&&read_y==539);
+ small.multisample=4;assert(trace_pixel_read(&d,&small,rgba,xy)&&rgba[0]==0&&rgba[1]==128&&rgba[2]==255&&rgba[3]==255);
  assert(read_fb==7&&draw_fb==9&&read_buffers[7]==71&&read_buffers[9]==91);small.multisample=0;
- d.rt[0]=&other;assert(!trace_pixel_read(&d,rgba,xy));d.rt[0]=&bb;
- d.frame=43;assert(!trace_pixel_read(&d,rgba,xy));d.frame=42;
- format.depth=1;assert(!trace_pixel_read(&d,rgba,xy));format.depth=0;
- format.is_float=1;assert(!trace_pixel_read(&d,rgba,xy));format.is_float=0;
- trace_pixel_draws=4096;assert(!trace_pixel_read(&d,rgba,xy));assert(reads==3);
+ d.rt[0]=&other;assert(!trace_pixel_read(&d,&other,rgba,xy));d.rt[0]=&bb;
+ d.frame=43;assert(!trace_pixel_read(&d,&small,rgba,xy));d.frame=42;
+ format.depth=1;assert(!trace_pixel_read(&d,&small,rgba,xy));format.depth=0;
+ format.is_float=1;assert(!trace_pixel_read(&d,&small,rgba,xy));format.is_float=0;
+ trace_pixel_draws=4096;assert(!trace_pixel_read(&d,&small,rgba,xy));assert(reads==3);
  puts("PASS pixel trace: strict marker, scaling/letterbox/origin, one-pixel read, bindings, target/frame/cap guards");
 }
 '''
@@ -81,7 +79,7 @@ class PixelTraceTest(unittest.TestCase):
     def test_production_helpers(self):
         source = (ROOT / "android/host/d3d9_gl.c").read_text(encoding="utf-8")
         parse = source[source.index("static int trace_pixel_parse("):source.index("static void run_request_pixel_trace(")]
-        read = source[source.index("static int trace_pixel_read("):source.index("static void ui_scissor(")]
+        read = source[source.index("static int trace_pixel_read("):source.index("static void scissor_box(")]
         out = ROOT / "build/tests/pixel-trace"
         out.mkdir(parents=True, exist_ok=True)
         (out / "probe.c").write_text(HARNESS.replace("/* ACTUAL */", parse + read), encoding="utf-8")

@@ -1,6 +1,7 @@
 #define RECOMP_GENERATED_CODE
 
 #include "functions.h"
+#include "crashday_thunks.h"
 
 void sub_00785169(void) {
     uint32_t _cf = 0;
@@ -699,20 +700,8 @@ L_007854ED:
 }
 
 void sub_007854EE(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x007854EEu);
-
-L_007854EE:
-    ecx = ebp + (-0x928); /* 0x007854EE: lea ecx, [ebp - 0x928] */
-    goto L_0040A000; /* 0x007854F4: jmp 0x40a000 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0040A000: RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = ebp - 0x928; tail 0x0040A000 */
+    cd_ebp_lea(0x007854EEu, -0x928, 0x0040A000u);
 }
 
 void sub_007854F9(void) {
@@ -1412,20 +1401,8 @@ L_00785891:
 }
 
 void sub_00785892(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x00785892u);
-
-L_00785892:
-    ecx = ebp + (-0x4C0); /* 0x00785892: lea ecx, [ebp - 0x4c0] */
-    goto L_0040A000; /* 0x00785898: jmp 0x40a000 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0040A000: RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = ebp - 0x4C0; tail 0x0040A000 */
+    cd_ebp_lea(0x00785892u, -0x4C0, 0x0040A000u);
 }
 
 void sub_0078589D(void) {
@@ -2125,20 +2102,8 @@ L_00785C30:
 }
 
 void sub_00785C31(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x00785C31u);
-
-L_00785C31:
-    ecx = ebp + (-0x670); /* 0x00785C31: lea ecx, [ebp - 0x670] */
-    goto L_0040A000; /* 0x00785C37: jmp 0x40a000 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0040A000: RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = ebp - 0x670; tail 0x0040A000 */
+    cd_ebp_lea(0x00785C31u, -0x670, 0x0040A000u);
 }
 
 void sub_00785C3C(void) {
@@ -2838,18 +2803,6 @@ L_00785FC0:
 }
 
 void sub_00785FC1(void) {
-    uint32_t _cf = 0;
-    int _df = 1;
-    uint32_t _flag_k = FK_NONE;
-    uint32_t _flag_a = 0, _flag_b = 0;
-    uint32_t _itail_tgt = 0;
-    RECOMP_REGS_LOCALS
-    RECOMP_ENTER(0x00785FC1u);
-
-L_00785FC1:
-    ecx = ebp + (-0x820); /* 0x00785FC1: lea ecx, [ebp - 0x820] */
-    goto L_0040A000; /* 0x00785FC7: jmp 0x40a000 */
-    { RECOMP_REGS_OUT(); return; } /* end of function */
-    L_0040A000: RECOMP_ITAIL(0x0040A000u); { RECOMP_REGS_OUT(); return; }
-    RECOMP_REGS_OUT();
+    /* ecx = ebp - 0x820; tail 0x0040A000 */
+    cd_ebp_lea(0x00785FC1u, -0x820, 0x0040A000u);
 }

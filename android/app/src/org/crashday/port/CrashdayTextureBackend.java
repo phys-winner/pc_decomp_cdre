@@ -217,10 +217,25 @@ public final class CrashdayTextureBackend implements TextureBackend {
         if (app == null) throw new IOException("The launcher is not initialized");
     }
 
-    public static void applyOverrides(File game, File images, File profile) throws IOException, JSONException {
+    /** A cache whose requirements the selected driver misses is left unread. The renderer loads the original DXT archives,
+     *  directly or decoded. An unknown driver keeps the cache. */
+    public static void applyOverrides(File game, File images, File profile, String renderer) throws IOException, JSONException {
         requireContext();
         Conversion conversion = readConversion();
         if (conversion != null && conversion.format != ETC2 && conversion.format != ASTC) throw new IOException("Unknown converted texture format");
+        boolean useConverted = conversion == null || !Boolean.FALSE.equals(
+            org.crashday.port.launcher.TextureGate.samples(app, renderer, conversion.format));
+        if (!useConverted) android.util.Log.w("Crashday", "The converted textures are not used: " + renderer + " lacks their formats");
+        try {
+            if (conversion != null && !useConverted) {
+                conversion = null;
+                Os.setenv("PORT_TEXTURE_ORIGINALS", "1", true);
+            } else {
+                Os.unsetenv("PORT_TEXTURE_ORIGINALS");
+            }
+        } catch (android.system.ErrnoException e) {
+            throw new IOException("Cannot select the texture archives", e);
+        }
         ArrayList<Archive> sources = archives(game);
         byte[] executable;
         try (InputStream in = app.getAssets().open("images/crashday.exe")) {

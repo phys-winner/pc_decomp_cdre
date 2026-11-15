@@ -7345,6 +7345,8 @@ L_0048B2B9:
 }
 
 void sub_0048B2D0(void) {
+    extern void crashday_ui_layout_reset(void);
+    crashday_ui_layout_reset();
     uint32_t _cf = 0;
     int _df = 1;
     uint32_t _flag_k = FK_NONE;
@@ -25979,6 +25981,8 @@ L_0049488B:
 }
 
 void sub_004948B0(void) {
+    extern void crashday_ui_layout_reset(void);
+    crashday_ui_layout_reset();
     uint32_t _cf = 0;
     int _df = 1;
     uint32_t _flag_k = FK_NONE;
@@ -26229,6 +26233,8 @@ L_00494A86:
 }
 
 void sub_00494AC0(void) {
+    extern void crashday_ui_layout_reset(void);
+    crashday_ui_layout_reset();
     uint32_t _cf = 0;
     int _df = 1;
     uint32_t _flag_k = FK_NONE;

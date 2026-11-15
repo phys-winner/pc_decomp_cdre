@@ -2,6 +2,8 @@
 #define _GNU_SOURCE
 #include "host.h"
 #include "input.h"
+#include "cdr_renderer.h"
+#include "../launcher/native/frame_times.h"
 #include <android/native_window.h>
 #include <android/native_window_jni.h>
 #include <dlfcn.h>
@@ -9,6 +11,7 @@
 #include <jni.h>
 #include <limits.h>
 #include <math.h>
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
@@ -30,6 +33,10 @@ static void init_window_ack(void)
     pthread_condattr_destroy(&attr);
 }
 static int display_width, display_height, game_started, game_result = INT_MIN, frame_ready, launcher_ready;
+static PortFrameTimes hud_frames = PORT_FRAME_TIMES_INIT;
+static int hud_enabled;
+static pthread_mutex_t gpu_lock = PTHREAD_MUTEX_INITIALIZER;
+static char hud_gpu[384];
 static float selected_fps = 60;
 static int aspect_correction = 1, instant_steering, digital_steering;
 
@@ -66,7 +73,7 @@ JNIEXPORT jint JNICALL Java_org_crashday_port_GameActivity_nativeRumble(JNIEnv *
 JNIEXPORT void JNICALL Java_org_crashday_port_GameActivity_nativeUpscaler(JNIEnv *env, jclass type, jint value)
 {
     (void)env; (void)type;
-    if (!game_started && value >= 0 && value <= 2) setenv("CRASHDAY_UPSCALER", value == 2 ? "fsr3" : value == 1 ? "fsr1" : "off", 1);
+    if (!game_started) setenv("CRASHDAY_UPSCALER", value == 1 ? "fsr1" : "off", 1);
 }
 
 JNIEXPORT jint JNICALL Java_org_crashday_port_GameActivity_nativeUpscalerStatus(JNIEnv *env, jclass type)
@@ -212,8 +219,55 @@ uint64_t void_audio_pause_state(void)
 
 void void_android_frame_presented(void)
 {
+    cdr_renderer_presented();   /* the renderer failure policy's first frame (cdr_renderer_failure.c) */
+    if (__atomic_load_n(&hud_enabled, __ATOMIC_RELAXED)) port_frame_presented(&hud_frames, void_perf_now_ns());
     __atomic_store_n(&launcher_ready, 0, __ATOMIC_RELEASE);
-    __atomic_store_n(&frame_ready, 1, __ATOMIC_RELEASE);
+    if (!__atomic_exchange_n(&frame_ready, 1, __ATOMIC_ACQ_REL)) {
+        extern void void_note_first_present(void);
+        void_note_first_present();
+    }
+}
+
+void void_android_gpu_strings(const char *name, const char *driver)
+{
+    pthread_mutex_lock(&gpu_lock);
+    snprintf(hud_gpu, sizeof hud_gpu, "%s\n%s", name ? name : "", driver ? driver : "");
+    for (char *c = hud_gpu; *c; ++c) if ((unsigned char)*c >= 0x80) *c = '?';
+    pthread_mutex_unlock(&gpu_lock);
+}
+
+JNIEXPORT void JNICALL Java_org_crashday_port_GameActivity_nativeHudEnabled(JNIEnv *env, jclass type, jboolean enabled)
+{
+    (void)env; (void)type;
+    __atomic_store_n(&hud_enabled, enabled != 0, __ATOMIC_RELAXED);
+}
+
+JNIEXPORT jlong JNICALL Java_org_crashday_port_GameActivity_nativeFrameTimes(JNIEnv *env, jclass type, jintArray out)
+{
+    (void)type;
+    jint values[PORT_FRAME_TIMES];
+    jsize len = out ? (*env)->GetArrayLength(env, out) : 0;
+    if (len > PORT_FRAME_TIMES) len = PORT_FRAME_TIMES;
+    uint64_t count = port_frame_times(&hud_frames, values, (size_t)len);
+    if (len) (*env)->SetIntArrayRegion(env, out, 0, len, values);
+    return (jlong)count;
+}
+
+JNIEXPORT jstring JNICALL Java_org_crashday_port_GameActivity_nativeGpuStrings(JNIEnv *env, jclass type)
+{
+    (void)type;
+    char text[sizeof hud_gpu];
+    pthread_mutex_lock(&gpu_lock);
+    memcpy(text, hud_gpu, sizeof text);
+    pthread_mutex_unlock(&gpu_lock);
+    return (*env)->NewStringUTF(env, text);
+}
+
+JNIEXPORT jfloat JNICALL Java_org_crashday_port_GameActivity_nativeGameFpsLimit(JNIEnv *env, jclass type)
+{
+    (void)env; (void)type;
+    extern float d3d_gl_frame_rate(void);
+    return d3d_gl_frame_rate();
 }
 
 void void_android_launcher_ready(void)
@@ -223,7 +277,7 @@ void void_android_launcher_ready(void)
 
 void void_android_load_ready(void)
 {
-    void_android_frame_presented();
+    __atomic_store_n(&launcher_ready, 0, __ATOMIC_RELEASE);
 }
 
 int void_android_display_size(int *w, int *h)
@@ -336,6 +390,9 @@ JNIEXPORT void JNICALL Java_org_crashday_port_GameActivity_nativeSurface(JNIEnv 
         void_input_set_screen_size(display_width, display_height);
     }
     uint32_t serial = ++window_serial;
+    /* ADPF (adpf.c): atomic epoch only, no API or session work under this lock. */
+    extern void crashday_adpf_cancel(int blocked);
+    crashday_adpf_cancel(!window || (void_audio_pause_state() & 1u));
     pthread_cond_broadcast(&window_cond);
     pthread_mutex_unlock(&window_lock);
     if (!surface) release_input();
@@ -351,6 +408,8 @@ void void_android_set_paused(int pause)
         if ((state & 1u) == (pause ? 1u : 0u)) break;
         next = ((state & ~UINT64_C(1)) + 2u) | (pause ? 1u : 0u);
     } while (!__atomic_compare_exchange_n(&pause_state, &state, next, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE));
+    extern void crashday_adpf_cancel(int blocked);
+    crashday_adpf_cancel(!void_android_render_ready());
     if (pause) release_input();
     extern void void_audio_lifecycle_changed(void);
     void_audio_lifecycle_changed();
@@ -361,6 +420,11 @@ JNIEXPORT void JNICALL Java_org_crashday_port_GameActivity_nativePause(JNIEnv *e
     (void)env;
     (void)type;
     void_android_set_paused(pause);
+    if (pause && __atomic_load_n(&hud_enabled, __ATOMIC_RELAXED)) {
+        pthread_mutex_lock(&hud_frames.lock);
+        hud_frames.last_ns = 0;
+        pthread_mutex_unlock(&hud_frames.lock);
+    }
 }
 
 int crash_test_requested;
@@ -372,6 +436,8 @@ static void *run_game(void *unused)
     int selftest = snprintf(selftest_path, sizeof selftest_path, "%s/selftest", data_dir) < (int)sizeof selftest_path &&
         access(selftest_path, F_OK) == 0;
     int result = crashday_game_main(game_dir, data_dir, images_dir, selftest);
+    extern void crashday_adpf_thread_close(void);
+    crashday_adpf_thread_close();
     __atomic_store_n(&game_result, result, __ATOMIC_RELEASE);
     void_log("[crashday] Android game thread returned %d", result);
     return NULL;
@@ -383,6 +449,8 @@ JNIEXPORT jint JNICALL Java_org_crashday_port_GameActivity_nativeConfigure(JNIEn
     (void)type;
     if (!isfinite(fps) || fps < .001f || fps > 1000.0f) return EINVAL;
     selected_fps = fps;
+    extern void crashday_adpf_set_target(float fps);
+    crashday_adpf_set_target(fps); /* the ADPF session's target (adpf.c), also for a later change */
     char value[32];
     snprintf(value, sizeof value, "%.3f", fps);
     if (setenv("CRASHDAY_FPS_LIMIT", value, 1)) return errno;
@@ -442,6 +510,35 @@ JNIEXPORT jint JNICALL Java_org_crashday_port_GameActivity_nativeStart(JNIEnv *e
     if (snprintf(thunks_path, sizeof thunks_path, "%s/count-thunks", data_dir) < (int)sizeof thunks_path &&
         access(thunks_path, F_OK) == 0)
         setenv("VOID_COUNT_THUNKS", "1", 1);
+    /* <data>/dump-frames and <data>/trace-frame hold one decimal (VOID_DUMP_FRAMES /
+     * VOID_TRACE_FRAME). Absent files leave the stock path alone. */
+    static const char *const diag_env[][2] = {
+        { "dump-frames", "VOID_DUMP_FRAMES" },
+        { "trace-frame", "VOID_TRACE_FRAME" },
+        { "vk-texture-workarounds", "VOID_VK_TEXTURE_WORKAROUNDS" },
+        { "gles-version", "CRASHDAY_GLES_VERSION" },
+        { "vk-clear-on-load", "CRASHDAY_VK_CLEAR_ON_LOAD" },
+        { "d3dx-math", "CRASHDAY_D3DX_MATH" },
+        { "d3dx-textures", "CRASHDAY_D3DX_TEXTURES" },
+        { "audio-cpus", "CRASHDAY_AUDIO_CPUS" },
+    };
+    for (unsigned di = 0; di < sizeof diag_env / sizeof diag_env[0]; ++di) {
+        char diag_path[1100], value[32];
+        if (snprintf(diag_path, sizeof diag_path, "%s/%s", data_dir, diag_env[di][0]) >= (int)sizeof diag_path)
+            continue;
+        int fd = open(diag_path, O_RDONLY);
+        if (fd < 0) continue;
+        int n = (int)read(fd, value, sizeof value - 1);
+        close(fd);
+        if (n <= 0) continue;
+        value[n] = 0;
+        char *end = value;
+        while (*end >= '0' && *end <= '9') ++end;
+        if (end == value || (*end && *end != '\n' && *end != '\r')) continue;
+        *end = 0;
+        setenv(diag_env[di][1], value, 1);
+        void_log("[gl] %s=%s from %s", diag_env[di][1], value, diag_env[di][0]);
+    }
     const char *renderer = getenv("PORT_RENDERER");
     if (setenv("CRASHDAY_RENDERER", renderer && *renderer ? renderer : "gles", 1)) return errno;
     char scale[16];
@@ -1033,7 +1130,7 @@ static struct {
     uint32_t ui, container, list, callback, count;
     int applied_scale;
     float scroll, maximum, top, bottom;
-    struct { uint32_t widget; float bounds[4], caption[4]; uint8_t visible; } rows[256];
+    struct { uint32_t widget; float bounds[4], caption[4], controller_shift; uint8_t visible; } rows[256];
 } menu_layout;
 
 static _Thread_local float menu_draw_scale = 1;
@@ -1144,11 +1241,36 @@ float crashday_ui_text_begin(unsigned kind)
 
 void crashday_ui_text_end(float scale) { menu_draw_scale = scale; }
 
+void crashday_ui_layout_reset(void)
+{
+    /* Page/group changes and dynamic lists must start from unscaled widgets. */
+    uint32_t widgets = crashday_ui_container(), ui = MEM32(0x869418u);
+    if (widgets && menu_layout.ui == ui && menu_layout.container == widgets &&
+        menu_layout.list == MEM32(widgets + 0x34) && menu_layout.callback == MEM32(ui) &&
+        menu_layout.count == (uint16_t)MEM16(widgets + 0x30)) {
+        for (unsigned i = 0; i < menu_layout.count; ++i) {
+            uint32_t w = menu_layout.rows[i].widget;
+            const float *b = menu_layout.rows[i].bounds;
+            if (!w || !void_vm_writable(w, 0xB8) || b[1] < 100 || b[3] <= 0 || b[3] > 45) continue;
+            memcpy(GPTR(w + 0x78), b, 16);
+            memcpy(GPTR(w + 0xA8), menu_layout.rows[i].caption, 16);
+            MEMF(w + 0x7C) -= menu_layout.rows[i].controller_shift;
+            MEMF(w + 0xAC) -= menu_layout.rows[i].controller_shift;
+            MEM8(w + 0x75) = menu_layout.rows[i].visible;
+        }
+    }
+    memset(&menu_layout, 0, sizeof menu_layout);
+    __atomic_store_n(&menu_scroll_steps, 0, __ATOMIC_RELEASE);
+    __atomic_store_n(&menu_scrollable, 0, __ATOMIC_RELEASE);
+}
+
 void crashday_ui_prepare(void)
 {
     uint32_t widgets = crashday_ui_container(), ui = MEM32(0x869418u);
     int scene = crashday_ui_scene(NULL);
     float factor = __atomic_load_n(&menu_scale, __ATOMIC_ACQUIRE) / 100.0f;
+    /* Page initializers can tick the GUI before its callback and layout are final. */
+    if (ui && void_vm_readable(ui + 0x39, 1) && MEM8(ui + 0x39)) return;
     if (!widgets || scene == 7 || scene == 9 || scene == 13 || scene == 14) {
         menu_layout.count = 0;
         __atomic_store_n(&menu_scrollable, 0, __ATOMIC_RELEASE);
@@ -1173,6 +1295,7 @@ void crashday_ui_prepare(void)
             if (scene == 22 && name && (!strncmp(name, "sld", 3) || !strncmp(name, "swt", 3))) {
                 /* The XInput page parks its original axis controls 600 units offscreen. */
                 float shift = menu_layout.rows[i].bounds[1] >= 600 ? -540 : 60;
+                menu_layout.rows[i].controller_shift = shift;
                 menu_layout.rows[i].bounds[1] += shift;
                 menu_layout.rows[i].caption[1] += shift;
                 menu_layout.rows[i].visible = MEM8(w + 0x74) != 0;
@@ -1226,14 +1349,24 @@ void crashday_ui_prepare(void)
         if (!w || !void_vm_writable(w, 0xB8) || !isfinite(b[0]) || !isfinite(b[1]) ||
             !isfinite(b[2]) || !isfinite(b[3])) continue;
         if (b[1] < 100 || b[3] <= 0 || b[3] > 45) continue;
+        float left = 16, right = width - 16;
+        uint32_t parent = MEM32(w + 0x58);
+        if (parent && void_vm_readable(parent, 0x88)) {
+            /* Original parent clipping fades the first ten units inside its border. */
+            float inner_left = fmaxf(left, MEMF(parent + 0x78) + inset + 10);
+            float inner_right = fminf(right, MEMF(parent + 0x78) + MEMF(parent + 0x80) - inset - 10);
+            if (isfinite(inner_left) && isfinite(inner_right) && inner_right > inner_left) {
+                left = inner_left; right = inner_right;
+            }
+        }
         float rect[4] = {b[0], 100 + (b[1] - 100) * factor - menu_layout.scroll,
-            fminf(b[2], width - 32), b[3] * factor};
+            fminf(b[2], right - left), b[3] * factor};
         const char *name = crashday_widget_text(w);
         if (name && !strncmp(name, "btn", 3)) {
-            rect[2] = fminf(b[2] * factor, width - 32);
+            rect[2] = fminf(b[2] * factor, right - left);
             if (b[0] > width * .25f) rect[0] += (b[2] - rect[2]) / 2;
         }
-        rect[0] = fmaxf(16, fminf(width - rect[2] - 16, rect[0]));
+        rect[0] = fmaxf(left, fminf(right - rect[2], rect[0]));
         memcpy(GPTR(w + 0x78), rect, 16);
         /* The caption rectangle can be in the left column of a right-column control. */
         const float *c = menu_layout.rows[i].caption;
@@ -1645,6 +1778,7 @@ __attribute__((weak)) void crashday_race_menu_begin(uint32_t player) { (void)pla
 __attribute__((weak)) void crashday_race_menu_end(void) {}
 __attribute__((weak)) void crashday_race_menu_button(void) {}
 __attribute__((weak)) void crashday_ui_prepare(void) {}
+__attribute__((weak)) void crashday_ui_layout_reset(void) {}
 __attribute__((weak)) int crashday_ui_list_detached(uint32_t widget) { (void)widget; return 0; }
 __attribute__((weak)) int void_android_menu_overlay(void) { return 0; }
 __attribute__((weak)) void crashday_ui_draw_begin(uint32_t widget) { (void)widget; }

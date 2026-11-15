@@ -1,11 +1,10 @@
 /* D3DX9: the implemented subset shared by the supported renderer imports.
- *
- * HLSL compilation first checks the content-addressed cache, then invokes the
- * statically recompiled D3DCompiler_43 on the device. */
+ * Development builds can resolve shaders through the cache and lifted compiler. */
 #define _GNU_SOURCE
 #include "d3d9_internal.h"
 #include "d3d9_thread.inc"
 #include <errno.h>
+#include <float.h>
 #include <math.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -445,6 +444,14 @@ static uint64_t fnv(uint64_t h, const void *data, size_t n)
     return h;
 }
 
+#ifdef CRASHDAY_STOCK_SHADERS
+static uint64_t shader_source_key(uint32_t address, uint32_t length)
+{
+    return address && length && void_vm_readable(address, length)
+        ? fnv(0xCBF29CE484222325ull, GPTR(address), length) : 0;
+}
+#endif
+
 static char *read_all(const char *path, size_t *size)
 {
     FILE *f = fopen(path, "rb");
@@ -621,6 +628,7 @@ WINAPI_EXPORT(D3DX, D3DXFillCubeTextureTX, 2)
     return tx_fill((d3d_texture *)void_com_host(ARG(0)), ((txshader_t *)void_com_host(ARG(1)))->proc);
 }
 
+#ifndef CRASHDAY_STOCK_SHADERS
 /* Shader bytecode from the content-addressed cache <data>/shadercache, keyed
  * by everything the result depends on. A miss is recorded as a request for
  * Microsoft's d3dx9_36.dll on the PC (tools/shader_service.py) and, with
@@ -801,15 +809,17 @@ int d3d_compile_selftest(void)
     void_com_release((void_com_object *)void_com_host(out));
     return failed;
 }
+#endif
 
 /* D3DXCompileShader(src, len, defines, include, function, profile, flags,
  *                   ppShader, ppErrors, ppConstantTable) */
 WINAPI_EXPORT(D3DX, D3DXCompileShader, 10)
 {
-    uint32_t src = ARG(0), len = ARG(1), defines = ARG(2), include = ARG(3);
+    uint32_t src = ARG(0), len = ARG(1);
     const char *function = ARG(4) ? (const char *)GPTR(ARG(4)) : "";
     const char *profile = ARG(5) ? (const char *)GPTR(ARG(5)) : "";
-    uint32_t flags = ARG(6);
+#ifndef CRASHDAY_STOCK_SHADERS
+    uint32_t defines = ARG(2), include = ARG(3), flags = ARG(6);
     if (!strcmp(profile, "tx_1_0")) {
         int proc = tx_match((const char *)GPTR(src), len);
         if (proc != TX_NONE) {
@@ -838,6 +848,11 @@ WINAPI_EXPORT(D3DX, D3DXCompileShader, 10)
         return hr;
     }
     const char *message = "error X0000: D3DCompiler_43 is unavailable\n";
+#else
+    void_log("[d3dx] D3DXCompileShader refused %s/%s source=%016llx", function, profile,
+             (unsigned long long)shader_source_key(src, len));
+    const char *message = "error X0000: shader is outside the stock library\n";
+#endif
     if (ARG(8)) MEM32(ARG(8)) = make_buffer(message, (uint32_t)strlen(message) + 1);
     if (ARG(7)) MEM32(ARG(7)) = 0;
     if (ARG(9)) MEM32(ARG(9)) = 0;
@@ -847,7 +862,7 @@ WINAPI_EXPORT(D3DX, D3DXCompileShader, 10)
 WINAPI_EXPORT(D3DX, D3DXCompileShaderFromFileA, 9)
 {
     char *file = void_astr_utf8(ARG(0));
-    D3DX_LOG("[d3dx] D3DXCompileShaderFromFileA(%s) unsupported", file ? file : "");
+    void_log("[d3dx] D3DXCompileShaderFromFileA refused file=%s", file ? file : "");
     free(file);
     if (ARG(6)) MEM32(ARG(6)) = 0;
     if (ARG(7)) MEM32(ARG(7)) = 0;
@@ -855,6 +870,16 @@ WINAPI_EXPORT(D3DX, D3DXCompileShaderFromFileA, 9)
     return E_FAIL_;
 }
 
+#ifdef CRASHDAY_STOCK_SHADERS
+WINAPI_EXPORT(D3DX, D3DXAssembleShader, 7)
+{
+    void_log("[d3dx] D3DXAssembleShader refused source=%016llx",
+             (unsigned long long)shader_source_key(ARG(0), ARG(1)));
+    if (ARG(5)) MEM32(ARG(5)) = 0;
+    if (ARG(6)) MEM32(ARG(6)) = 0;
+    return E_FAIL_;
+}
+#else
 /* D3DXAssembleShader(src, len, defines, include, flags, ppShader, ppErrors):
  * Microsoft's assembler through the shader cache; MojoShader's assembler only
  * when the cache cannot answer (it drops ps_3_0 input semantics). */
@@ -934,7 +959,25 @@ WINAPI_EXPORT(D3DX, D3DXDisassembleShader, 4)
     return D3D_OK;
 }
 
+#endif
+
 /* ================================================================ textures */
+#include "d3dx_bc.inc"
+#include "d3dx_filter.inc"
+
+#define D3DX_DEFAULT_ 0xFFFFFFFFu
+#define D3DX_DEFAULT_NONPOW2_ 0xFFFFFFFEu
+#define D3DX_FROM_FILE_ 0xFFFFFFFDu
+
+static uint32_t d3dx_dimension(uint32_t requested, uint32_t actual)
+{
+    if (requested == D3DX_DEFAULT_NONPOW2_ || requested == D3DX_FROM_FILE_) return actual;
+    if (requested && requested != D3DX_DEFAULT_) return requested;
+    uint32_t size = 1;
+    while (size < actual) size *= 2;
+    return size;
+}
+
 typedef struct {
     uint32_t width, height, depth, mips, format, rtype;   /* rtype: 3 texture, 5 cube, 4 volume */
     uint32_t data_offset;
@@ -996,17 +1039,13 @@ static int parse_dds(const uint8_t *data, uint32_t size, dds_info *info)
     info->rtype = (caps2 & 0x200) ? 5 : (caps2 & 0x200000) ? 4 : 3;
     if (info->rtype != 4) info->depth = 1;
     info->data_offset = 128;
-    return info->format != 0 && d3d_format_find(info->format) != NULL;
+    return info->width && info->height && info->mips <= 32 && info->format != 0 && d3d_format_find(info->format) != NULL;
 }
 
 static uint32_t level_bytes(const d3d_format *f, uint32_t w, uint32_t h)
 {
     return d3d_format_pitch(f, w) * d3d_format_rows(f, h);
 }
-
-#define D3DX_DEFAULT_ 0xFFFFFFFFu
-#define D3DX_DEFAULT_NONPOW2_ 0xFFFFFFFEu
-#define D3DX_FROM_FILE_ 0xFFFFFFFDu
 
 static void fill_image_info(uint32_t out, const dds_info *info)
 {
@@ -1080,7 +1119,8 @@ static uint32_t load_texture(uint32_t device, const uint8_t *data, uint32_t size
     uint32_t mips, uint32_t usage, uint32_t format, uint32_t pool, uint32_t filter, uint32_t mipfilter,
     uint32_t srcinfo, uint32_t out, int cube)
 {
-    (void)device; (void)mipfilter;
+    (void)device;
+    if (!out || !void_vm_writable(out, 4)) return D3DERR_INVALIDCALL;
     dds_info info;
     if (!parse_dds(data, size, &info)) {
         D3DX_LOG("[d3dx] texture data is not a supported DDS (%u bytes, magic %.4s)", size, (const char *)data);
@@ -1091,17 +1131,17 @@ static uint32_t load_texture(uint32_t device, const uint8_t *data, uint32_t size
         D3DX_LOG("[d3dx] DDS resource type %u does not match the %s loader", info.rtype, cube ? "cube" : "2D");
         return D3DXERR_INVALIDDATA;
     }
-    if (info.native) return load_native(data, size, &info, width, height, mips, usage, pool, filter, out, cube);
+    if (info.native) return load_native(data, size, &info, width, height, mips, usage, pool, mipfilter, out, cube);
+    if (info.width > d3d_gl_limits.max_texture || info.height > d3d_gl_limits.max_texture) return D3DXERR_INVALIDDATA;
     const d3d_format *ff = d3d_format_find(info.format);
     /* D3DX_SKIP_DDS_MIP_LEVELS(n, filter): drop the n largest file levels. */
-    uint32_t skip = (filter != D3DX_DEFAULT_ && (filter >> 26) & 0x1F) ? (filter >> 26) & 0x1F : 0;
+    uint32_t skip = mipfilter != D3DX_DEFAULT_ ? (mipfilter >> 26) & 0x1F : 0;
     if (skip >= info.mips) skip = info.mips - 1;
     uint32_t w = info.width >> skip, h = info.height >> skip;
     if (!w) w = 1;
     if (!h) h = 1;
     uint32_t file_levels = info.mips - skip;
-    uint32_t want_w = (width == D3DX_DEFAULT_ || width == D3DX_DEFAULT_NONPOW2_ || width == D3DX_FROM_FILE_ || !width) ? w : width;
-    uint32_t want_h = (height == D3DX_DEFAULT_ || height == D3DX_DEFAULT_NONPOW2_ || height == D3DX_FROM_FILE_ || !height) ? h : height;
+    uint32_t want_w = d3dx_dimension(width, w), want_h = d3dx_dimension(height, h);
     if (cube) want_h = want_w;
     uint32_t k = resize_skip(&w, &h, file_levels, want_w, want_h);
     skip += k;
@@ -1112,35 +1152,85 @@ static uint32_t load_texture(uint32_t device, const uint8_t *data, uint32_t size
         VLOG("[d3dx] texture format %u requested for a %u file: kept file format", fmt, info.format);
         fmt = info.format;
     }
-    d3d_texture *t = d3d_texture_new(g_d3d_device, cube ? D3DRTYPE_CUBETEXTURE : D3DRTYPE_TEXTURE, w, h, 1, levels, usage, fmt, pool);
+    unsigned bc = info.format == FOURCC('D','X','T','1') ? D3DX_BC1 :
+                  info.format == FOURCC('D','X','T','3') ? D3DX_BC2 :
+                  info.format == FOURCC('D','X','T','5') ? D3DX_BC3 : 0;
+    if (!bc && (w != want_w || h != want_h)) return D3DXERR_INVALIDDATA;
+    d3d_texture *t = d3d_texture_new_levels(g_d3d_device, cube ? D3DRTYPE_CUBETEXTURE : D3DRTYPE_TEXTURE,
+        want_w, want_h, 1, levels, usage, fmt, pool, file_levels);
     if (!t) return D3DERR_INVALIDCALL;
     uint32_t offset = info.data_offset;
     int faces = cube ? 6 : 1;
+    const int load_dither = filter == D3DX_DEFAULT_ || (filter & 0x80000u);
+    const int mip_dither = mipfilter != D3DX_DEFAULT_ && (mipfilter & 0x80000u);
     for (int face = 0; face < faces; ++face) {
+        const uint8_t *previous = NULL;
+        uint8_t *owned = NULL;
+        uint32_t pw = 0, ph = 0;
         for (uint32_t l = 0; l < info.mips; ++l) {
             uint32_t lw = info.width >> l, lh = info.height >> l;
             if (!lw) lw = 1;
             if (!lh) lh = 1;
             uint32_t bytes = level_bytes(ff, lw, lh);
-            if (offset + bytes > size) { D3DX_LOG("[d3dx] truncated DDS"); goto done; }
+            if (bytes > size - offset) { free(owned); goto invalid; }
             if (l >= skip && l - skip < t->levels) {
                 uint32_t tl = l - skip;
-                d3d_texture_upload_level(t, (uint32_t)face, tl, data + offset, d3d_format_pitch(ff, lw));
+                d3d_texture_level_size(t, tl, &pw, &ph);
+                uint32_t output_bytes = level_bytes(ff, pw, ph);
+                free(owned);
+                owned = NULL;
+                previous = data + offset;
+                if (bc && (pw != lw || ph != lh || ((lw | lh) & 3))) {
+                    owned = (uint8_t *)malloc(output_bytes);
+                    if (!owned) goto invalid;
+                    if (pw == lw && ph == lh) {
+                        d3dx_bc_level(bc, previous, lw, lh, owned, pw, ph, 1, load_dither);
+                    } else if (!d3dx_bc_resize(bc, previous, lw, lh, owned, pw, ph, filter == D3DX_DEFAULT_ ? 0x80004u : filter)) {
+                        free(owned);
+                        goto invalid;
+                    }
+                    previous = owned;
+                }
+                d3d_texture_upload_level(t, (uint32_t)face, tl, previous, d3d_format_pitch(ff, pw));
                 if (t->sysmem) {
                     uint32_t index = (uint32_t)face * t->levels + tl;
-                    t->sysmem[index] = void_galloc(bytes);
-                    memcpy(GPTR(t->sysmem[index]), data + offset, bytes);
+                    t->sysmem[index] = void_galloc(output_bytes);
+                    memcpy(GPTR(t->sysmem[index]), previous, output_bytes);
                 }
             }
             offset += bytes;
         }
+        if (bc && previous) {
+            for (uint32_t l = file_levels; l < t->levels; ++l) {
+                uint32_t lw = pw > 1 ? pw / 2 : 1, lh = ph > 1 ? ph / 2 : 1;
+                uint32_t bytes = level_bytes(ff, lw, lh);
+                uint8_t *next = (uint8_t *)malloc(bytes);
+                if (!next) { free(owned); goto invalid; }
+                d3dx_bc_level(bc, previous, pw, ph, next, lw, lh, 2, mip_dither);
+                d3d_texture_upload_level(t, (uint32_t)face, l, next, d3d_format_pitch(ff, lw));
+                if (t->sysmem) {
+                    uint32_t index = (uint32_t)face * t->levels + l;
+                    t->sysmem[index] = void_galloc(bytes);
+                    memcpy(GPTR(t->sysmem[index]), next, bytes);
+                }
+                free(owned);
+                previous = owned = next;
+                pw = lw;
+                ph = lh;
+            }
+        }
+        free(owned);
     }
-done:
-    if (t->levels > file_levels) d3d_generate_mips(t);
+    if (!bc && t->levels > file_levels) d3d_generate_mips(t);
     MEM32(out) = d3d_wrap_texture(t);
     VLOG("[d3dx] texture %ux%u levels %u/%u format %.4s pool %u = %08X", w, h, t->levels, file_levels,
         info.format > 0xFFFF ? (const char *)&info.format : "num", pool, MEM32(out));
     return D3D_OK;
+
+invalid:
+    d3d_wrap_texture(t);
+    void_com_release(&t->com);
+    return D3DXERR_INVALIDDATA;
 }
 
 /* D3DXCreateTextureFromFileInMemoryEx(device, data, size, w, h, mips, usage,
@@ -1234,15 +1324,130 @@ static uint8_t *read_guest_path_optional(uint32_t name_va, int wide, uint32_t *s
 
 static uint32_t d3dx43_original(const char *name, int count)
 {
+#ifdef CRASHDAY_NATIVE_D3DX9
+    return D3DERR_INVALIDCALL;
+#else
     uint32_t args[15];
     for (int i = 0; i < count; ++i) args[i] = ARG(i);
     uint32_t proc = void_original_export(void_module_handle("d3dx9_43.dll"), name);
     return proc ? void_call_guest(proc, (uint32_t)count, args, 1) : D3DERR_INVALIDCALL;
+#endif
+}
+
+static int tga_header(const uint8_t *data, uint32_t size, uint32_t *w, uint32_t *h)
+{
+    if (size < 18 || data[1] || (data[2] != 2 && data[2] != 10) ||
+        (data[16] != 24 && data[16] != 32) || (data[17] & 0xc0) || size < 18u + data[0]) return 0;
+    *w = (uint32_t)data[12] | (uint32_t)data[13] << 8;
+    *h = (uint32_t)data[14] | (uint32_t)data[15] << 8;
+    return *w && *h && (uint64_t)*w * *h <= UINT32_MAX / 4;
+}
+
+static uint8_t *tga_pixels(const uint8_t *data, uint32_t size, uint32_t w, uint32_t h)
+{
+    const uint8_t *source = data + 18 + data[0], *end = data + size;
+    const unsigned bpp = data[16] / 8;
+    const uint32_t count = w * h;
+    uint8_t *pixels = (uint8_t *)malloc((size_t)count * 4);
+    if (!pixels) return NULL;
+    for (uint32_t i = 0; i < count;) {
+        unsigned run = count - i;
+        int repeated = 0;
+        if (data[2] == 10) {
+            if (source == end) goto invalid;
+            unsigned packet = *source++;
+            run = (packet & 0x7f) + 1;
+            repeated = packet & 0x80;
+        }
+        if (run > count - i || (size_t)(end - source) < (size_t)(repeated ? 1 : run) * bpp) goto invalid;
+        for (unsigned n = 0; n < run; ++n, ++i) {
+            uint32_t x = i % w, y = i / w;
+            if (data[17] & 0x10) x = w - 1 - x;
+            if (!(data[17] & 0x20)) y = h - 1 - y;
+            uint8_t *pixel = pixels + ((size_t)y * w + x) * 4;
+            memcpy(pixel, source, bpp);
+            if (bpp == 3) pixel[3] = 0;   /* D3DFMT_X8R8G8B8's unused byte */
+            if (!repeated) source += bpp;
+        }
+        if (repeated) source += bpp;
+    }
+    return pixels;
+invalid:
+    free(pixels);
+    return NULL;
+}
+
+static void tga_mip(uint8_t *pixels, uint32_t w, uint32_t h)
+{
+    uint32_t dw = w > 1 ? w / 2 : 1, dh = h > 1 ? h / 2 : 1;
+    for (uint32_t y = 0; y < dh; ++y) {
+        for (uint32_t x = 0; x < dw; ++x) {
+            const uint8_t *a = pixels + 4 * ((size_t)(2 * y) * w + 2 * x);
+            const uint8_t *b = a + (w > 1 ? 4 : 0);
+            const uint8_t *c = a + (h > 1 ? 4 * w : 0);
+            const uint8_t *d = c + (w > 1 ? 4 : 0);
+            for (unsigned k = 0; k < 4; ++k)
+                pixels[4 * ((size_t)y * dw + x) + k] = (uint8_t)((a[k] + b[k] + c[k] + d[k] + 2) / 4);
+        }
+    }
+}
+
+static uint32_t load_tga(const uint8_t *data, uint32_t size, unsigned shift)
+{
+    uint32_t w, h, out = ARG(13 + shift), srcinfo = ARG(11 + shift);
+    if (!out || !void_vm_writable(out, 4) || !tga_header(data, size, &w, &h)) return D3DXERR_INVALIDDATA;
+    uint32_t dw = d3dx_dimension(ARG(2 + shift), w), dh = d3dx_dimension(ARG(3 + shift), h);
+    if (w > d3d_gl_limits.max_texture || h > d3d_gl_limits.max_texture ||
+        dw > d3d_gl_limits.max_texture || dh > d3d_gl_limits.max_texture) return D3DXERR_INVALIDDATA;
+    uint32_t format = data[16] == 32 ? 21 : 22;
+    uint32_t requested = ARG(6 + shift);
+    if ((requested && requested != D3DX_DEFAULT_ && requested != D3DX_FROM_FILE_ && requested != format) ||
+        ARG(10 + shift) || ARG(12 + shift)) return D3DERR_INVALIDCALL;
+    uint8_t *pixels = tga_pixels(data, size, w, h);
+    if (!pixels) return D3DXERR_INVALIDDATA;
+    if (dw != w || dh != h) {
+        uint32_t filter = ARG(8 + shift);
+        if (filter == D3DX_DEFAULT_) filter = 0x80004;
+        uint8_t *scaled = tga_resize(pixels, w, h, dw, dh, filter);
+        free(pixels);
+        if (!scaled) return E_OUTOFMEMORY_;
+        pixels = scaled;
+    }
+    uint32_t levels = ARG(4 + shift);
+    if (levels == D3DX_FROM_FILE_) levels = 1;
+    else if (levels == D3DX_DEFAULT_) levels = 0;
+    d3d_texture *t = d3d_texture_new(g_d3d_device, D3DRTYPE_TEXTURE, dw, dh, 1, levels,
+                                     ARG(5 + shift), format, ARG(7 + shift));
+    if (!t) { free(pixels); return D3DERR_INVALIDCALL; }
+    if (srcinfo && void_vm_writable(srcinfo, 28)) {
+        dds_info info = { .width = w, .height = h, .depth = 1, .mips = 1, .format = data[16] == 32 ? format : 20, .rtype = D3DRTYPE_TEXTURE };
+        fill_image_info(srcinfo, &info);
+        MEM32(srcinfo + 24) = 2;   /* D3DXIFF_TGA */
+    }
+    w = dw;
+    h = dh;
+    for (uint32_t level = 0; level < t->levels; ++level) {
+        uint32_t bytes = w * h * 4;
+        if (t->sysmem) {
+            t->sysmem[level] = void_galloc(bytes);
+            memcpy(GPTR(t->sysmem[level]), pixels, bytes);
+        }
+        d3d_texture_upload_level(t, 0, level, pixels, w * 4);
+        if (level + 1 < t->levels) {
+            tga_mip(pixels, w, h);
+            if (w > 1) w >>= 1;
+            if (h > 1) h >>= 1;
+        }
+    }
+    free(pixels);
+    MEM32(out) = d3d_wrap_texture(t);
+    return D3D_OK;
 }
 
 static uint32_t d3dx43_load(const uint8_t *data, uint32_t size, int cube, int memory)
 {
     uint32_t shift = memory ? 1u : 0u;
+    if (!cube && size >= 18 && memcmp(data, "DDS ", 4)) return load_tga(data, size, shift);
     if (!cube)
         return load_texture(ARG(0), data, size, ARG(2 + shift), ARG(3 + shift), ARG(4 + shift), ARG(5 + shift),
             ARG(6 + shift), ARG(7 + shift), ARG(8 + shift), ARG(9 + shift), ARG(11 + shift), ARG(13 + shift), 0);
@@ -1250,31 +1455,185 @@ static uint32_t d3dx43_load(const uint8_t *data, uint32_t size, int cube, int me
         ARG(5 + shift), ARG(6 + shift), ARG(7 + shift), ARG(8 + shift), ARG(10 + shift), ARG(12 + shift), 1);
 }
 
+static int d3dx43_texture_mode(void)
+{
+#ifdef CRASHDAY_NATIVE_D3DX9
+    return 2;
+#else
+    const char *mode = getenv("CRASHDAY_D3DX_TEXTURES");
+    return mode && (*mode == '1' || *mode == '2') ? *mode - '0' : 0;
+#endif
+}
+
+static void trace_bc_mismatch(d3d_texture *texture, unsigned face, uint32_t level, uint32_t i,
+                              uint32_t width, const uint8_t *reference, const uint8_t *native)
+{
+    uint32_t bytes = texture->fmt->block_bytes, word[2][4] = {{0}}, parents[4][4] = {{0}};
+    uint32_t block = i / bytes, x = block % ((width + 3) / 4), y = block / ((width + 3) / 4);
+    memcpy(word[0], reference + block * bytes, bytes);
+    memcpy(word[1], native + block * bytes, bytes);
+    void_log("[d3dx-textures] BC block %u,%u original=%08X%08X%08X%08X native=%08X%08X%08X%08X",
+        x, y, word[0][0], word[0][1], word[0][2], word[0][3], word[1][0], word[1][1], word[1][2], word[1][3]);
+    if (level == 0) return;
+    uint32_t parent = texture->sysmem[face * texture->levels + level - 1], w, h;
+    if (!parent) return;
+    d3d_texture_level_size(texture, level - 1, &w, &h);
+    uint32_t columns = (w + 3) / 4, rows = (h + 3) / 4;
+    for (unsigned row = 0; row < 2 && 2 * y + row < rows; ++row) {
+        for (unsigned col = 0; col < 2 && 2 * x + col < columns; ++col) {
+            const uint8_t *p = (const uint8_t *)GPTR(parent) + (((2 * y + row) * columns) + 2 * x + col) * bytes;
+            memcpy(parents[2 * row + col], p, bytes);
+        }
+    }
+    for (unsigned p = 0; p < 4; ++p)
+        void_log("[d3dx-textures] BC parent %u=%08X%08X%08X%08X", p, parents[p][0], parents[p][1], parents[p][2], parents[p][3]);
+}
+
+static int texture_equivalent(d3d_texture *a, d3d_texture *b, int report)
+{
+    if (!a || !b || a->width != b->width || a->height != b->height || a->depth != b->depth ||
+        a->levels != b->levels || a->faces != b->faces || a->format != b->format ||
+        a->usage != b->usage || a->pool != b->pool || !!a->sysmem != !!b->sysmem) return 0;
+    if (!a->sysmem) return -1;
+    for (int face = 0; face < a->faces; ++face) {
+        for (uint32_t level = 0; level < a->levels; ++level) {
+            uint32_t index = (uint32_t)face * a->levels + level;
+            uint32_t p = a->sysmem[index], q = b->sysmem[index], w, h;
+            if (!p || !q) {
+                if (p != q) {
+                    if (report) void_log("[d3dx-textures] mip %u backing exists %u/%u", level, !!p, !!q);
+                    return 0;
+                }
+                continue;
+            }
+            d3d_texture_level_size(a, level, &w, &h);
+            uint32_t bytes = level_bytes(a->fmt, w, h);
+            const uint8_t *first = GPTR(p), *second = GPTR(q);
+            if (memcmp(first, second, bytes)) {
+                if (report) {
+                    uint32_t i = 0;
+                    while (first[i] == second[i]) ++i;
+                    void_log("[d3dx-textures] mip %u %ux%u byte %u of %u differs (%02X/%02X)",
+                             level, w, h, i, bytes, first[i], second[i]);
+                    if (a->fmt->block_bytes && a->fmt->block_bytes <= 16)
+                        trace_bc_mismatch(a, (unsigned)face, level, i, w, first, second);
+                }
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
+
+static uint32_t d3dx43_compare_texture(const char *name, int count, const uint8_t *data, uint32_t size, int cube, int memory)
+{
+    uint32_t out = ARG(count - 1);
+    if (!out || !void_vm_writable(out, 4)) return d3dx43_original(name, count);
+    uint32_t srcinfo = ARG(count - 3);
+    int check_info = srcinfo && void_vm_readable(srcinfo, 28) && void_vm_writable(srcinfo, 28);
+    uint32_t initial_info[7], lifted_info[7];
+    if (check_info) memcpy(initial_info, GPTR(srcinfo), sizeof initial_info);
+    const uint32_t lifted_hr = d3dx43_original(name, count), lifted = MEM32(out);
+    if (check_info) {
+        memcpy(lifted_info, GPTR(srcinfo), sizeof lifted_info);
+        memcpy(GPTR(srcinfo), initial_info, sizeof initial_info);
+    }
+    MEM32(out) = 0;
+    const uint32_t native_hr = d3dx43_load(data, size, cube, memory), native = MEM32(out);
+    d3d_texture *a = !lifted_hr && lifted ? (d3d_texture *)void_com_host(lifted) : NULL;
+    d3d_texture *b = !native_hr && native ? (d3d_texture *)void_com_host(native) : NULL;
+    static struct { unsigned total, mismatches, metadata_only; } totals[2];
+    unsigned kind = memcmp(data, "DDS ", 4) != 0;
+    const char *label = kind ? "TGA" : "DDS";
+    int equal = lifted_hr != native_hr ? 0 : lifted_hr ? 1 : texture_equivalent(a, b, totals[kind].mismatches < 20);
+    if (check_info) {
+        if (memcmp(lifted_info, GPTR(srcinfo), sizeof lifted_info)) {
+            if (totals[kind].mismatches < 20)
+                void_log("[d3dx-textures] %s source info differs: width=%u/%u height=%u/%u levels=%u/%u format=%u/%u fileType=%u/%u",
+                    label, lifted_info[0], MEM32(srcinfo), lifted_info[1], MEM32(srcinfo + 4),
+                    lifted_info[3], MEM32(srcinfo + 12), lifted_info[4], MEM32(srcinfo + 16), lifted_info[6], MEM32(srcinfo + 24));
+            equal = 0;
+        }
+        memcpy(GPTR(srcinfo), lifted_info, sizeof lifted_info);
+    }
+    ++totals[kind].total;
+    if (!equal && ++totals[kind].mismatches <= 20) {
+        void_log("[d3dx-textures] %s %s mismatch: HRESULT %08X/%08X; %ux%u format %u %u levels vs %ux%u format %u %u levels",
+                 name, label, lifted_hr, native_hr,
+                 a ? a->width : 0, a ? a->height : 0, a ? a->format : 0, a ? a->levels : 0,
+                 b ? b->width : 0, b ? b->height : 0, b ? b->format : 0, b ? b->levels : 0);
+        uint32_t sw, sh;
+        if (kind) {
+            sw = (uint32_t)data[12] | (uint32_t)data[13] << 8;
+            sh = (uint32_t)data[14] | (uint32_t)data[15] << 8;
+        } else { memcpy(&sw, data + 16, 4); memcpy(&sh, data + 12, 4); }
+        void_log("[d3dx-textures] %s source %ux%u %u bytes, request width=%08X height=%08X levels=%08X filter=%08X mipFilter=%08X",
+            label, sw, sh, size, ARG(memory ? 3 : 2), ARG(cube ? (memory ? 3 : 2) : (memory ? 4 : 3)),
+            ARG(count - 10), ARG(count - 6), ARG(count - 5));
+    }
+    if (equal < 0) ++totals[kind].metadata_only;
+    void_log("[d3dx-textures] %s comparisons=%u mismatches=%u metadata_only=%u",
+             label, totals[kind].total, totals[kind].mismatches, totals[kind].metadata_only);
+    if (b) void_com_release(&b->com);
+    MEM32(out) = lifted;
+    return lifted_hr;
+}
+
+static uint32_t d3dx43_observe_image(const char *name, int count, const uint8_t *data, uint32_t size)
+{
+    uint32_t result = d3dx43_original(name, count);
+    static unsigned other_images;
+    uint32_t out = ARG(count - 1);
+    if (data && size >= 18 && !result && out && MEM32(out) && ++other_images <= 20) {
+        d3d_texture *t = (d3d_texture *)void_com_host(MEM32(out));
+        if (t) void_log("[d3dx-textures] %s input bytes=%u type=%u bits=%u desc=%02X output=%ux%u format=%u levels=%u",
+                        name, size, data[2], data[16], data[17], t->width, t->height, t->format, t->levels);
+    }
+    return result;
+}
+
 static uint32_t d3dx43_memory(int cube)
 {
     uint32_t address = ARG(1), size = ARG(2);
+    const char *name = cube ? "D3DXCreateCubeTextureFromFileInMemoryEx" : "D3DXCreateTextureFromFileInMemoryEx";
+    int count = cube ? 14 : 15, mode = d3dx43_texture_mode();
     dds_info info;
-    if (address && size >= 128 && void_vm_readable(address, 128) && parse_dds(GPTR(address), size, &info) && info.native)
-        return d3dx43_load(GPTR(address), size, cube, 1);
-    return d3dx43_original(cube ? "D3DXCreateCubeTextureFromFileInMemoryEx" : "D3DXCreateTextureFromFileInMemoryEx", cube ? 14 : 15);
+    if (address && size >= 18 && void_vm_readable(address, size)) {
+        const uint8_t *data = GPTR(address);
+        uint32_t w, h;
+        int dds = parse_dds(data, size, &info);
+        if (dds && info.native) return d3dx43_load(data, size, cube, 1);
+        if (mode && (dds || (!cube && tga_header(data, size, &w, &h))))
+            return mode == 2 ? d3dx43_load(data, size, cube, 1)
+                : d3dx43_compare_texture(name, count, data, size, cube, 1);
+        if (mode == 1) return d3dx43_observe_image(name, count, data, size);
+    }
+    if (mode) void_log("[d3dx-textures] %s input outside the native loaders, %u bytes", name, size);
+    return d3dx43_original(name, count);
 }
 
 static uint32_t d3dx43_file(int cube, int wide)
 {
     uint32_t size;
+    const char *name = cube ? (wide ? "D3DXCreateCubeTextureFromFileExW" : "D3DXCreateCubeTextureFromFileExA")
+        : (wide ? "D3DXCreateTextureFromFileExW" : "D3DXCreateTextureFromFileExA");
+    int count = cube ? 13 : 14, mode = d3dx43_texture_mode();
     uint8_t *data = read_guest_path_optional(ARG(1), wide, &size);
     if (data) {
         dds_info info;
-        if (parse_dds(data, size, &info) && info.native) {
-            uint32_t result = d3dx43_load(data, size, cube, 0);
+        uint32_t w, h;
+        int dds = parse_dds(data, size, &info);
+        int prepared = dds && info.native;
+        if (prepared || (mode && (dds || (!cube && tga_header(data, size, &w, &h))))) {
+            uint32_t result = prepared || mode == 2 ? d3dx43_load(data, size, cube, 0)
+                : d3dx43_compare_texture(name, count, data, size, cube, 0);
             free(data);
             return result;
         }
         free(data);
     }
-    const char *name = cube ? (wide ? "D3DXCreateCubeTextureFromFileExW" : "D3DXCreateCubeTextureFromFileExA")
-        : (wide ? "D3DXCreateTextureFromFileExW" : "D3DXCreateTextureFromFileExA");
-    return d3dx43_original(name, cube ? 13 : 14);
+    if (mode) void_log("[d3dx-textures] %s input outside the native loaders, %u bytes", name, size);
+    return d3dx43_original(name, count);
 }
 
 WINAPI_EXPORT_AS("d3dx9_43.dll", D3DX43CreateTextureFromFileInMemoryEx, "D3DXCreateTextureFromFileInMemoryEx", 0, 15)
@@ -1414,6 +1773,7 @@ WINAPI_EXPORT(D3DX, D3DXLoadSurfaceFromMemory, 10)
 WINAPI_EXPORT(D3DX, D3DXLoadSurfaceFromSurface, 8)
 {
     d3d_surface *dst = (d3d_surface *)void_com_host(ARG(0)), *src = (d3d_surface *)void_com_host(ARG(3));
+    if (!dst || !src) return D3DERR_INVALIDCALL;
     uint32_t dr[4] = {0, 0, dst->width, dst->height}, sr[4] = {0, 0, src->width, src->height};
     if (ARG(2)) for (int i = 0; i < 4; ++i) dr[i] = MEM32(ARG(2) + 4u * (uint32_t)i);
     if (ARG(5)) for (int i = 0; i < 4; ++i) sr[i] = MEM32(ARG(5) + 4u * (uint32_t)i);
@@ -1447,6 +1807,32 @@ WINAPI_EXPORT(D3DX, D3DXLoadSurfaceFromSurface, 8)
         return D3DERR_INVALIDCALL;
     }
     return D3D_OK;
+}
+
+WINAPI_EXPORT_AS("d3dx9_43.dll", D3DX43LoadSurfaceFromSurface, "D3DXLoadSurfaceFromSurface", 0, 8)
+{
+    static const char name[] = "D3DXLoadSurfaceFromSurface";
+    d3d_surface *dst = (d3d_surface *)void_com_host(ARG(0)), *src = (d3d_surface *)void_com_host(ARG(3));
+    if (!dst || !src || !dst->fmt || dst == src || !dst->sysmem || dst->fmt->block_bytes ||
+        ARG(1) || ARG(4) || ARG(7)) {
+        void_log("[d3dx-textures] %s original surface outside native fixtures", name);
+        return d3dx43_original(name, 8);
+    }
+    if (d3dx43_texture_mode() == 2) return D3DXLoadSurfaceFromSurface_impl();
+    const uint32_t lifted_hr = d3dx43_original(name, 8);
+    size_t bytes = (size_t)dst->pitch * d3d_format_rows(dst->fmt, dst->height);
+    uint8_t *reference = (uint8_t *)malloc(bytes);
+    if (!reference) { void_log("[d3dx-textures] %s comparison allocation failed", name); return lifted_hr; }
+    void *pixels = GPTR(dst->sysmem);
+    memcpy(reference, pixels, bytes);
+    const uint32_t native_hr = D3DXLoadSurfaceFromSurface_impl();
+    static unsigned calls, mismatches;
+    ++calls;
+    if (lifted_hr != native_hr || memcmp(reference, pixels, bytes)) ++mismatches;
+    void_log("[d3dx-textures] %s comparisons=%u mismatches=%u", name, calls, mismatches);
+    memcpy(pixels, reference, bytes);
+    free(reference);
+    return lifted_hr;
 }
 
 /* ================================================================== fonts */

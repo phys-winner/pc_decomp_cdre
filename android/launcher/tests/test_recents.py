@@ -16,7 +16,8 @@ def check(root, folder):
     source = (root / "android/src/port/launcher/Launch.java").read_text(encoding="utf-8")
     methods = "\n".join(method(source, name) for name in (
         "private static void keepCurrentTask(", "static synchronized void migrate(",
-        "public void exited(", "public static void openLauncher(Activity activity, String distribution, boolean play)"))
+        "public void exited(", "public static void openLauncher(Activity activity, String distribution, boolean play)",
+        "static void resume("))
     program = r'''
 import java.util.*;
 class Context {
@@ -28,24 +29,34 @@ class Activity extends Context {
     boolean isFinishing(){return finishing;}boolean isDestroyed(){return destroyed;}
     int getTaskId(){return 7;}Object getSystemService(String name){return manager;}
     void startActivity(Intent intent){launched=intent;}
-    void finish(){assert launched!=null;finished=true;}
+    void finish(){assert launched!=null||manager.tasks.stream().anyMatch(t->t.moved);finished=true;}
     void finishAndRemoveTask(){throw new AssertionError("the launcher shares this task");}
 }
 class ActivityManager {
     List<AppTask> tasks=new ArrayList<>();List<AppTask> getAppTasks(){return tasks;}
-    static class RecentTaskInfo {int persistentId,id=-1;RecentTaskInfo(int id){persistentId=id;}}
+    static class RecentTaskInfo {
+        int persistentId,id=-1;ComponentName baseActivity,topActivity;
+        RecentTaskInfo(int id){persistentId=id;}
+    }
     static class AppTask {
-        final int id;boolean gone,removeFails,removed;
+        final int id;boolean gone,removeFails,removed,moved;String base,top;
         AppTask(int id){this.id=id;}
-        RecentTaskInfo getTaskInfo(){if(gone)throw new IllegalArgumentException();return new RecentTaskInfo(id);}
+        RecentTaskInfo getTaskInfo(){
+            if(gone)throw new IllegalArgumentException();RecentTaskInfo info=new RecentTaskInfo(id);
+            info.baseActivity=base!=null?new ComponentName(base):null;info.topActivity=top!=null?new ComponentName(top):null;return info;
+        }
         void finishAndRemoveTask(){assert id!=7;if(removeFails)throw new IllegalArgumentException();removed=true;}
+        void moveToFront(){moved=true;}
     }
 }
-class Spec {boolean allFilesAccess=true;static Spec get(Context c){return new Spec();}}
+class ComponentName {String name;ComponentName(String name){this.name=name;}String getClassName(){return name;}}
+class Spec {
+    boolean allFilesAccess=true;static Spec get(Context c){return new Spec();}
+    static class Distribution {String id="game",activity="GameActivity";}
+}
 class Storage {static boolean allowed;static boolean allFiles(Context c){return allowed;}}
 class PortHooks {int calls;void migrate(Context c){calls++;}}
 class State {static String exit;static String launch(String id){return id;}static void put(Context c,String f,String k,String v){exit=v;}}
-class Distribution {String id="game";}
 class LauncherActivity {static final String EXTRA_SHOW="show";}
 class Intent {
     static final int FLAG_ACTIVITY_NEW_TASK=0x10000000,FLAG_ACTIVITY_CLEAR_TASK=0x8000;
@@ -64,7 +75,7 @@ class android {
 public class RecentsCheck {
     static final String EXTRA_DISTRIBUTION="distribution",EXTRA_PLAY="play";
     static boolean migrated;
-    Activity activity=new Activity();Distribution distribution=new Distribution();
+    Activity activity=new Activity();Spec.Distribution distribution=new Spec.Distribution();
     static void openLauncher(Activity a,String d){openLauncher(a,d,false);}
 /* ACTUAL */
     public static void main(String[] args){
@@ -93,7 +104,14 @@ public class RecentsCheck {
         assert "game".equals(intent.values.get(EXTRA_DISTRIBUTION));
         assert Boolean.TRUE.equals(intent.values.get(LauncherActivity.EXTRA_SHOW));
         assert Boolean.FALSE.equals(intent.values.get(EXTRA_PLAY));
-        System.out.println("PASS recents: preserve current task, remove stale tasks despite races, obsolete owners, permission/migration independence, clean exit keeps launcher task");
+        for(int id:new int[]{7,3}){
+            Activity launcher=new Activity();ActivityManager.AppTask task=new ActivityManager.AppTask(id);
+            if(id==7)task.base="GameActivity";else task.top="GameActivity";
+            launcher.manager.tasks.add(task);resume(launcher,new Spec.Distribution());
+            assert task.moved&&launcher.finished==(id==7) : "a launcher covering the game's shared task must finish to reveal the game";
+        }
+        Activity absent=new Activity();resume(absent,new Spec.Distribution());assert !absent.finished;
+        System.out.println("PASS recents: preserve current task, remove stale tasks despite races, obsolete owners, permission/migration independence, clean exit and same-task resume");
     }
 }
 '''.replace("/* ACTUAL */", methods).replace("/* STORAGE_GUARD */", str("!Storage.allFiles(context)" in methods).lower())

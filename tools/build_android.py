@@ -15,6 +15,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SDK = Path(os.environ.get("ANDROID_SDK_ROOT", Path.home() / "AppData/Local/Android/Sdk"))
 NDK = Path(os.environ.get("ANDROID_NDK_HOME", SDK / "ndk/27.2.12479018"))
 CLANG = NDK / "toolchains/llvm/prebuilt/windows-x86_64/bin/clang.exe"
+SHADER_COMPILER_MODULES = frozenset(("d3dcompiler", "d3dcompiler41", "d3dx9_31"))
+STOCK_EXCLUDED_MODULES = SHADER_COMPILER_MODULES | {"d3dx9"}
 MOJO_SOURCES = [
     "mojoshader.c", "mojoshader_common.c", "mojoshader_assembler.c", "mojoshader_preprocessor.c",
     "mojoshader_lexer.c", "profiles/mojoshader_profile_common.c", "profiles/mojoshader_profile_glsl.c",
@@ -24,10 +26,13 @@ HOST_SOURCES = [
     "main.c", "core.c", "memory.c", "guest_mem.c", "threads.c", "pe.c", "pe_resources.c",
     "files.c", "strings.c", "kernel32.c", "system.c", "system_parameters.c", "user32.c",
     "input.c", "dinput8.c", "com.c", "eh.c", "dsound.c", "waveout.c", "android_audio.c", "network.c", "imm32.c",
-    "setupapi.c", "argv.c", "compat.c", "crt_compat.c", "crashday_raycast.c", "crashday_shadow.c", "rpc.c", "bstr.c", "perf.c", "unsupported.c",
+    "setupapi.c", "argv.c", "compat.c", "crt_compat.c", "crashday_raycast.c", "crashday_thunks.c", "crashday_shadow.c", "rpc.c", "bstr.c", "perf.c", "unsupported.c",
     "d3d9_device.c", "d3d9_resource.c", "d3d9_gl.c", "d3d9_shader.c", "d3d9_thread.c", "d3d9_texel.c",
+    "cdr_shader_patch.c", "cdr_shaderlib.c", "cdr_effect.c",
+    "cdr_renderer.c", "cdr_renderer_failure.c", "cdr_vk_loader.c", "cdr_vk.c",
     "d3d9_format.c", "d3d9_ff.c", "d3dx9.c", "d3dx_math.c", "steam.c", "steam_interfaces.c", "misc.c",
     "rawinput.c", "xinput.c", "display.c", "winstrings.c", "gdi.c", "android_main.c", "android_assets.c",
+    "adpf.c",  # ADPF work-duration hints, launcher option "adpf" (off by default)
 ]
 
 
@@ -98,7 +103,7 @@ def sha(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def generated_sources(folder):
+def generated_sources(folder, excluded=()):
     specs = json.loads((ROOT / "config/modules.json").read_text(encoding="utf-8"))["modules"]
     included = re.findall(r'^\s*\{\s*"([^"]+)"', (folder / "modules.inc").read_text(encoding="utf-8"), re.M)
     by_file = {row["file"]: row for row in specs}
@@ -110,6 +115,8 @@ def generated_sources(folder):
         pinned[folder / "setjmp_continuations.c"] = sha(folder / "setjmp_continuations.c")
     for name in included:
         spec = by_file[name]
+        if spec["name"] in excluded:
+            continue
         directory = folder / spec["name"]
         report_path = directory / "report.json"
         report = json.loads(report_path.read_text(encoding="utf-8"))
@@ -134,6 +141,15 @@ def generated_sources(folder):
     return sources, pinned
 
 
+def stock_dispatch(source, excluded):
+    headers = tuple(f'#include "{m["name"]}/'.encode() for m in excluded)
+    prefixes = tuple(f"    {{0x{int(m['base'], 0) >> 24:02X}".encode() for m in excluded)
+    lines = (line for line in source.splitlines(keepends=True) if not line.startswith(headers + prefixes))
+    return re.sub(rb"const uint32_t recomp_dispatch_count = \d+;",
+                  b"const uint32_t recomp_dispatch_count = sizeof recomp_dispatch_table / sizeof recomp_dispatch_table[0];",
+                  b"".join(lines))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--generated", type=Path, default=ROOT / "generated")
@@ -142,6 +158,8 @@ def main():
     parser.add_argument("--diagnostics", action="store_true")
     parser.add_argument("--rt-check", action="store_true")
     parser.add_argument("--shared", action="store_true")
+    parser.add_argument("--with-d3dx-reference", action="store_true",
+                        help="Keep the lifted D3DX9 reference in a shared diagnostic build")
     profiles = parser.add_mutually_exclusive_group()
     profiles.add_argument("--pgo-use", type=Path, default=ROOT / "config/heavy-v1.profdata",
                           help="LLVM gameplay profile (default: the pinned heavy-v1 profile)")
@@ -153,6 +171,12 @@ def main():
     parser.add_argument("--no-separate-storage", action="store_true",
                         help="Compile generated code without the guest/register separate-storage promise (A/B control)")
     args = parser.parse_args()
+    size_opt = os.environ.get("PORT_SIZE_OPT") == "1"
+    # Allocator callbacks are semantic sentinels in MojoShader; their addresses
+    # must stay distinct even when otherwise-identical code is folded.
+    size_link_flags = (["-Wl,--icf=all",
+                        "-Wl,--keep-unique=MOJOSHADER_internal_malloc",
+                        "-Wl,--keep-unique=MOJOSHADER_internal_free"] if size_opt else [])
     if args.jobs < 1:
         parser.error("--jobs must be positive")
     if not CLANG.is_file():
@@ -160,9 +184,13 @@ def main():
     generated = args.generated.resolve()
     from fsr_shaders import generate_fsr1
     generate_fsr1(generated)
-    from fsr3_shaders import pack_fsr3
-    pack_fsr3(generated)
-    lifted, pinned = generated_sources(generated)
+    excluded_names = ()
+    if args.shared:
+        excluded_names = SHADER_COMPILER_MODULES if args.with_d3dx_reference else STOCK_EXCLUDED_MODULES
+    native_d3dx = "d3dx9" in excluded_names
+    lifted, pinned = generated_sources(generated, excluded_names)
+    modules = json.loads((ROOT / "config/modules.json").read_text(encoding="utf-8"))["modules"]
+    excluded = [module for module in modules if module["name"] in excluded_names]
     profile = None if args.no_pgo else args.pgo_use.resolve()
     game_flags = ["-flto=thin"]
     if profile is not None:
@@ -202,7 +230,9 @@ def main():
     # accesses stay volatile, and host calls still publish/reload that state.
     independent = flag_independent_entries(source.read_bytes() for source in lifted
                                             if source.parent == generated / "crashday")
-    x87_texts, x87_receipt = ({}, None) if args.no_x87_locals else x87_sources(generated, lifted)
+    x87_texts, x87_receipt = {}, None
+    if not (args.no_x87_locals or native_d3dx):
+        x87_texts, x87_receipt = x87_sources(generated, lifted)
     if x87_receipt:
         print(f"x87 locals: {x87_receipt['sources']} sources, {x87_receipt['bodies']}", flush=True)
     tasks = [(source, generated_flags(common, source, generated, not args.no_separate_storage, game_flags))
@@ -212,18 +242,20 @@ def main():
         flags = common + ["-std=gnu11", "-Wall", "-Wno-unused-function", "-Wno-unused-variable"]
         if args.shared and name in {"main.c", "input.c", "android_main.c", "android_assets.c"}:
             flags.append("-DCRASHDAY_ANDROID_APP")
+        if args.shared and name in {"main.c", "pe.c", "d3dx9.c", "d3d9_shader.c", "cdr_shaderlib.c"}:
+            flags.append("-DCRASHDAY_STOCK_SHADERS")
+        if native_d3dx and name in {"pe.c", "d3dx9.c", "d3dx_math.c"}:
+            flags.append("-DCRASHDAY_NATIVE_D3DX9")
         if args.rt_check and name.startswith("d3d9_"):
             flags.append("-DVOID_RT_CHECK")
         tasks.append((source, flags))
-    tasks.append((ROOT / "android/host/fsr3.cpp", common + ["-std=c++17", "-DNDEBUG", "-fno-exceptions", "-fno-rtti",
-                  "-Ireference/fsr3/sdk/include", "-Ireference/fsr3/sdk/src/shared"]))
     mojo_flags = common + [
         "-w", "-DMOJOSHADER_EFFECT_SUPPORT", "-DMOJOSHADER_FLIP_RENDERTARGET", "-DMOJOSHADER_DEPTH_CLIPPING",
         "-DSUPPORT_PROFILE_HLSL=0", "-DSUPPORT_PROFILE_ARB1=0", "-DSUPPORT_PROFILE_ARB1_NV=0",
         "-DSUPPORT_PROFILE_METAL=0", "-DSUPPORT_PROFILE_SPIRV=0", "-DSUPPORT_PROFILE_GLSPIRV=0",
         "-DSUPPORT_PROFILE_GLSL120=0",
     ]
-    for name in MOJO_SOURCES:
+    for name in (() if args.shared else MOJO_SOURCES):
         tasks.append((ROOT / "reference/mojoshader" / name, mojo_flags))
 
     def compile_one(task):
@@ -235,6 +267,11 @@ def main():
         extra = b""
         text = source.read_bytes()
         compile_source, compile_flags = source, flags
+        if args.shared and source == generated / "dispatch.c":
+            text = stock_dispatch(text, excluded)
+            compile_source = out.parent / "patched" / relative
+            compile_source.parent.mkdir(parents=True, exist_ok=True)
+            compile_source.write_bytes(text)
         if source.is_relative_to(generated) and source != generated / "dispatch.c":
             original_text = text
             if source.parent == generated / "crashday":
@@ -263,8 +300,6 @@ def main():
                 if not path.is_file():
                     path = generated / include
                 extra += include.encode() + path.read_bytes()
-            if source.name == "fsr3.cpp":
-                extra += b"".join(p.read_bytes() for p in sorted((ROOT / "reference/fsr3").rglob("*")) if p.is_file())
         digest = hashlib.sha256(base_digest + text + json.dumps(compile_flags).encode() + extra).hexdigest()
         if stamp.exists() and obj.exists():
             cached = json.loads(stamp.read_text(encoding="utf-8"))
@@ -301,13 +336,16 @@ def main():
         str(CLANG), "--target=aarch64-linux-android26", "-flto=thin", "-Wl,--lto-O3",
         "-Wl,--thinlto-jobs=" + str(args.jobs),
         "-Wl,--thinlto-cache-dir=" + str(out.parent / "thinlto-cache"), "-Wl,-z,max-page-size=16384",
-        "-Wl,-z,defs", "-Wl,--build-id=sha1", *(["-shared"] if args.shared else []), "@" + str(response),
-        "-o", str(out), "-lm", "-ldl", "-llog", "-landroid", "-lEGL", "-lGLESv3", "-laaudio", "-lz",
+        "-Wl,-z,defs", "-Wl,--build-id=sha1", *size_link_flags,
+        *(["-shared"] if args.shared else []), "@" + str(response),
+        "-o", str(out), "-lm", "-ldl", "-llog", "-landroid", "-lEGL", "-lGLESv3", "-laaudio", "-lOpenSLES", "-lz",
     ], cwd=ROOT, check=True)
     receipt = {
         "output": str(out), "sha256": sha(out), "compiler": compiler,
         "target": "aarch64-linux-android26", "cflags": common, "sources": len(tasks),
-        "cached": cached, "generated": str(generated), "shared": args.shared,
+        "cached": cached, "generated": str(generated), "shared": args.shared, "stock_shaders": args.shared,
+        "d3dx_reference": not native_d3dx,
+        "size_opt": size_opt, "size_opt_link_flags": size_link_flags,
         "fast_rep_movs": not args.no_fast_rep_movs,
         "separate_storage": not args.no_separate_storage,
         "generated_storage": "guest-object" if not args.no_separate_storage else "unrestricted",

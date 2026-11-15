@@ -7,15 +7,31 @@ from tests.host_environment import CLANG, environment
 
 HARNESS = r'''
 #include <assert.h>
+#include <errno.h>
+#include <io.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdarg.h>
+#include <signal.h>
 #include <string.h>
+#include <time.h>
 typedef int pthread_mutex_t;
+typedef int pthread_cond_t;
+typedef int pthread_t;
 #define PTHREAD_MUTEX_INITIALIZER 0
+#define PTHREAD_COND_INITIALIZER 0
 static int locked, rotations, fail_rename;
-static void pthread_mutex_lock(int *p){(void)p;assert(!locked);locked=1;}
-static void pthread_mutex_unlock(int *p){(void)p;assert(locked);locked=0;}
+static void pthread_mutex_lock(pthread_mutex_t *p){(void)p;++locked;}
+static void pthread_mutex_unlock(pthread_mutex_t *p){(void)p;assert(locked);--locked;}
+static pthread_t pthread_self(void){return 1;}
+static int pthread_equal(pthread_t a,pthread_t b){return a==b;}
+static int pthread_create(pthread_t *t,const void *a,void *(*fn)(void *),void *arg){(void)t;(void)a;(void)fn;(void)arg;return 1;}
+static int pthread_join(pthread_t t,void **r){(void)t;(void)r;return 0;}
+static int pthread_cond_signal(pthread_cond_t *c){(void)c;return 0;}
+static int pthread_cond_wait(pthread_cond_t *c,pthread_mutex_t *m){(void)c;(void)m;return 0;}
+static int pthread_cond_timedwait(pthread_cond_t *c,pthread_mutex_t *m,const struct timespec *ts){(void)c;(void)m;(void)ts;return 0;}
+static int clock_gettime(int id,struct timespec *ts){(void)id;if(ts){ts->tv_sec=0;ts->tv_nsec=0;}return 0;}
+static int void_native_worker_affinity_apply(void){return 0;}
 static int posix_rename(const char *from,const char *to){
     assert(locked);if(fail_rename)return -1;
     remove(to);++rotations;return rename(from,to);

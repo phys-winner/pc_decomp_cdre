@@ -177,6 +177,7 @@ int main(void){
         source = (ROOT / "android/host/android_main.c").read_text(encoding="utf-8")
         start = source.index("static int menu_scale")
         code = source[start:source.index("JNIEXPORT", start)]
+        code += method(source, "void crashday_ui_layout_reset(void)")
         code += method(source, "void crashday_ui_prepare(void)")
         prefix = HARNESS[:HARNESS.index("int main(void)")]
         prefix = prefix.replace('return w==0x9000 ? "frmTest":"lblTest";', 'return w==0x9000 ? "frmTest":"sldSteerSensitivity";')
@@ -193,15 +194,58 @@ int main(void){
  assert(menu_scrollable&&menu_layout.top==182);menu_scroll_steps=-16;crashday_ui_prepare();
  assert(MEM8(0x5975)&&MEMF(0x597C)+14<=420);
  menu_scale=150;menu_scroll_steps=16;crashday_ui_prepare();assert(MEM8(0x5075)&&MEMF(0x507C)>=182);
+ /* Rebuilds must restore the game's parked coordinates before applying the controller reflow again. */
+ for(int scale=100;scale<=150;scale+=25)for(int repeat=0;repeat<4;++repeat){
+  crashday_ui_layout_reset();
+  for(unsigned i=0;i<4;++i){uint32_t w=0x5000+i*0x300;
+   assert(MEMF(w+0x7C)==730+i*145&&MEMF(w+0xAC)==730+i*145);
+  }
+  menu_scale=scale;crashday_ui_prepare();
+  assert(fabsf(MEMF(0x507C)-(100+90*scale/100.f))<.001f);
+ }
  return 0;
 }
 '''
         self.run_probe("controller-settings", prefix.replace("/* PRODUCTION */", code) + probe)
 
+    def test_scaled_buttons_stay_inside_parent_fade_border(self):
+        from test_menu_gestures import method
+        source = (ROOT / "android/host/android_main.c").read_text(encoding="utf-8")
+        start = source.index("static int menu_scale")
+        actual = source[start:source.index("JNIEXPORT", start)]
+        actual += method(source, "void crashday_ui_layout_reset(void)")
+        actual += method(source, "void crashday_ui_prepare(void)")
+        prefix = HARNESS[:HARNESS.index("int main(void)")]
+        prefix = prefix.replace('return w==0x9000 ? "frmTest":"lblTest";',
+                                'return w==0x9000 ? "frmTest":"btnWide";')
+        probe = r'''
+int main(void){
+ MEM32(0x869418)=0x1000;MEM32(0x870260)=0x2000;MEMF(0x20E4)=1.625f;
+ MEMF(0x85502C)=30;MEM16(0x3030)=1;MEM32(0x3034)=0x4000;MEM32(0x4000)=0x5000;
+ MEM32(0x5058)=0x9000;MEMF(0x9080)=1040;
+ for(int scale=100;scale<=150;scale+=25){
+  memset(&menu_layout,0,sizeof menu_layout);menu_scale=scale;
+  MEMF(0x5078)=70;MEMF(0x507C)=200;MEMF(0x5080)=900;MEMF(0x5084)=24;MEM8(0x5075)=1;
+  memcpy(GPTR(0x50A8),GPTR(0x5078),16);crashday_ui_prepare();
+  /* 00484AF0 fades by the nearest edge distance after half the frame border. */
+  assert(MEMF(0x5078)-15>=10&&1040-15-MEMF(0x5078)-MEMF(0x5080)>=10);
+  crashday_ui_layout_reset();assert(MEMF(0x5078)==70&&MEMF(0x5080)==900);
+ }
+ /* Frames in the right column have their own clipping rectangle. */
+ MEMF(0x9078)=400;MEMF(0x9080)=600;menu_scale=150;crashday_ui_prepare();
+ assert(MEMF(0x5078)>=425&&MEMF(0x5078)+MEMF(0x5080)<=975);
+ return 0;
+}
+'''
+        self.run_probe("parent-fade", prefix.replace("/* PRODUCTION */", actual) + probe)
+
     def test_generated_adapters_are_preserved(self):
         from lift_crashday import apply_host_adapter
         from test_menu_gestures import method
-        owners = (("crashday", "0010", 0x00492010), ("crashday", "0026", 0x005BDCA0), ("crashday", "0035", 0x00604680),
+        owners = (("crashday", "0010", 0x00492010), ("crashday", "0017", 0x005095B0),
+                  ("crashday", "0016", 0x004FC8E0), ("crashday", "0024", 0x0057F3E0),
+                  ("crashday", "0017", 0x005013D0),
+                  ("crashday", "0026", 0x005BDCA0), ("crashday", "0035", 0x00604680),
                   ("crashday", "0036", 0x00617AA0), ("crashday", "0036", 0x0061A870),
                   ("crashday", "0043", 0x006601F0), ("msvcr120", "0000", 0x1000F594))
         for module, owner, address in owners:
@@ -214,12 +258,24 @@ int main(void){
             self.assertIn(lifted, emitted)
             wrapper = method(source, f"void sub_{address:08X}(void)")
             wrapper = wrapper.replace(f"    extern void sub_{address:08X}_lifted(void);\n", "")
-            for call in ("crashday_ui_prepare();", "crashday_text_editor_at_cursor();") if address == 0x00492010 else ():
+            calls = {0x00492010: ("crashday_ui_prepare();", "crashday_text_editor_at_cursor();"),
+                     0x005095B0: ("crashday_ui_layout_reset();", "crashday_ui_prepare();"),
+                     0x004FC8E0: ("crashday_ui_layout_reset();", "crashday_ui_prepare();"),
+                     0x0057F3E0: ("crashday_ui_layout_reset();", "crashday_ui_prepare();")}
+            for call in calls.get(address, ()):
                 self.assertIn(call, wrapper)
                 self.assertIn(call, emitted)
             if address != 0x00492010:
                 self.assertIn(wrapper, emitted)
         source = (ROOT / "generated/crashday/functions_0010.c").read_text(encoding="utf-8")
+        for address in (0x0048B2D0, 0x004948B0, 0x00494AC0):
+            body = method(source, f"void sub_{address:08X}(void)")
+            hook = "    extern void crashday_ui_layout_reset(void);\n    crashday_ui_layout_reset();\n"
+            self.assertEqual(body.count(hook), 1)
+            plain = body.replace(hook, "", 1)
+            self.assertEqual(apply_host_adapter({"name": "crashday"}, address, plain), body)
+            with self.assertRaises(ValueError):
+                apply_host_adapter({"name": "crashday"}, address, plain.replace("(void)", "(int unused)", 1))
         body = method(source, "void sub_00494200(void)")
         plain = body.replace("    extern int void_android_menu_overlay(void);\n    if (void_android_menu_overlay()) { g_esp += 4; return; }\n", "", 1)
         draw = "    RECOMP_ICALL(MEM32(eax + 0xC)); /* 0x004944B8: call dword ptr [eax + 0xc] */"
@@ -582,6 +638,142 @@ int main(void){
             "float crashday_ui_text_begin(unsigned kind)", "void crashday_ui_text_end(float scale)",
             "void crashday_ui_prepare(void)"))
         self.run_probe("layout", HARNESS.replace("/* PRODUCTION */", actual))
+
+    def test_garage_rebuild_replaces_scaled_rows(self):
+        from test_menu_gestures import method
+        source = (ROOT / "android/host/android_main.c").read_text(encoding="utf-8")
+        start = source.index("static int menu_scale")
+        actual = source[start:source.index("JNIEXPORT", start)]
+        actual += method(source, "void crashday_ui_layout_reset(void)")
+        actual += method(source, "void crashday_ui_prepare(void)")
+        generated = (ROOT / "generated/crashday/functions_0017.c").read_text(encoding="utf-8")
+        actual += "\nstatic void sub_005095B0_lifted(void);\n"
+        actual += method(generated, "void sub_005095B0(void)")
+        prefix = HARNESS[:HARNESS.index("int main(void)")]
+        probe = r'''
+static int entries;
+static void sub_005095B0_lifted(void){
+ for(unsigned i=0;i<14;++i){uint32_t w=0x5000+i*0x300;
+  /* The original builder retains width/height and replaces positions and visibility. */
+  assert(MEMF(w+0x80)==140&&MEMF(w+0x84)==24);
+  MEM8(w+0x75)=i<(unsigned)entries;
+  if(i<(unsigned)entries){MEMF(w+0x7C)=228-(entries-1)*11+(entries==14?10:0)+i*22;
+   memcpy(GPTR(w+0xA8),GPTR(w+0x78),16);}
+ }
+}
+int main(void){
+ MEM32(0x869418)=0x1000;MEM32(0x870260)=0x2000;MEMF(0x20E4)=1.625f;
+ MEM16(0x3030)=14;MEM32(0x3034)=0x4000;
+ for(int scale=100;scale<=150;scale+=25){
+  memset(&menu_layout,0,sizeof menu_layout);menu_scale=scale;
+  for(unsigned i=0;i<14;++i){uint32_t w=0x5000+i*0x300;MEM32(0x4000+i*4)=w;
+   MEMF(w+0x78)=40;MEMF(w+0x7C)=95+i*22;MEMF(w+0x80)=140;MEMF(w+0x84)=24;
+   memcpy(GPTR(w+0xA8),GPTR(w+0x78),16);MEM8(w+0x75)=1;
+  }
+  crashday_ui_prepare();menu_scroll_steps=-16;crashday_ui_prepare();
+  for(int repeat=0;repeat<3;++repeat){
+   entries=2;sub_005095B0();assert(menu_layout.scroll==0&&!menu_scrollable);
+   for(int frame=0;frame<4;++frame){crashday_ui_prepare();
+    for(unsigned i=0;i<14;++i){uint32_t w=0x5000+i*0x300;
+     assert(MEM8(w+0x75)==(i<2));
+     if(i<2){assert(fabsf(MEMF(w+0x7C)-(100+(117+i*22)*scale/100.f))<.001f);
+      assert(MEMF(w+0xAC)==MEMF(w+0x7C)&&MEMF(w+0x84)==24*scale/100.f);}
+    }
+   }
+   entries=14;sub_005095B0();assert(menu_scrollable==(scale>100));
+   menu_scroll_steps=-16;crashday_ui_prepare();
+   assert(MEM8(0x5000+13*0x300+0x75));
+  }
+ }
+ /* A retired cache must never restore widgets belonging to a different page. */
+ unsigned char before[0x3000];memcpy(before,GPTR(0x5000),sizeof before);
+ MEM32(0x3034)=0x4500;crashday_ui_layout_reset();
+ assert(!memcmp(before,GPTR(0x5000),sizeof before)&&!menu_layout.count&&!menu_scrollable);
+ return 0;
+}
+'''
+        self.run_probe("garage-rebuild", prefix.replace("/* PRODUCTION */", actual) + probe)
+
+    def test_controller_and_mode_refresh_replace_cached_visibility(self):
+        from test_menu_gestures import method
+        source = (ROOT / "android/host/android_main.c").read_text(encoding="utf-8")
+        start = source.index("static int menu_scale")
+        actual = source[start:source.index("JNIEXPORT", start)]
+        actual += method(source, "void crashday_ui_layout_reset(void)")
+        actual += method(source, "void crashday_ui_prepare(void)")
+        for address, unit in ((0x004FC8E0, "0016"), (0x0057F3E0, "0024"), (0x005013D0, "0017")):
+            generated = (ROOT / f"generated/crashday/functions_{unit}.c").read_text(encoding="utf-8")
+            actual += f"\nstatic void sub_{address:08X}_lifted(void);\n"
+            actual += method(generated, f"void sub_{address:08X}(void)")
+        prefix = HARNESS[:HARNESS.index("int main(void)")]
+        probe = r'''
+static int entries;
+static void refresh(void){
+ for(unsigned i=0;i<3;++i){uint32_t w=0x5000+i*0x300;
+  assert(MEMF(w+0x80)==140&&MEMF(w+0x84)==24);
+  MEM8(w+0x75)=i<(unsigned)entries;
+  MEMF(w+0x7C)=120+i*40;memcpy(GPTR(w+0xA8),GPTR(w+0x78),16);
+ }
+}
+static void sub_004FC8E0_lifted(void){refresh();}
+static void sub_0057F3E0_lifted(void){refresh();}
+static void sub_005013D0_lifted(void){if(MEM8(g_esp+8)==3)refresh();}
+int main(void){
+ MEM32(0x869418)=0x1000;MEM32(0x870260)=0x2000;MEMF(0x20E4)=1.625f;
+ MEM16(0x3030)=3;MEM32(0x3034)=0x4000;
+ void (*updates[])(void)={sub_004FC8E0,sub_0057F3E0,sub_005013D0};
+ MEM8(g_esp+8)=3;
+ for(int scale=100;scale<=150;scale+=25)for(unsigned update=0;update<3;++update){
+  memset(&menu_layout,0,sizeof menu_layout);menu_scale=scale;
+  for(unsigned i=0;i<3;++i){uint32_t w=0x5000+i*0x300;MEM32(0x4000+i*4)=w;
+   MEMF(w+0x78)=40;MEMF(w+0x7C)=120+i*40;MEMF(w+0x80)=140;MEMF(w+0x84)=24;
+   memcpy(GPTR(w+0xA8),GPTR(w+0x78),16);MEM8(w+0x75)=0;
+  }
+  crashday_ui_prepare();
+  for(int change=0;change<6;++change){entries=change&1?1:3;updates[update]();
+   for(int frame=0;frame<4;++frame){crashday_ui_prepare();
+    for(unsigned i=0;i<3;++i){uint32_t w=0x5000+i*0x300;
+     assert(MEM8(w+0x75)==(i<(unsigned)entries));
+     assert(fabsf(MEMF(w+0x7C)-(100+(20+i*40)*scale/100.f))<.001f);
+    }
+   }
+  }
+ }
+ /* Hover/tick callbacks must retain scrolling and the existing scaled layout. */
+ MEM8(g_esp+8)=1;float y=MEMF(0x507C);menu_scroll_steps=-2;
+ sub_005013D0();assert(MEMF(0x507C)==y&&menu_scroll_steps==-2);
+ return 0;
+}
+'''
+        self.run_probe("dynamic-refresh", prefix.replace("/* PRODUCTION */", actual) + probe)
+
+    def test_page_loading_does_not_capture_partial_layout(self):
+        from test_menu_gestures import method
+        source = (ROOT / "android/host/android_main.c").read_text(encoding="utf-8")
+        start = source.index("static int menu_scale")
+        actual = source[start:source.index("JNIEXPORT", start)]
+        actual += method(source, "void crashday_ui_layout_reset(void)")
+        actual += method(source, "void crashday_ui_prepare(void)")
+        prefix = HARNESS[:HARNESS.index("int main(void)")]
+        probe = r'''
+int main(void){
+ MEM32(0x869418)=0x1000;MEM32(0x870260)=0x2000;MEMF(0x20E4)=1.625f;
+ MEM16(0x3030)=1;MEM32(0x3034)=0x4000;MEM32(0x4000)=0x5000;menu_scale=150;
+ MEMF(0x5078)=40;MEMF(0x507C)=120;MEMF(0x5080)=140;MEMF(0x5084)=24;MEM8(0x5075)=1;
+ memcpy(GPTR(0x50A8),GPTR(0x5078),16);
+ for(unsigned page=0;page<4;++page){
+  /* The transition hook runs before the game recycles the outgoing controls. */
+  crashday_ui_layout_reset();assert(MEMF(0x507C)==120&&MEMF(0x5084)==24);
+  MEM8(0x1039)=1;MEM32(0x1000)=0;crashday_ui_prepare();
+  assert(!menu_layout.count&&MEMF(0x507C)==120&&MEMF(0x5084)==24);
+  MEM32(0x1000)=0x1234+page;crashday_ui_prepare();assert(!menu_layout.count);
+  MEM8(0x1039)=0;crashday_ui_prepare();
+  assert(menu_layout.count==1&&MEMF(0x507C)==130&&MEMF(0x5084)==36);
+ }
+ return 0;
+}
+'''
+        self.run_probe("page-loading", prefix.replace("/* PRODUCTION */", actual) + probe)
 
 
 if __name__ == "__main__":

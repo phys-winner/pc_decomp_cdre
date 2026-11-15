@@ -174,6 +174,7 @@ void_fn void_dispatch_find(uint32_t va);
 uint32_t void_thunk(void_fn fn, const char *name);
 const char *void_thunk_name(uint32_t va);
 void void_thunk_stats(uint32_t frames);   /* VOID_COUNT_THUNKS=1: busiest host calls per frame */
+void void_d3dx_census_track(uint32_t va, const char *name, const char *route);
 
 /* ------------------------------------------------------------ shims */
 typedef struct void_shim {
@@ -308,9 +309,20 @@ void void_window_client_size(uint32_t hwnd, int *w, int *h);
 int void_android_display_size(int *w, int *h);
 int void_android_render_ready(void);
 uint64_t void_audio_pause_state(void); /* Low bit paused, upper bits lifecycle generation. */
-int void_audio_output(const int16_t *frames, uint32_t count);
-void void_wave_mix(int16_t *output, uint32_t count);
-void void_dsound_start_mixer(void);
+typedef void (*void_audio_notice)(const uint32_t *payload);
+void void_audio_start(void);
+unsigned void_audio_notice_room(void);
+unsigned void_audio_wave_notice_room(void);
+void void_audio_wave_defer(void_audio_notice deliver, const uint32_t *payload, unsigned words);
+void void_audio_defer(void_audio_notice deliver, const uint32_t *payload, unsigned words);
+/* blocking: 0 from the AAudio callback (bounded spin on the mixer lock), 1 from the writer thread. */
+void void_dsound_render(int16_t *output, uint32_t frames, int blocking, uint64_t *limited, unsigned *skipped);
+void void_audio_wake(void);              /* Wake the audio control thread (new waveOut PCM). */
+int void_wave_mix_buffered(float *output, uint32_t count);  /* AAudio callback: adds prefetched music. */
+void void_wave_prefetch(void);           /* Control thread: copies queued waveOut PCM ahead of the callback. */
+uint64_t void_wave_starved_take(void);
+unsigned void_wave_ring_capacity(void);
+void void_wave_starve_stats_take(uint64_t *episodes, uint64_t *longest_frames);
 uint32_t void_send_message(uint32_t hwnd, uint32_t msg, uint32_t wparam, uint32_t lparam);
 void void_post_message(uint32_t hwnd, uint32_t msg, uint32_t wparam, uint32_t lparam);
 
@@ -357,6 +369,15 @@ void void_post_message(uint32_t hwnd, uint32_t msg, uint32_t wparam, uint32_t lp
 #define E_OUTOFMEMORY_ 0x8007000Eu
 #define E_INVALIDARG_ 0x80070057u
 #define REGDB_E_CLASSNOTREG_ 0x80040154u
+
+/* Audio output/mixer contract: path is fixed before starting the control thread. */
+int void_audio_direct(void);
+unsigned void_audio_jitter_frames(void);
+void void_audio_advance(uint32_t frames);
+void void_audio_latency_sample(uint64_t play_ns);
+void void_dsound_collect(void);
+void void_dsound_quiesce(void);
+uint64_t void_dsound_stale_take(void);
 
 #ifdef __cplusplus
 }

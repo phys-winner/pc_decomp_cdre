@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Locale;
 import org.crashday.port.launcher.Launch;
+import org.crashday.port.launcher.FpsOverlay;
 import org.crashday.port.launcher.WorkshopStore;
 
 public final class GameActivity extends Activity implements SurfaceHolder.Callback, View.OnTouchListener {
@@ -35,6 +36,12 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     static native void nativeSurface(Surface surface);
     static native int nativeStart(String game, String images, String userdata, android.content.res.AssetManager assets, boolean crashTest, int renderScale);
     static native int nativeStatus();
+    /** "start\n<reason>" or "lost\n<reason>" once the selected renderer failed (cdr_renderer_failure.c), else null. */
+    static native String nativeRendererFailure();
+    static native void nativeHudEnabled(boolean enabled);
+    static native long nativeFrameTimes(int[] intervalsUs);
+    static native String nativeGpuStrings();
+    static native float nativeGameFpsLimit();
     static native void nativePause(boolean paused);
     static native void nativeKey(int vk, boolean down);
     static native void nativeText(String text);
@@ -99,6 +106,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     private Object backCallback;
     private SharedPreferences preferences;
     private boolean qaPreferences;
+    private FpsOverlay fpsOverlay;
     private android.net.wifi.WifiManager.MulticastLock lanLock;
     private android.net.wifi.WifiManager.WifiLock lanWifiLock;
     private boolean surfaceReady, started, launcherVisible, gameReady, activityResumed;
@@ -143,6 +151,14 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     private final Runnable progress = new Runnable() {
         @Override public void run() {
             if (!started) return;
+            /* The selected renderer did not start or lost its GPU device (android/host/cdr_renderer_failure.c, the
+               launcher's renderer failure policy): the game stops, the launcher offers the next renderer. */
+            String failure = nativeRendererFailure();
+            if (failure != null) {
+                int split = failure.indexOf('\n');
+                launch.rendererFailed(split >= 0 ? failure.substring(split + 1) : failure, failure.startsWith("lost"));
+                return;
+            }
             pollRefreshRate();
             int result = nativeStatus();
             if (result == Integer.MAX_VALUE - 1) {
@@ -361,9 +377,12 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         qaPreferences = !preferencesSuffix.isEmpty();
         preferences = getSharedPreferences("port" + preferencesSuffix, MODE_PRIVATE);
         uiScale = getIntent().getIntExtra("uiScale", preferences.getInt("uiScale", 100));
-        renderScale = getIntent().getIntExtra("renderScale", preferences.getInt("renderScale", 100));
+        // The Android 11 GALILEO3 Vulkan driver can stall the heavy replay at full resolution.
+        int defaultScale = Build.VERSION.SDK_INT == 30 && "ONYX".equalsIgnoreCase(Build.MANUFACTURER)
+            && "GALILEO3".equals(Build.MODEL) && "vulkan".equals(launch.renderer()) ? 50 : 100;
+        renderScale = getIntent().getIntExtra("renderScale", preferences.getInt("renderScale", defaultScale));
         if (uiScale != 100 && uiScale != 125 && uiScale != 150) uiScale = 100;
-        if (renderScale < 25 || renderScale > 200 || renderScale % 25 != 0) renderScale = 100;
+        if (renderScale < 25 || renderScale > 200 || renderScale % 25 != 0) renderScale = defaultScale;
         language = GameLanguage.validate(qaPreferences ? preferences.getString("language", "system") : launch.option("game_language"));
         runningRenderScale = renderScale;
         runningLanguage = GameLanguage.resolve(language, Locale.getDefault());
@@ -379,7 +398,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         deviceVibration = preferences.getBoolean("deviceVibration", true);
         vibration = new GameVibration(this);
         upscaler = getIntent().getIntExtra("upscaler", preferences.getInt("upscaler", 0));
-        if (upscaler < 0 || upscaler > 2) upscaler = 0;
+        if (upscaler != 1) upscaler = 0;
         runningUpscaler = upscaler;
         nativeUpscaler(upscaler); nativeAspectCorrection(aspectCorrection); nativeInstantSteering(instantSteering);
         steeringSensitivity = preferences.getInt("steeringSensitivity", 10);
@@ -712,13 +731,13 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     }
 
     void changeUpscaler(int direction) {
-        upscaler = Math.floorMod(upscaler + direction, 3);
+        upscaler = Math.floorMod(upscaler + direction, 2);
         preferences.edit().putInt("upscaler", upscaler).apply();
     }
 
     String upscalerName() {
         if (upscaler == 0) return tr("Off", "Выкл");
-        String name = upscaler == 2 ? "FSR 3.1" : "FSR 1 + MSAA";
+        String name = "FSR 1 + MSAA";
         if (renderScale > 100) return name + tr(" (inactive above 100%)", " (неактивен при >100%)");
         if (upscaler == runningUpscaler && nativeUpscalerStatus() < 0) return name + tr(" (unavailable)", " (недоступен)");
         return name;
@@ -819,7 +838,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             return;
         }
         try {
-            CrashdayTextureBackend.applyOverrides(game, images, userdata);
+            CrashdayTextureBackend.applyOverrides(game, images, userdata, launch.renderer());
         } catch (Exception e) {
             refuse("Производные текстуры повреждены. Удалите их в лаунчере. " + e.getMessage());
             return;
@@ -854,8 +873,16 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
             nativePlayerName(new byte[0]);
         }
         boolean crashTest = getIntent().getBooleanExtra("crashTest", false) && ProfileStorage.profileName(this).startsWith("userdata-");
+        fpsOverlay = FpsOverlay.create(this, launch.option("fps_counter"), GameActivity::nativeFrameTimes,
+            () -> launch.renderer() == null ? "gles" : launch.renderer(),
+            () -> fpsQaOverride ? fpsLimit : nativeGameFpsLimit(), GameActivity::nativeGpuStrings);
+        nativeHudEnabled(fpsOverlay != null);
         int error = nativeStart(game.getAbsolutePath(), images.getAbsolutePath(), userdata.getAbsolutePath(), getAssets(), crashTest, renderScale);
         if (error != 0) { refuse("Ошибка запуска: " + error); return; }
+        if (fpsOverlay != null) {
+            root.addView(fpsOverlay, 1, new FrameLayout.LayoutParams(-1, -1));
+            fpsOverlay.start();
+        }
         workshopPrepared = true;
         started = true;
         status.setText("Загрузка Crashday…");
@@ -905,6 +932,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
 
     @Override public void onResume() {
         super.onResume();
+        if (fpsOverlay != null) fpsOverlay.start();
         try {
             if (lanLock == null) {
                 android.net.wifi.WifiManager wifi = (android.net.wifi.WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
@@ -944,6 +972,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     }
     @Override public void onPause() {
         activityResumed = false;
+        if (fpsOverlay != null) fpsOverlay.stop();
         handler.removeCallbacks(vibrationPoll);
         vibration.stop(); nativeRumble(true);
         if (lanLock != null && lanLock.isHeld()) lanLock.release();

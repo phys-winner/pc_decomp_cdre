@@ -23,6 +23,14 @@ static void find_multisample_modes(void)
         multisample_masks[22], multisample_masks[77], multisample_masks[80]);
 }
 
+static void d3d_msaa_prefill(void)
+{
+    multisample_masks[21] |= (1u << 2) | (1u << 4);
+    multisample_masks[22] |= (1u << 2) | (1u << 4);
+    multisample_masks[77] |= (1u << 2) | (1u << 4);
+    multisample_masks[80] |= (1u << 2) | (1u << 4);
+}
+
 int d3d_gl_supports_samples(uint32_t format, uint32_t samples)
 {
     if (!samples) return d3d_format_find(format) != NULL;

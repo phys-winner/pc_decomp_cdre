@@ -18,6 +18,12 @@
     "license": "BSD-3-Clause; bundled bcdec.h is MIT OR Unlicense",
     "note": "Vendored ETC2 encoder subset copied from the same local snapshot; no new fetch performed."
   },
+  "d3dx9_reference": {
+    "file": "d3dx9_43.dll",
+    "pins": "config/modules.json and generated/d3dx9/report.json",
+    "license": "Microsoft proprietary",
+    "note": "Original and prepared images are development inputs for side-by-side comparison. Only builds with --with-d3dx-reference package the prepared image."
+  },
   "control_reference": {
     "source": "Real Racing 3 version 3.0.1 (historical design reference)",
     "note": "Scheme names and pedal semantics come from data/text_en.txt lines 26-38. Crashday-specific XInput, UI and Horizon Tilt implementations are new; RR3 addresses and native patches are not reused."

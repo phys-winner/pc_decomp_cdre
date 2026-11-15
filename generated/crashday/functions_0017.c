@@ -457,7 +457,16 @@ L_005013C1:
     RECOMP_REGS_OUT();
 }
 
+static void sub_005013D0_lifted(void);
 void sub_005013D0(void) {
+    extern void crashday_ui_layout_reset(void), crashday_ui_prepare(void);
+    int refresh = MEM8(g_esp + 8) == 3;
+    if (refresh) crashday_ui_layout_reset();
+    sub_005013D0_lifted();
+    if (refresh) crashday_ui_prepare();
+}
+
+static void sub_005013D0_lifted(void) {
     uint32_t _cf = 0;
     int _df = 1;
     uint32_t _flag_k = FK_NONE;
@@ -15467,7 +15476,15 @@ L_00509595:
     RECOMP_REGS_OUT();
 }
 
+static void sub_005095B0_lifted(void);
 void sub_005095B0(void) {
+    extern void crashday_ui_layout_reset(void), crashday_ui_prepare(void);
+    crashday_ui_layout_reset();
+    sub_005095B0_lifted();
+    crashday_ui_prepare();
+}
+
+static void sub_005095B0_lifted(void) {
     uint32_t _cf = 0;
     int _df = 1;
     uint32_t _flag_k = FK_NONE;

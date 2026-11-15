@@ -81,6 +81,15 @@ static const d3d_native_format natives[] = {
     {FOURCC('H','5','A','6'), GL_COMPRESSED_RGBA_ASTC_6x6_KHR, 6, 6, 16, 1},
 };
 
+static int vulkan_formats = -1;
+
+void d3d_native_probe_vulkan(int (*supports)(const d3d_native_format *))
+{
+    vulkan_formats = 0;
+    for (size_t i = 0; i < sizeof natives / sizeof natives[0]; ++i)
+        if (supports(&natives[i])) vulkan_formats |= 1u << i;
+}
+
 const d3d_native_format *d3d_native_find(uint32_t fourcc)
 {
     for (size_t i = 0; i < sizeof natives / sizeof natives[0]; ++i) if (natives[i].fourcc == fourcc) return &natives[i];
@@ -90,7 +99,11 @@ const d3d_native_format *d3d_native_find(uint32_t fourcc)
 /* ETC2 is core in GLES 3; ASTC needs the extension (d3d_gl_init). */
 int d3d_native_supported(const d3d_native_format *n)
 {
-    return n && (!n->astc || d3d_gl_limits.astc_ldr);
+    if (!n) return 0;
+    if (vulkan_formats < 0) return !n->astc || d3d_gl_limits.astc_ldr;
+    for (size_t i = 0; i < sizeof natives / sizeof natives[0]; ++i)
+        if (natives[i].fourcc == n->fourcc) return (vulkan_formats >> i) & 1;
+    return 0;
 }
 
 uint32_t d3d_native_size(const d3d_native_format *n, uint32_t width, uint32_t height)

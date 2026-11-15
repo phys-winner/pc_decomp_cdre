@@ -53,6 +53,11 @@ static void void_log(const char *f,...){(void)f;}
 static int display_width,display_height,game_started=1;
 static float selected_refresh=60;
 static void release_input(void){assert(!locked);++input_cancelled;}
+/* ADPF (adpf.c): the lifecycle snapshot is published under the window lock, blocked without a window. */
+static uint64_t paused_state;
+static uint64_t void_audio_pause_state(void){return paused_state;}
+static int adpf_cancels,adpf_blocked=-1;
+static void crashday_adpf_cancel(int blocked){assert(locked);++adpf_cancels;adpf_blocked=blocked;}
 /* DECLARATIONS */
 /* HELPERS */
 /* NATIVE */
@@ -63,6 +68,7 @@ int main(void){
  behavior=1;acknowledged_in_wait=2;
  Java_org_crashday_port_GameActivity_nativeSurface(NULL,NULL,NULL);
  assert(!window&&window_serial==2&&window_acked==2&&input_cancelled==1&&wait_calls==1);
+ assert(adpf_cancels==1&&adpf_blocked==1);
  assert(first.refs==1&&!locked);void_android_window_release(snapshot);assert(first.refs==0);
  void_android_window_ack(1);assert(window_acked==2);
  wait_calls=0;assert(wait_window_ack(2)&&wait_calls==0);
@@ -74,6 +80,10 @@ int main(void){
  window_acked=UINT32_MAX;void_android_window_ack(0);assert(window_acked==0);
  game_started=0;first.refs=1;window=&first;wait_calls=0;
  Java_org_crashday_port_GameActivity_nativeSurface(NULL,NULL,NULL);assert(!wait_calls&&!locked);
+ /* A new surface while running unblocks ADPF; while paused it stays blocked. */
+ ANativeWindow second={1,1280,720};
+ Java_org_crashday_port_GameActivity_nativeSurface(NULL,NULL,&second);assert(window==&second&&adpf_blocked==0&&!locked);
+ paused_state=3;Java_org_crashday_port_GameActivity_nativeSurface(NULL,NULL,&second);assert(adpf_blocked==1&&adpf_cancels==5);
  return 0;
 }
 '''
