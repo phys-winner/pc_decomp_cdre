@@ -1336,6 +1336,9 @@ JNIEXPORT jint JNICALL Java_org_crashday_port_GameActivity_nativeUiScene(JNIEnv 
     static int previous_scene = -99;
     static uint64_t loading_started;
     if (scene != previous_scene) {
+        /* The shadow-bake indexes belong to one scene's meshes (crashday_shadow.c). */
+        extern void crashday_shadow_reset(void);
+        crashday_shadow_reset();
         if (scene == 13) loading_started = void_perf_now_ns();
         if (scene == 14 && loading_started) {
             void_log("[loading] race ready after %.3f seconds", (double)(void_perf_now_ns() - loading_started) / 1e9);

@@ -8,6 +8,7 @@
 
 uint32_t void_vm_user_top(void);
 #include <ctype.h>
+#include <stdatomic.h>
 #include <errno.h>
 #include <strings.h>
 #include <unistd.h>
@@ -36,6 +37,10 @@ struct void_module {
 static void_module modules[MAX_MODULES];
 static int module_count;
 static pthread_mutex_t loader_lock = PTHREAD_MUTEX_INITIALIZER;
+/* Every module state change advances the epoch; void_module_prepare_call
+ * rescans the table only after a change. */
+static _Atomic uint32_t module_epoch = 1;
+#define SET_MODULE_STATE(m, s) ((m)->state = (s), atomic_fetch_add_explicit(&module_epoch, 1u, memory_order_relaxed))
 
 /* Lifted images, in the Windows build's order and bases. The Windows module
  * name is what the guest asks for; the file is the pre-based private copy. */
@@ -332,7 +337,7 @@ static int map_image(void_module *m, const char *path, uint32_t expected_base)
     m->base = image_base;
     m->size = image_size;
     m->entry = entry_rva ? image_base + entry_rva : 0;
-    m->state = ST_MAPPED;
+    SET_MODULE_STATE(m, ST_MAPPED);
     void_dispatch_image(image_base, image_base + image_size);
     uint32_t tls = dir_rva(image_base, 9);
     if (tls && !void_tls_register(image_base, image_base + tls)) return 0;
@@ -463,7 +468,7 @@ static void add_pseudo(const char *name)
     snprintf(m->name, sizeof m->name, "%s", name);
     snprintf(m->win_path, sizeof m->win_path, "C:\\Windows\\system32\\%s", name);
     m->kind = MOD_PSEUDO;
-    m->state = ST_READY;
+    SET_MODULE_STATE(m, ST_READY);
     m->refs = 1;
     m->size = 0x1000;
     m->base = void_vm_alloc(0, 0x1000, 0x3000u, 0x04u);
@@ -512,7 +517,7 @@ int void_modules_init(const char *image_dir)
             continue;
         }
         if (!map_image(m, path, lifted[i].base)) return 0;
-        if (lifted[i].exe) { exe_base = m->base; m->state = ST_READY; m->refs = 1; }
+        if (lifted[i].exe) { exe_base = m->base; SET_MODULE_STATE(m, ST_READY); m->refs = 1; }
         void_log("[void] mapped %s at %08X size %08X entry %08X", m->name, m->base, m->size, m->entry);
     }
     int ok = 1;
@@ -552,10 +557,24 @@ static uint32_t module_acquire(void_module *m);
 
 void void_module_prepare_call(uint32_t va)
 {
-    for (int i = 0; i < module_count; ++i) {
-        void_module *m = &modules[i];
-        if (m->kind != MOD_LIFTED_DLL || va < m->base || va - m->base >= m->size ||
-            (m->state != ST_MAPPED && m->state != ST_DETACHED)) continue;
+    /* Every indirect-call resolution miss comes here, and the scan of the whole
+     * module table cost ~1% of the game thread in a race (Huawei POT-LX1). A
+     * lifted DLL the game never calls stays mapped but unattached for the whole
+     * run, so the modules that may need an attach are listed again only after a
+     * state change; module ranges are disjoint, as in the full scan. */
+    static uint32_t scanned_epoch;
+    static int pending[MAX_MODULES], pending_count;
+    uint32_t epoch = atomic_load_explicit(&module_epoch, memory_order_relaxed);
+    if (scanned_epoch != epoch) {
+        pending_count = 0;
+        for (int i = 0; i < module_count; ++i)
+            if (modules[i].kind == MOD_LIFTED_DLL && (modules[i].state == ST_MAPPED || modules[i].state == ST_DETACHED))
+                pending[pending_count++] = i;
+        scanned_epoch = epoch;
+    }
+    for (int k = 0; k < pending_count; ++k) {
+        void_module *m = &modules[pending[k]];
+        if (va < m->base || va - m->base >= m->size || (m->state != ST_MAPPED && m->state != ST_DETACHED)) continue;
         void_regs saved;
         void_regs_save(&saved);
         uint32_t result = module_acquire(m);
@@ -574,17 +593,17 @@ static uint32_t module_acquire(void_module *m)
         /* Final detach finished its CRT cleanup: restore the bound image so
          * the next attach starts from the original static state. */
         memcpy(GPTR(m->base), m->pristine, m->size);
-        m->state = ST_MAPPED;
+        SET_MODULE_STATE(m, ST_MAPPED);
         void_log("[void] %s image restored for reload", m->name);
     }
     if (m->state == ST_MAPPED) {
-        m->state = ST_INITIALIZING;
+        SET_MODULE_STATE(m, ST_INITIALIZING);
         /* Static imports are attached first and stay attached until this
          * module's final detach, as the Windows loader does. */
         for (int i = 0; i < m->dep_count; ++i) {
             if (!module_acquire(&modules[m->deps[i]])) {
                 for (int k = 0; k < i; ++k) module_release(&modules[m->deps[k]], 0, 1);
-                m->state = ST_MAPPED;
+                SET_MODULE_STATE(m, ST_MAPPED);
                 return 0;
             }
         }
@@ -593,12 +612,12 @@ static uint32_t module_acquire(void_module *m)
         uint32_t result = dll_event(m, DLL_PROCESS_ATTACH_, 0);
         void_log("[void] lifted %s attach #%u result=%08X", m->name, m->attach_events, result);
         if (!result) {
-            m->state = ST_DETACHED;
+            SET_MODULE_STATE(m, ST_DETACHED);
             for (int i = 0; i < m->dep_count; ++i) module_release(&modules[m->deps[i]], 0, 1);
             m->holds_deps = 0;
             return 0;
         }
-        m->state = ST_READY;
+        SET_MODULE_STATE(m, ST_READY);
     }
     if (m->state != ST_READY) return 0;
     ++m->refs;
@@ -620,10 +639,10 @@ static int module_release(void_module *m, uint32_t reserved, int release_referen
     if (m->kind != MOD_LIFTED_DLL) return 1;
     if (m->state != ST_READY || (release_reference && !m->refs)) return 0;
     if (release_reference && --m->refs) return 1;
-    m->state = ST_DETACHING;
+    SET_MODULE_STATE(m, ST_DETACHING);
     ++m->detach_events;
     uint32_t result = dll_event(m, DLL_PROCESS_DETACH_, reserved);
-    m->state = ST_DETACHED;
+    SET_MODULE_STATE(m, ST_DETACHED);
     m->refs = 0;
     void_log("[void] lifted %s detach #%u result=%08X reserved=%08X", m->name, m->detach_events, result, reserved);
     if (m->holds_deps) {

@@ -5,7 +5,7 @@ static recompilation of the original 32-bit Windows program and its runtime
 dependencies. The translated code runs natively on ARM64; the port supplies the
 Windows interfaces, Direct3D 9 renderer, audio, storage and Android integration.
 
-**Port version: `0.3-dev` · Android package: `org.crashday.port` · version code: `6`.**
+**Port version: `0.2.1-dev` · Android package: `org.crashday.port` · version code: `7`.**
 
 Project: [phys-winner/pc_decomp_cdre](https://github.com/phys-winner/pc_decomp_cdre).
 APK releases belong on the project's
@@ -45,10 +45,10 @@ not needed on the phone.
 - Space for the APK, approximately 531 MiB of original game files, saves and
   additional texture-conversion output. Conversion needs temporary free space.
 
-The API 26 minimum applies to `0.3-dev` and later builds from this source tree.
+The API 26 minimum applies to this build and the previous `0.3-dev` build.
 The existing public `0.2-dev` APK retains its original Android 11/API 30 minimum.
 
-1. Install the APK. This build uses version code `6` and can update public `0.1-dev`
+1. Install the APK. This build uses version code `7` and can update public `0.1-dev`
    (code `1`), `0.1.1-dev` (code `4`), `0.2-dev` (code `5`) and earlier local builds (codes `2` or `3`).
    Updates must retain the signing certificate to preserve the installed app's data.
 2. Open Crashday. If game files are missing, press **Import from a ZIP…** on the
@@ -325,21 +325,21 @@ profiles.
 ## Local release files
 
 `pub/` is ignored by Git. Local release APKs follow the Heroes V convention:
-`crashday-0.3-dev-<first-eight-SHA256-characters>.apk`, accompanied by a `.sha256`
+`crashday-0.2.1-dev-<first-eight-SHA256-characters>.apk`, accompanied by a `.sha256`
 file containing the full checksum and APK basename. For example, after packaging:
 
 ```powershell
 New-Item -ItemType Directory -Force pub
 $apkSource = "build/apk/Crashday.apk"
 $apkHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $apkSource).Hash.ToLowerInvariant()
-$releaseName = "crashday-0.3-dev-$($apkHash.Substring(0, 8)).apk"
+$releaseName = "crashday-0.2.1-dev-$($apkHash.Substring(0, 8)).apk"
 Copy-Item -LiteralPath $apkSource -Destination (Join-Path pub $releaseName)
 "$apkHash  $releaseName" | Set-Content -Encoding ascii -LiteralPath (Join-Path pub ($releaseName -replace '\.apk$', '.sha256'))
 ```
 
 The version is stored in `android/app/AndroidManifest.xml`. This build uses
-`0.3-dev` / code `6`, above public `0.1-dev` / code `1`, `0.1.1-dev` / code `4`, `0.2-dev` / code `5`
-and earlier local codes `2` and `3`. Increase `versionCode` for each later
+`0.2.1-dev` / code `7`, above public `0.1-dev` / code `1`, `0.1.1-dev` / code `4`, `0.2-dev` / code `5`
+and earlier local codes `2` and `3`, plus the previous `0.3-dev` / code `6`. Increase `versionCode` for each later
 release and retain the same APK signing key.
 Preparing these local files does not publish a GitHub release or create a tag.
 
@@ -360,7 +360,7 @@ It runs on release changes, every six hours and through manual workflow dispatch
 The version, package, ABI, minimum SDK, certificate and SHA-256 come from the APK.
 Publish player-facing releases without GitHub's pre-release flag so the permanent
 `releases/latest` link works, even while the version name contains `-dev`.
-For future updates, increase `versionCode` above `6` and retain the signing key.
+For future updates, increase `versionCode` above `7` and retain the signing key.
 
 ## Reproducible performance benchmark
 

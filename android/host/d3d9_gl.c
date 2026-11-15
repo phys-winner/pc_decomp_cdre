@@ -15,8 +15,88 @@ static EGLDisplay egl_display = EGL_NO_DISPLAY;
 static EGLContext egl_context = EGL_NO_CONTEXT;
 static EGLSurface egl_surface = EGL_NO_SURFACE;
 static int window_mode;
-static int egl_swap_interval = 1;
+static int egl_swap_interval = 1;   /* the game's request: D3DPRESENT_INTERVAL_IMMEDIATE asks for 0 */
+static int egl_swap_applied = -1;   /* the interval set on the current window surface; -1 = evaluate again */
 static float frame_limit = 60.0f;
+extern uint32_t void_android_refresh_rate(int index) __attribute__((weak));
+
+/* Android composites one buffer per display refresh. With swap interval 0 the
+ * BufferQueue is asynchronous: a buffer queued while the previous one still
+ * waits replaces it. The port's limiter does not run on the panel's clock (the
+ * Huawei POT-LX1 reports 60 Hz and refreshes at 59.96 Hz), so every 25 s the
+ * two cadences meet and render-thread jitter discards finished frames in
+ * bursts: 44-56 FPS reached the screen while the game made 60. Interval 0
+ * gains no latency when the limiter paces at or below the display rate, so
+ * FIFO then keeps every frame; an uncapped or faster-than-display limit keeps
+ * the game's choice. */
+static uint32_t display_refresh(void)
+{
+    return void_android_refresh_rate ? void_android_refresh_rate(-1) : 0;
+}
+
+static int limiter_paces_display(float fps, uint32_t refresh)
+{
+    return fps > 0.0f && refresh > 0 && fps <= (float)refresh + 0.5f;
+}
+
+/* A limit at the display's nominal rate paces 0.1% slower than it. Panels run
+ * a little off their nominal rate; a producer faster than the panel keeps the
+ * FIFO queue full and the game waiting on the swap (extra input latency),
+ * while a slightly slower one repeats a single frame about once a minute. */
+static double limiter_period_seconds(float fps, uint32_t refresh)
+{
+    double seconds = 1.0 / (double)fps;
+    if (limiter_paces_display(fps, refresh) && fps >= (float)refresh - 0.5f) seconds *= 1.001;
+    return seconds;
+}
+
+static int effective_swap_interval(void)
+{
+    return egl_swap_interval || limiter_paces_display(frame_limit, display_refresh()) ? 1 : 0;
+}
+
+/* A limit that is an exact fraction of the display rate (60 FPS on a 120 Hz
+ * panel) still shows frames 8.3/16.7/25 ms apart when each is presented at
+ * the first refresh after it is ready: render-thread jitter decides which
+ * side of a refresh a frame lands on (POCO X3, 13% of frames at 25 ms). Each
+ * frame then gets a presentation time on a steady 1/limit cadence, so
+ * SurfaceFlinger shows it every k-th refresh. Returns k, or 0 when the rates
+ * are not such a fraction (60 on 90 Hz) or the limiter matches the display. */
+static unsigned presentation_cadence(float fps, uint32_t refresh)
+{
+    if (!(fps > 0.0f) || !refresh) return 0;
+    double ratio = (double)refresh / (double)fps;
+    unsigned k = (unsigned)lround(ratio);
+    return k >= 2 && k <= 8 && fabs(ratio - k) < 0.005 * k ? k : 0;
+}
+
+typedef EGLBoolean (*presentation_time_fn)(EGLDisplay, EGLSurface, EGLnsecsANDROID);
+static presentation_time_fn egl_presentation_time;
+static int egl_presentation_checked;
+static uint64_t present_target_ns;   /* the last frame's requested presentation time; 0 = start over */
+
+static void schedule_presentation(int swap)
+{
+    if (!egl_presentation_checked) {
+        egl_presentation_checked = 1;
+        const char *extensions = eglQueryString(egl_display, EGL_EXTENSIONS);
+        if (extensions && strstr(extensions, "EGL_ANDROID_presentation_time"))
+            egl_presentation_time = (presentation_time_fn)eglGetProcAddress("eglPresentationTimeANDROID");
+    }
+    unsigned k = egl_presentation_time && swap == 1 ? presentation_cadence(frame_limit, display_refresh()) : 0;
+    if (!k) { present_target_ns = 0; return; }
+    uint64_t period = (uint64_t)(1e9 / (double)frame_limit), now = void_perf_now_ns();
+    uint64_t target = present_target_ns + period;
+    /* Start over after a stall, a resume or a cadence change: one period ahead
+     * leaves the GPU a frame of time, and the cadence then keeps its phase. */
+    if (!present_target_ns || target < now + period / 4 || target > now + 3 * period) {
+        if (!present_target_ns)
+            void_log("[gl] presentation times every %u refreshes (%.3f ms)", k, (double)period / 1e6);
+        target = now + period;
+    }
+    if (egl_presentation_time(egl_display, egl_surface, (EGLnsecsANDROID)target)) present_target_ns = target;
+    else present_target_ns = 0;
+}
 static int dump_every;
 d3d_gl_limits_t d3d_gl_limits;
 static float max_anisotropy = 1.0f;
@@ -197,6 +277,8 @@ static void follow_window(void)
         egl_surface = EGL_NO_SURFACE;
     } else {
         eglSwapInterval(egl_display, egl_swap_interval);
+        egl_swap_applied = -1;   /* the next present applies the effective interval */
+        present_target_ns = 0;   /* and starts a new presentation cadence */
         atomic_store(&surface_live, 1);
         void_log("[gl] presenting into a new window surface");
     }
@@ -303,9 +385,8 @@ int d3d_gl_init(void)
 static void run_present_interval(void *args)
 {
     egl_swap_interval = *(const int *)args;
-    if (window_mode && egl_surface != EGL_NO_SURFACE && !eglSwapInterval(egl_display, egl_swap_interval))
-        void_log("[gl] swap interval %d rejected: %04X", egl_swap_interval, eglGetError());
-    void_log("[gl] frame limit %.0f, EGL swap interval %d", frame_limit, egl_swap_interval);
+    egl_swap_applied = -1;   /* applied before the next swap, with the current limit and display rate */
+    void_log("[gl] frame limit %.0f, game swap interval %d", frame_limit, egl_swap_interval);
 }
 
 void d3d_gl_set_present_interval(uint32_t interval)
@@ -2497,7 +2578,7 @@ void d3d_gl_frame_pace(void)
         frame_deadline_ns = 0;
         return;
     }
-    uint64_t period = (uint64_t)(1000000000.0 / (double)fps);
+    uint64_t period = (uint64_t)(1e9 * limiter_period_seconds(fps, display_refresh()));
     uint64_t now = void_perf_now_ns();
     if (period != frame_period_ns || !frame_deadline_ns || now >= frame_deadline_ns + period) {
         frame_deadline_ns = now;
@@ -2671,6 +2752,16 @@ static void gl_present(d3d_device *dev)
         int dw = (int)((float)bb->width * scale), dh = (int)((float)bb->height * scale);
         int dx = (sw - dw) / 2, dy = (sh - dh) / 2;
         glBlitFramebuffer(0, 0, (GLint)bb->width, (GLint)bb->height, dx, dy + dh, dx + dw, dy, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+        /* A changed limit, display rate, game request or surface takes effect here. */
+        int swap = effective_swap_interval();
+        if (swap != egl_swap_applied) {
+            if (eglSwapInterval(egl_display, swap))
+                void_log("[gl] EGL swap interval %d (game asked %d; frame limit %.3f, display %u Hz)", swap,
+                    egl_swap_interval, frame_limit, display_refresh());
+            else void_log("[gl] swap interval %d rejected: %04X", swap, eglGetError());
+            egl_swap_applied = swap;
+        }
+        schedule_presentation(swap);
         /* Present hands off after the swap and frame state are committed. */
         struct timespec swap_start, swap_end;
         clock_gettime(CLOCK_MONOTONIC, &swap_start);

@@ -826,8 +826,21 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         }
         if (!workshopPrepared) {
             try {
-                WorkshopStore.prepare(this);
-                android.system.Os.setenv("PORT_WORKSHOP_ROOT", WorkshopStore.root(this).getCanonicalPath(), true);
+                // QA runs of an owned userdata-* profile may ask for no Workshop items: an empty activation
+                // manifest inside that profile, so benchmarks are repeatable while the player's mods stay as they are.
+                boolean qaWithoutMods = getIntent() != null && !getIntent().getBooleanExtra("workshop", true)
+                        && ProfileStorage.profileName(this).startsWith("userdata-");
+                if (qaWithoutMods) {
+                    File empty = new File(userdata, "qa-workshop");
+                    if (!empty.isDirectory() && !empty.mkdirs()) throw new java.io.IOException("cannot create " + empty);
+                    try (java.io.FileOutputStream out = new java.io.FileOutputStream(new File(empty, "active.tsv"))) {
+                        out.write("CDWORKSHOP1\t0\t0\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+                    }
+                    android.system.Os.setenv("PORT_WORKSHOP_ROOT", empty.getCanonicalPath(), true);
+                } else {
+                    WorkshopStore.prepare(this);
+                    android.system.Os.setenv("PORT_WORKSHOP_ROOT", WorkshopStore.root(this).getCanonicalPath(), true);
+                }
             } catch (Exception error) {
                 refuse(tr("Could not prepare mods: ", "Не удалось подготовить моды: ") + error.getMessage());
                 return;

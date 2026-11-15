@@ -3,17 +3,30 @@ import unittest
 import subprocess
 from unittest.mock import Mock, patch
 
-from benchmark import latency, summarize, widgets, surface_latency, open_replay_popup, ui_scene, intro_key
+from benchmark import latency, summarize, widgets, surface_latency, open_replay_popup, ui_scene, intro_key, game_layer
 
 
 class BenchmarkTest(unittest.TestCase):
+    def test_game_layer_on_old_and_new_surfaceflinger(self):
+        old = "\n".join(["Display 0", "SurfaceView - org.crashday.port/org.crashday.port.GameActivity#0",
+                         "Background for -SurfaceView - org.crashday.port/org.crashday.port.GameActivity#0"])
+        self.assertEqual(game_layer(old), "SurfaceView - org.crashday.port/org.crashday.port.GameActivity#0")
+        new = "\n".join([
+            "RequestedLayerState{1a3d9f2 SurfaceView[org.crashday.port/org.crashday.port.GameActivity](BLAST)#41228 "
+            "parentId=41227}",
+            "RequestedLayerState{1a3d9f2 SurfaceView[org.crashday.port/org.crashday.port.GameActivity]#41227 "
+            "parentId=41226 relativeParentId=41223 z=-2}"])
+        self.assertEqual(game_layer(new), "1a3d9f2 SurfaceView[org.crashday.port/org.crashday.port.GameActivity](BLAST)#41228")
+        with self.assertRaises(RuntimeError):
+            game_layer("SurfaceView - other.app/Main#0")
+
     def test_startup_uses_the_current_scene(self):
         self.assertIsNone(ui_scene(''))
         self.assertEqual(ui_scene('[ui] scene=8 cwd=x\n[ui] scene=15 cwd=x'), 15)
         self.assertEqual(ui_scene('[ui] scene=8 cwd=x\n[ui] scene=0 cwd=x'), 0)
-        seen = set()
-        keys = [intro_key(f'[ui] scene={scene}', seen) for scene in (8, 8, 15, 15, 8, 0)]
-        self.assertEqual(keys, [66, None, 66, None, None, None])
+        state = {}
+        keys = [intro_key(f'[ui] scene={scene}', state) for scene in (8, 8, 15, 15, 8, 8, 0)]
+        self.assertEqual(keys, [66, None, 66, None, 66, None, None])
 
     def test_popup_retries_lost_input_and_verifies_the_option(self):
         opened = ((4 << 20) | 0x10000, 0, 0, 0)

@@ -24,7 +24,7 @@ HOST_SOURCES = [
     "main.c", "core.c", "memory.c", "guest_mem.c", "threads.c", "pe.c", "pe_resources.c",
     "files.c", "strings.c", "kernel32.c", "system.c", "system_parameters.c", "user32.c",
     "input.c", "dinput8.c", "com.c", "eh.c", "dsound.c", "waveout.c", "android_audio.c", "network.c", "imm32.c",
-    "setupapi.c", "argv.c", "compat.c", "crt_compat.c", "crashday_raycast.c", "rpc.c", "bstr.c", "perf.c", "unsupported.c",
+    "setupapi.c", "argv.c", "compat.c", "crt_compat.c", "crashday_raycast.c", "crashday_shadow.c", "rpc.c", "bstr.c", "perf.c", "unsupported.c",
     "d3d9_device.c", "d3d9_resource.c", "d3d9_gl.c", "d3d9_shader.c", "d3d9_thread.c", "d3d9_texel.c",
     "d3d9_format.c", "d3d9_ff.c", "d3dx9.c", "d3dx_math.c", "steam.c", "steam_interfaces.c", "misc.c",
     "rawinput.c", "xinput.c", "display.c", "winstrings.c", "gdi.c", "android_main.c", "android_assets.c",
@@ -48,6 +48,39 @@ def fast_rep_movs(text):
             text = text.replace(loop, b"{ if (_df > 0 && recomp_movs_fast(edi, esi, ecx, %du)) "
                                       b"{ esi += ecx * %du; edi += ecx * %du; ecx = 0; } else %s }" % (unit, unit, unit, loop))
     return text
+
+
+# The lifted module whose x87 stack moves into C locals (tools/x87_locals.py): d3dx9_43's
+# texture decoding and conversion, x87 code that dominated the rest of map loading.
+X87_LOCAL_MODULES = ("d3dx9",)
+
+
+def x87_sources(generated, lifted):
+    """{source: rewritten text} for the X87_LOCAL_MODULES bodies whose x87 depth is known, and
+    the plan's receipt. The plan covers every module (a body's interface depends on its
+    callees') and is recomputed whenever a generated source or the tool changes."""
+    import x87_locals
+    inputs = hashlib.sha256((ROOT / "tools/x87_locals.py").read_bytes())
+    for source in lifted:
+        inputs.update(source.relative_to(ROOT).as_posix().encode())
+        inputs.update(hashlib.sha256(source.read_bytes()).digest())
+    inputs = inputs.hexdigest()
+    stamp = x87_locals.OUT_DIR / "x87.stamp"
+    if not x87_locals.X87_JSON.is_file() or not stamp.is_file() or stamp.read_text().strip() != inputs:
+        x87_locals.analyse()
+        stamp.write_text(inputs + "\n")
+    plan = x87_locals.Plan()
+    rewritten = {}
+    for source in lifted:
+        if source.parent.parent != generated or source.parent.name not in X87_LOCAL_MODULES:
+            continue
+        text = source.read_bytes()
+        changed = x87_locals.apply_x87(text, plan)
+        if changed != text:
+            rewritten[source] = changed
+    return rewritten, {"modules": list(X87_LOCAL_MODULES), "plan_sha256": sha(x87_locals.X87_JSON),
+                       "inputs_sha256": inputs, "tool_sha256": sha(ROOT / "tools/x87_locals.py"),
+                       "sources": len(rewritten), "bodies": dict(sorted(plan.stats.items()))}
 
 
 def generated_flags(common, source, generated, separate, game_flags):
@@ -115,6 +148,8 @@ def main():
     profiles.add_argument("--no-pgo", action="store_true", help="Build without the gameplay profile (A/B control)")
     parser.add_argument("--no-fast-rep-movs", action="store_true",
                         help="Compile the lifted rep movs loops as generated (A/B control)")
+    parser.add_argument("--no-x87-locals", action="store_true",
+                        help="Keep the x87 window in the X87_LOCAL_MODULES bodies (A/B control)")
     parser.add_argument("--no-separate-storage", action="store_true",
                         help="Compile generated code without the guest/register separate-storage promise (A/B control)")
     args = parser.parse_args()
@@ -167,6 +202,9 @@ def main():
     # accesses stay volatile, and host calls still publish/reload that state.
     independent = flag_independent_entries(source.read_bytes() for source in lifted
                                             if source.parent == generated / "crashday")
+    x87_texts, x87_receipt = ({}, None) if args.no_x87_locals else x87_sources(generated, lifted)
+    if x87_receipt:
+        print(f"x87 locals: {x87_receipt['sources']} sources, {x87_receipt['bodies']}", flush=True)
     tasks = [(source, generated_flags(common, source, generated, not args.no_separate_storage, game_flags))
              for source in lifted]
     for name in HOST_SOURCES:
@@ -203,6 +241,7 @@ def main():
                 from game_presentation import presentation
                 text = presentation(text)
                 text = omit_unused_call_flags(native_math(text), independent)
+            text = x87_texts.get(source, text)
             transformed = text if args.no_fast_rep_movs else fast_rep_movs(text)
             if transformed != original_text:
                 text = transformed
@@ -273,6 +312,7 @@ def main():
         "separate_storage": not args.no_separate_storage,
         "generated_storage": "guest-object" if not args.no_separate_storage else "unrestricted",
         "game_cflags": game_flags, "game_native_math": True, "flag_independent_entries": len(independent),
+        "x87_locals": x87_receipt,
         "profile_sha256": pinned[profile] if profile is not None else None,
         "whole_game": "NOT YET VERIFIED",
     }

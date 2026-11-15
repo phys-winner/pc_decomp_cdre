@@ -49,11 +49,12 @@ uint32_t void_com_wrap(void_com_object *object, void_com_class *cls, uint32_t ex
  * one called: a release clears the table entry first. Plain words, not
  * thread-local: this library is dlopen'ed, so every TLS access went through
  * the dynamic TLS resolver. */
-static _Atomic uint64_t com_recent[64];
+#define COM_RECENT 1024u   /* a race touches hundreds of textures and buffers per frame; 64 slots thrashed */
+static _Atomic uint64_t com_recent[COM_RECENT];
 
 void *void_com_host(uint32_t guest)
 {
-    _Atomic uint64_t *slot = &com_recent[(guest >> 3) & 63u];
+    _Atomic uint64_t *slot = &com_recent[(guest >> 3) & (COM_RECENT - 1u)];
     uint64_t seen = atomic_load_explicit(slot, memory_order_relaxed);
     if (guest && (uint32_t)(seen >> 32) == guest) {
         void *object = objects[(uint32_t)seen & (MAX_OBJECTS - 1)];

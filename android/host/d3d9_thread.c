@@ -64,7 +64,18 @@ static pthread_t render_thread;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t to_render = PTHREAD_COND_INITIALIZER, to_game = PTHREAD_COND_INITIALIZER;
 static _Atomic uint32_t frames_queued LINE;
-static __thread int on_render;
+/* The render thread, by its thread pointer: in this dlopen'ed library (API 26)
+ * every __thread access calls __emutls_get_address, and the ring entry points
+ * ask "on the render thread?" several times per draw (0.5% of the game thread
+ * on the Huawei POT-LX1). Set once by render_main; a thread pointer is unique
+ * among live threads. */
+static void *_Atomic render_tp;
+static inline int on_render_thread(void)
+{
+    void *tp = atomic_load_explicit(&render_tp, memory_order_relaxed);
+    return tp && tp == __builtin_thread_pointer();
+}
+#define on_render on_render_thread()
 static __thread int executing;          /* inline mode: inside a record */
 static int (*_Atomic idle_poll)(int idle);
 /* Inline mode: each open call's arguments, a level per nested call. */
@@ -78,7 +89,7 @@ static _Atomic uint64_t render_busy_ns;
 
 int d3d_rt_threaded(void) { return threaded > 0; }
 int d3d_rt_on_render(void) { return on_render || threaded <= 0; }
-int d3d_rt_executing(void) { return on_render || executing; }
+int d3d_rt_executing(void) { return on_render || (threaded <= 0 && executing); }
 void d3d_rt_set_idle(int (*poll)(int idle)) { idle_poll = poll; }
 
 static inline void cpu_relax(void)
@@ -255,7 +266,7 @@ static void run_leave_game_cores(void *unused) { (void)unused; leave_game_cores(
 static void *render_main(void *unused)
 {
     (void)unused;
-    on_render = 1;
+    atomic_store_explicit(&render_tp, __builtin_thread_pointer(), memory_order_relaxed);
     atomic_store(&render_tid, (int)syscall(SYS_gettid));
     pthread_setname_np(pthread_self(), "d3d9-render");
     uint64_t at = 0;

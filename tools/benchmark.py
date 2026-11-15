@@ -29,17 +29,62 @@ def sha(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
+def zip_content_digest(tail, total_size):
+    """SHA-256 of a ZIP archive's entries (name, CRC-32, size) from the tail holding its central directory.
+
+    Store copies of the game repack the same .cpk entries with other ZIP metadata (times), so the
+    raw file hash differs while every entry is identical. Returns None if the tail is too short."""
+    end = tail.rfind(b"PK\x05\x06")
+    if end < 0 or end + 22 > len(tail):
+        return None
+    count, cd_size, cd_offset = struct.unpack_from("<HII", tail, end + 10)
+    start = cd_offset - (total_size - len(tail))
+    if start < 0 or start + cd_size > end:
+        return None
+    rows, at = [], start
+    for _ in range(count):
+        if tail[at:at + 4] != b"PK\x01\x02":
+            return None
+        crc, packed, size, name_len, extra_len, comment_len = struct.unpack_from("<IIIHHH", tail, at + 16)
+        name = tail[at + 46:at + 46 + name_len].decode("cp437")
+        rows.append(f"{name}\t{crc:08x}\t{size}")
+        at += 46 + name_len + extra_len + comment_len
+    return hashlib.sha256("\n".join(sorted(rows)).encode()).hexdigest()
+
+
 def ui_scene(text):
     scenes = re.findall(r"\[ui\] scene=(\d+)\b", text)
     return int(scenes[-1]) if scenes else None
 
 
-def intro_key(text, seen):
+def intro_key(text, state):
+    """Enter on every entry into an intro scene before the main menu.
+
+    A fresh profile shows 8 (logos), 15, then 8 again (the keyboard layout page), so a
+    second visit to a scene needs its own key; repeated polls of one visit do not."""
     scene = ui_scene(text)
-    if scene in (8, 15) and scene not in seen:
-        seen.add(scene)
-        return 66
-    return None
+    entered = scene != state.get("last")
+    state["last"] = scene
+    return 66 if entered and scene in (8, 15) else None
+
+
+def game_layer(listing):
+    """The game's SurfaceView buffer layer name from `dumpsys SurfaceFlinger --list`.
+
+    Android 10 prints `SurfaceView - pkg/Activity#0`; Android 14+ prints
+    `RequestedLayerState{<token> SurfaceView[pkg/Activity](BLAST)#N parentId=...}` for the buffer
+    layer and its parent; --latency needs the BLAST layer's whole name, token included."""
+    names = []
+    for line in listing.splitlines():
+        if match := re.search(r"RequestedLayerState\{(.+?)(?: parentId=| relativeParentId=| z=|\})", line):
+            line = match[1]
+        if "SurfaceView" in line and PACKAGE in line and "Background" not in line:
+            names.append(line.strip())
+    blast = [name for name in names if "(BLAST)" in name]
+    names = blast or names
+    if len(names) != 1:
+        raise RuntimeError("Expected one game SurfaceView: " + repr(names))
+    return names[0]
 
 
 def latency(text):
@@ -226,12 +271,20 @@ def main():
     apk = shell("pm", "path", PACKAGE).splitlines()[0].removeprefix("package:").strip()
     metadata["apk_sha256"] = shell("sha256sum", apk).split()[0]
     metadata["game_files"] = {}
+    contents = manifest.get("game_contents", {})
     for name, expected in manifest["game_files"].items():
         if not re.fullmatch(r"(?:data|user)/[A-Za-z0-9_.-]+", name):
             raise ValueError("Invalid fixture game path: " + name)
         digest = shell("sha256sum", "/sdcard/Crashday/game/" + name).split()[0]
         if digest != expected:
-            raise RuntimeError("Benchmark game data differs from the fixed fixture: " + name)
+            # Accept another store's repack only when every archive entry is identical.
+            size = int(shell("stat", "-c", "%s", "/sdcard/Crashday/game/" + name).strip())
+            tail = adb("exec-out", "tail", "-c", str(min(size, 8 << 20)), "/sdcard/Crashday/game/" + name)
+            content = zip_content_digest(tail, size) if name in contents else None
+            if content is None or content != contents[name]:
+                raise RuntimeError("Benchmark game data differs from the fixed fixture: " + name)
+            metadata["game_files"][name] = {"sha256": digest, "zip_entries_sha256": content}
+            continue
         metadata["game_files"][name] = digest
     results = []
     try:
@@ -243,11 +296,12 @@ def main():
             shell("input", "keyevent", "KEYCODE_WAKEUP")
             shell("wm", "dismiss-keyguard")
             launched_at = time.monotonic()
+            # "workshop false": this QA profile mounts no Workshop item; the player's mods stay untouched.
             shell("am", "start", "-W", "-n", PACKAGE + "/.GameActivity", "--es", "userdata", "userdata-BENCHMARK",
                   "--ei", "uiScale", 100, "--ei", "renderScale", 100, "--ef", "fpsLimit", 60,
-                  "--ei", "upscaler", 0, "--ez", "aspectCorrection", "false")
+                  "--ei", "upscaler", 0, "--ez", "aspectCorrection", "false", "--ez", "workshop", "false")
             deadline = time.monotonic() + 240
-            intro_seen = set()
+            intro_seen = {}
             while True:
                 try:
                     text = log()
@@ -293,11 +347,7 @@ def main():
                 raise RuntimeError("Replay setup exceeded the selected warmup; increase --warmup")
             print(f"Run {run}: waiting for replay time {args.warmup:g} seconds", flush=True)
             wait(lambda text: (s if (s := replay_state(text)) and s[4] >= args.warmup - 2 else None), "warmup")
-            layers = shell("dumpsys", "SurfaceFlinger", "--list").splitlines()
-            candidates = [s for s in layers if "SurfaceView" in s and PACKAGE in s and "Background" not in s]
-            if len(candidates) != 1:
-                raise RuntimeError("Expected one game SurfaceView: " + repr(candidates))
-            layer = candidates[0]
+            layer = game_layer(shell("dumpsys", "SurfaceFlinger", "--list"))
             (output / f"run-{run}-start.png").write_bytes(adb("exec-out", "screencap", "-p"))
             (output / f"run-{run}-battery-before.txt").write_text(shell("dumpsys", "battery"), encoding="utf-8")
             wait(lambda text: (s if (s := replay_state(text)) and s[4] >= args.warmup else None), "measurement start")

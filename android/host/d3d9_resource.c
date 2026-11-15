@@ -1746,8 +1746,9 @@ void d3d_stateblock_capture(d3d_stateblock *sb)
     uint8_t *out = (uint8_t *)s;
     const uint8_t *in = (const uint8_t *)src;
     for (uint32_t i = 0; i < x->run_count; ++i) memcpy(out + x->runs[i].off, in + x->runs[i].off, x->runs[i].len);
-    for (int i = 0; i < 20; ++i) if (sb->rec_tex[i]) d3d_ref_set(&s->textures[i], src->textures[i]);
-    for (int i = 0; i < 16; ++i) if (sb->rec_stream[i]) d3d_ref_set(&s->streams[i], src->streams[i]);
+    /* d3d_ref_set returns at once for an unchanged slot; skip the call itself (every effect Begin). */
+    for (int i = 0; i < 20; ++i) if (sb->rec_tex[i] && s->textures[i] != src->textures[i]) d3d_ref_set(&s->textures[i], src->textures[i]);
+    for (int i = 0; i < 16; ++i) if (sb->rec_stream[i] && s->streams[i] != src->streams[i]) d3d_ref_set(&s->streams[i], src->streams[i]);
     if (sb->rec_indices) d3d_ref_set(&s->indices, src->indices);
     if (sb->rec_decl) d3d_ref_set(&s->decl, src->decl);
     if (sb->rec_vs) d3d_ref_set(&s->vs, src->vs);
