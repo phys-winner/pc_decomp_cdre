@@ -41,6 +41,7 @@ import test_driver_download
 import test_hyperos
 import test_renderer_failure
 import test_texture_selection
+import test_update_manifest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
@@ -399,6 +400,7 @@ def main():
         ok &= test_texture_selection.check(ROOT, folder)
         ok &= native_checks(folder)
         ok &= tool_checks(folder)
+        ok &= test_update_manifest.check(ROOT, folder)
         asset_checks(folder)
     print("ALL PASSED" if ok else "FAILURES")
     sys.exit(0 if ok else 1)
