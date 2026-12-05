@@ -64,6 +64,8 @@ public class RenderScaleProbe {
     def test_native_targets_and_boundaries(self):
         gl = (ROOT / 'android/host/d3d9_gl.c').read_text()
         main = (ROOT / 'android/host/android_main.c').read_text()
+        depth_usage = next(line for line in (ROOT / 'android/host/cdr_vk.h').read_text().splitlines()
+                           if line.startswith('#define CDR_VK_DEPTH_SOURCE_USAGE '))
         guard = [line for line in main.splitlines() if 'if (render_scale <' in line]
         self.assertEqual(len(guard), 1)
         functions = '\n'.join(method(gl, signature) for signature in
@@ -77,24 +79,27 @@ public class RenderScaleProbe {
 #include <string.h>
 #include <errno.h>
 #define _Atomic
+/* DEPTH USAGE */
 #define atomic_store(p,v) (*(p)=(v))
 #define atomic_store_explicit(p,v,o) (*(p)=(v))
 #define atomic_load(p) (*(p))
 enum {D3DUSAGE_RENDERTARGET=1,D3DUSAGE_DEPTHSTENCIL=2,D3DPOOL_DEFAULT=0};
-typedef struct {uint32_t width,height,format,multisample;} d3d_surface;
+typedef struct {uint32_t width,height,format,multisample,usage;} d3d_surface;
 typedef struct {d3d_surface *backbuffer,*auto_depth;int fbo_dirty;} d3d_device;
 static d3d_surface color={2400,1080,22,0},depth={2400,1080,75,0},*scene_color,*scene_depth;
 static d3d_device device={&color,&depth,0};
 #define RDEV (&device)
-static int fsr1_enabled,raster_state_valid,vulkan;
+static int fsr1_enabled,raster_state_valid,vulkan,copy_depth;
+static int ui_depth_copy(void){return copy_depth;}
 static int cdr_renderer_is_vulkan(void){return vulkan;}
 static _Atomic int fsr1_status;
 static void scene_destroy(void){free(scene_color);free(scene_depth);scene_color=scene_depth=NULL;}
 static void fsr1_init(void){const char *s=getenv("CRASHDAY_UPSCALER");fsr1_enabled=s&&!strcmp(s,"fsr1");atomic_store(&fsr1_status,fsr1_enabled);}
+static void cdr_vk_configure_ui(d3d_device*d,d3d_surface*s,uint32_t percent){assert(d==&device);assert(s==scene_color);assert((percent==100)==(s==NULL));}
 static void publish_ui_scale(d3d_device*d){assert(d->backbuffer->width==2400&&d->backbuffer->height==1080);}
 static int d3d_gl_supports_samples(unsigned f,unsigned n){return n<=4;}
 static d3d_surface *d3d_surface_create_gpu(d3d_device*d,unsigned w,unsigned h,unsigned f,unsigned u,unsigned p,unsigned samples){
- d3d_surface*s=malloc(sizeof *s);assert(s);*s=(d3d_surface){w,h,f,samples};return s;
+ d3d_surface*s=malloc(sizeof *s);assert(s);*s=(d3d_surface){w,h,f,samples,u};return s;
 }
 static void void_log(const char*f,...){(void)f;}
 static void void_fatal(const char*f,...){assert(0);}
@@ -105,7 +110,7 @@ static int startup(int render_scale){ /* GUARD */ return 0; }
 int main(void){
  assert(startup(24)==EINVAL&&startup(25)==0&&startup(100)==0&&startup(200)==0&&startup(201)==EINVAL);
  const char*modes[]={"off","fsr1","fsr3"};unsigned cases=0;
- for(vulkan=0;vulkan<=1;++vulkan)for(unsigned mode=0;mode<3;++mode)for(unsigned ms=0;ms<=4;ms+=4)for(unsigned percent=25;percent<=200;percent+=25){
+ for(copy_depth=0;copy_depth<=1;++copy_depth)for(vulkan=0;vulkan<=1;++vulkan)for(unsigned mode=0;mode<3;++mode)for(unsigned ms=0;ms<=4;ms+=4)for(unsigned percent=25;percent<=200;percent+=25){
   char text[8];snprintf(text,sizeof text,"%u",percent);_putenv_s("CRASHDAY_RENDER_SCALE",text);_putenv_s("CRASHDAY_UPSCALER",modes[mode]);
   color.multisample=depth.multisample=ms;d3d_gl_resize_scene(&device);
   if(!vulkan)assert(fsr1_enabled==(mode==1&&percent<=100));
@@ -113,6 +118,8 @@ int main(void){
   else if(percent>100)assert(atomic_load(&fsr1_status)==0);
   if(scene_color){assert(scene_color->width==2400*percent/100&&scene_color->height==1080*percent/100);assert(scene_depth&&scene_depth->width==scene_color->width&&scene_depth->height==scene_color->height);}
   else assert(percent==100&&(vulkan||mode!=1));
+  if(scene_depth)assert(!!(scene_depth->usage&CDR_VK_DEPTH_SOURCE_USAGE)==(vulkan&&copy_depth));
+  if(scene_color)assert(!(scene_color->usage&CDR_VK_DEPTH_SOURCE_USAGE));
   if(percent==200)assert(scene_color->width==4800&&scene_color->height==2160);
   ++cases;
  }
@@ -121,7 +128,7 @@ int main(void){
  for(unsigned i=0;i<sizeof invalid/sizeof invalid[0];++i){_putenv_s("CRASHDAY_RENDER_SCALE",invalid[i]);d3d_gl_resize_scene(&device);assert(!scene_color);}
  scene_destroy();printf("PASS %u production native scale/mode/MSAA combinations, 4800x2160 scene and 2400x1080 UI, 25/200 startup bounds and invalid scale fallback\n",cases);
  return 0;
-}'''.replace('/* FUNCTIONS */', functions).replace('/* GUARD */', guard[0])
+}'''.replace('/* FUNCTIONS */', functions).replace('/* GUARD */', guard[0]).replace('/* DEPTH USAGE */', depth_usage)
         OUT.mkdir(parents=True, exist_ok=True)
         (OUT / 'native.c').write_text(fixture)
         env, linker = environment('x64')

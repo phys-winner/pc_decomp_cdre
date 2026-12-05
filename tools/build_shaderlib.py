@@ -7,6 +7,7 @@ to SPIR-V with the NDK glslc. A stock session looks this file up and does not
 compile HLSL or translate bytecode.
 """
 import ctypes
+import ast
 import hashlib
 import os
 import re
@@ -20,8 +21,8 @@ from Crypto.Cipher import AES
 
 ROOT = Path(__file__).resolve().parents[1]
 # ANDROID_NDK_HOME on this machine is r16, whose glslc rejects Vulkan targets.
-# Stock SPIR-V is built with the r27 shader-tools the port already ships.
-NDK = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / "AppData/Local"))) / "Android/Sdk/ndk/27.2.12479018"
+# Stock SPIR-V is built with the r30 shader-tools the port already ships.
+NDK = Path(os.environ.get("LOCALAPPDATA", str(Path.home() / "AppData/Local"))) / "Android/Sdk/ndk/30.0.16248370"
 GLSLC = NDK / "shader-tools/windows-x86_64/glslc.exe"
 # The shipped d3dcompiler_43.dll is x86. System32's copy is the same compiler, amd64.
 D3DCOMPILER = Path(os.environ.get(
@@ -235,7 +236,43 @@ def check_stock_uniforms(glsl, pixel, unis):
         raise ValueError(f"Unexpected {stage} uniform layout: {actual}")
 
 
-def vulkanize(glsl: str, pixel: int, attr_names):
+def mediump_highp_temporaries(glsl):
+    """Whole-register, whole-shader dependency closure for precision sinks.
+
+    Track assignments backwards (including swizzled writes and register reuse)
+    from texture calls, depth writes and comparisons, including alpha testing.
+    This deliberately overestimates dependencies.
+    """
+    temp = r"\b(?:ps_)?r\d+\b"
+    keep = set()
+    # Alpha testing compares ps_oC0 inside a helper, without naming its
+    # temporary inputs at the call site. Track that output as a sink too.
+    alpha_test = bool(re.search(r"\bvoid_alpha_test\s*\(", glsl))
+    for call in re.finditer(r"\b(?:texture\w*|texelFetch\w*)\s*\(", glsl):
+        start, depth, end = call.end(), 1, call.end()
+        while end < len(glsl) and depth:
+            depth += (glsl[end] == "(") - (glsl[end] == ")")
+            end += 1
+        # All arguments includes coordinates, projection, derivatives and LOD.
+        keep.update(re.findall(temp, glsl[start:end]))
+    assignments = []
+    for statement in glsl.split(";"):
+        if alpha_test and re.search(r"\bps_oC0(?:\.[xyzwrgba]+)?\s*[+*/-]?=(?!=)", statement):
+            keep.update(re.findall(temp, statement))
+        if "gl_FragDepth" in statement or re.search(r"[<>]|==|!=|\b(?:greaterThan|lessThan|equal|notEqual)\w*\s*\(", statement):
+            keep.update(re.findall(temp, statement))
+        for m in re.finditer(r"\b((?:ps_)?r\d+)(?:\.[xyzwrgba]+)?\s*[+*/-]?=(?!=)(.*)", statement, re.S):
+            assignments.append((m[1], set(re.findall(temp, m[2]))))
+    while True:
+        before = len(keep)
+        for dest, sources in assignments:
+            if dest in keep:
+                keep.update(sources)
+        if len(keep) == before:
+            return keep
+
+
+def vulkanize(glsl: str, pixel: int, attr_names, ps_mediump=False):
     """GLSL ES (loose uniforms, GL clip space) -> Vulkan GLSL 450.
 
     Non-sampler uniforms become one std140 vec4 each inside set=stage binding 0
@@ -243,7 +280,10 @@ def vulkanize(glsl: str, pixel: int, attr_names):
     vectors are the .x/.xy/.xyz of that slot. Samplers are set=stage binding 1+.
     Vertex attributes get the same locations glBindAttribLocation uses.
     The GL depth remap is dropped: Vulkan NDC z is already 0..1.
+    Fragment defaults allow relaxed arithmetic, but varyings, uniform slots and
+    all register temporaries retain high precision to protect texture coordinates.
     """
+    protected = mediump_highp_temporaries(glsl) if pixel and ps_mediump else set()
     block = []
     macros = []
     samplers = []
@@ -294,9 +334,17 @@ def vulkanize(glsl: str, pixel: int, attr_names):
             kind, name = vary.group(1), vary.group(2)
             if name not in VARYING_LOC:
                 VARYING_LOC[name] = len(VARYING_LOC)
-            body.append(f"layout(location={VARYING_LOC[name]}) {kind} vec4 {name};")
+            precision = "highp " if pixel and kind == "in" else ""
+            body.append(f"layout(location={VARYING_LOC[name]}) {kind} {precision}vec4 {name};")
             continue
         if pixel:
+            # Register reuse and swizzled writes make tracking only UV copies
+            # fragile. Keep every MojoShader temporary register highp instead.
+            line = re.sub(r"\bvec4\s+((?:ps_)?r\d+)\b", r"highp vec4 \1", line)
+            if ps_mediump:
+                line = re.sub(r"highp vec4 ((?:ps_)?r\d+)\b",
+                              lambda m: ("highp" if m[1] in protected else "mediump") + " vec4 " + m[1], line)
+                line = re.sub(r"\bvec4\s+(ps_t\d+)\b", r"highp vec4 \1", line)
             if stripped == "void_alpha_test();":
                 body.append("    if (vpAlphaFunc != 8) void_alpha_test();")
                 continue
@@ -312,13 +360,20 @@ def vulkanize(glsl: str, pixel: int, attr_names):
                 continue
         body.append(line)
     insert = []
+    if pixel:
+        insert += ["precision mediump float;", "precision mediump int;",
+                   "precision mediump sampler2D;"]
+        insert += [f"precision mediump {typ};" for typ in
+                   sorted({typ for typ, _name in samplers} - {"sampler2D"})]
+        block = [line.replace("vec4 ", "highp vec4 ", 1) for line in block]
     if block:
         insert.append(f"layout(std140, set={stage_set}, binding=0) uniform CdrBlock {{")
         insert.extend(block)
         insert.append("};")
         insert.extend(macros)
     for i, (typ, name) in enumerate(samplers):
-        insert.append(f"layout(set={stage_set}, binding={i + 1}) uniform {typ} {name};")
+        precision = "highp " if pixel and ps_mediump else ""
+        insert.append(f"layout(set={stage_set}, binding={i + 1}) uniform {precision}{typ} {name};")
     if body and body[0].startswith("#version"):
         body = [body[0]] + insert + body[1:]
     else:
@@ -326,10 +381,10 @@ def vulkanize(glsl: str, pixel: int, attr_names):
     return "\n".join(body) + "\n"
 
 
-def spirv(glsl: str, pixel: int, work: Path, tag: str, attr_names):
+def spirv(glsl: str, pixel: int, work: Path, tag: str, attr_names, ps_mediump=False):
     src = work / f"{tag}.vk.glsl"
     dst = work / f"{tag}.spv"
-    src.write_text(vulkanize(glsl, pixel, attr_names), encoding="utf-8", newline="\n")
+    src.write_text(vulkanize(glsl, pixel, attr_names, ps_mediump), encoding="utf-8", newline="\n")
     stage = "frag" if pixel else "vert"
     proc = subprocess.run(
         [str(GLSLC), "--target-env=vulkan1.0", "-O", f"-fshader-stage={stage}", str(src), "-o", str(dst)],
@@ -355,6 +410,68 @@ def update_fixed_fragment(work: Path):
     output, replacements = re.subn(old, new, path.read_text(encoding="utf-8"))
     if replacements != 1:
         raise RuntimeError("Fixed Vulkan fragment shader entry missing or repeated")
+    path.write_text(output, encoding="utf-8", newline="\n")
+
+
+def update_fixed_vertex(work: Path):
+    host = ROOT / "android/host"
+    spv = work / "fixed-vertex.spv"
+    subprocess.run([str(GLSLC), "--target-env=vulkan1.0", "-fshader-stage=vert",
+                    str(host / "shaders/ff.vert"), "-o", str(spv)], check=True)
+    words = tuple(word for word, in struct.iter_unpack("<I", spv.read_bytes()))
+    body = ", ".join(f"0x{word:08X}u" for word in words)
+    path = host / "cdr_vk_ff.inc"
+    pattern = r"static const uint32_t cdr_ff_vs_spv\[\] = \{[^}]+\};\nstatic const unsigned cdr_ff_vs_spv_len = \d+;"
+    entry = (f"static const uint32_t cdr_ff_vs_spv[] = {{ {body} }};\n"
+             f"static const unsigned cdr_ff_vs_spv_len = {len(words)};")
+    output, count = re.subn(pattern, lambda _: entry, path.read_text(encoding="utf-8"))
+    if count != 1:
+        raise RuntimeError("Fixed Vulkan vertex shader entry missing or repeated")
+    path.write_text(output, encoding="utf-8", newline="\n")
+
+
+def update_blit_vertex(work: Path):
+    host = ROOT / "android/host"
+    spv = work / "blit-vertex.spv"
+    subprocess.run([str(GLSLC), "--target-env=vulkan1.0", "-fshader-stage=vert",
+                    str(host / "shaders/blit.vert"), "-o", str(spv)], check=True)
+    words = tuple(word for word, in struct.iter_unpack("<I", spv.read_bytes()))
+    body = ", ".join(f"0x{word:08X}u" for word in words)
+    path = host / "cdr_vk_ff.inc"
+    pattern = r"static const uint32_t cdr_blit_vs_spv\[\] = \{[^}]+\};\nstatic const unsigned cdr_blit_vs_spv_len = \d+;"
+    entry = (f"static const uint32_t cdr_blit_vs_spv[] = {{ {body} }};\n"
+             f"static const unsigned cdr_blit_vs_spv_len = {len(words)};")
+    output, count = re.subn(pattern, lambda _: entry, path.read_text(encoding="utf-8"))
+    if count == 0:
+        output = path.read_text(encoding="utf-8") + "\n" + entry + "\n"
+    elif count != 1:
+        raise RuntimeError("Blit vertex shader entry repeated")
+    path.write_text(output, encoding="utf-8", newline="\n")
+
+
+def update_depth_fragments(work: Path):
+    host = ROOT / "android/host"
+    path = host / "cdr_vk_ff.inc"
+    output = path.read_text(encoding="utf-8")
+    for shader, prefix in (("ui_depth", "cdr_ui_depth"), ("ui_promotion", "cdr_ui_promotion")):
+        for ms in ((0, 1, 2) if shader == "ui_promotion" else (0, 1)):
+            spv = work / f"{shader}-{ms}.spv"
+            command = [str(GLSLC), "--target-env=vulkan1.0", "-fshader-stage=frag"]
+            if ms == 2:
+                command.append("-DNO_DEPTH=1")
+            elif ms:
+                command.append("-DDEPTH_MS=1")
+            subprocess.run(command + [str(host / f"shaders/{shader}.frag"), "-o", str(spv)], check=True)
+            words = tuple(word for word, in struct.iter_unpack("<I", spv.read_bytes()))
+            name = f"{prefix}_{ms}_spv"
+            body = ", ".join(f"0x{word:08X}u" for word in words)
+            entry = (f"static const uint32_t {name}[] = {{ {body} }};\n"
+                     f"static const unsigned {name}_len = {len(words)};")
+            pattern = rf"static const uint32_t {name}\[\] = \{{[^}}]+\}};\nstatic const unsigned {name}_len = \d+;"
+            if re.search(pattern, output):
+                output = re.sub(pattern, lambda _: entry, output)
+            else:
+                output += "\n" + entry + "\n"
     path.write_text(output, encoding="utf-8", newline="\n")
 
 
@@ -420,7 +537,60 @@ def techniques(text):
     return found
 
 
+def add_mediump_variants():
+    """Rebuild from canonical stored GLSL; refuse any default SPIR-V drift.
+
+    This path needs only NDK glslc, not the original HLSL compiler/Mojo helper.
+    Fixed-function and other standalone modules are deliberately untouched.
+    """
+    original = OUT.read_text(encoding="utf-8")
+    # Refresh existing variants without changing any canonical GLSL/defaults.
+    original = re.sub(r"^static const uint32_t cdr_spv_mp_\d+\[\] = \{[^}]+\};\n", "", original, flags=re.M)
+    original = re.sub(r", cdr_spv_mp_\d+, \d+, \d+(?= \},$)", "", original, flags=re.M)
+    original = re.sub(r", NULL, 0, 0(?= \},$)", "", original, flags=re.M)
+    work = ROOT / "build/shaderlib-h8"
+    work.mkdir(parents=True, exist_ok=True)
+    defaults = dict(re.findall(r"static const uint32_t cdr_spv_(\d+)\[\] = \{([^}]+)\};", original))
+    sources = dict(re.findall(r'static const char cdr_glsl_(\d+)\[\] = (".*");', original))
+    rows = re.findall(r"^  \{ [01], .*cdr_glsl_\d+.* \},$", original, re.M)
+    VARYING_LOC.clear()
+    additions, replacements = [], []
+    baseline = {}
+    for row in rows:
+        i = re.search(r"cdr_glsl_(\d+)", row)[1]
+        pixel = int(row.split("{")[1].split(",")[0])
+        glsl = ast.literal_eval(sources[i])
+        attrs = re.search(rf"cdr_attr_{i}\[\] = \{{(.*?)\}};", original)
+        names = re.findall(r'\{\d+, \d+, "(\w+)"\}', attrs[1]) if attrs else []
+        mapping = {name: n for n, name in enumerate(names)}
+        old = tuple(int(w, 16) for w in re.findall(r"0x([0-9a-fA-F]+)u", defaults[i]))
+        rebuilt = spirv(glsl, pixel, work, f"default_{i}", mapping)
+        if rebuilt != old:
+            raise SystemExit(f"Default SPIR-V drift for shader {i}; library not written")
+        baseline[i] = hashlib.sha256(struct.pack("<" + "I" * len(old), *old)).hexdigest()
+        if pixel:
+            words = spirv(glsl, pixel, work, f"mediump_{i}", mapping, True)
+            additions.append(f"static const uint32_t cdr_spv_mp_{i}[] = {{" + ", ".join(f"0x{w:08x}u" for w in words) + "};\n")
+            extra = f", cdr_spv_mp_{i}, {len(words)}, {len(mediump_highp_temporaries(glsl))}"
+        else:
+            extra = ", NULL, 0, 0"
+        replacements.append((row, row[:-3] + extra + " },"))
+    output = original
+    for old, new in replacements:
+        output = output.replace(old, new)
+    output = output.replace("static const cdr_lib_shader cdr_shaders[]", "".join(additions) + "static const cdr_lib_shader cdr_shaders[]")
+    OUT.write_text(output, encoding="utf-8", newline="\n")
+    import json
+    evidence = ROOT / "work/evidence/066-vk-scene-20261204/h9"
+    evidence.mkdir(parents=True, exist_ok=True)
+    (evidence / "default-spirv-sha256.json").write_text(json.dumps(baseline, indent=2) + "\n", encoding="utf-8")
+    print(f"Verified {len(baseline)} default blobs byte-identical; added {len(additions)} pixel variants")
+
+
 def main():
+    if "--ps-mediump-existing" in sys.argv:
+        add_mediump_variants()
+        return
     if not MOJO.is_file():
         raise SystemExit(f"mojo_prep missing: {MOJO}")
     if not GLSLC.is_file():
@@ -615,7 +785,11 @@ def main():
     parts.append(f"static const unsigned cdr_shader_count = {len(order)};\n")
     parts.append(f"static const unsigned cdr_effect_count = {len(effects)};\n")
     OUT.write_text("".join(parts), encoding="utf-8", newline="\n")
+    add_mediump_variants()
+    update_fixed_vertex(work)
+    update_blit_vertex(work)
     update_fixed_fragment(work)
+    update_depth_fragments(work)
     print(f"wrote {OUT} shaders={len(order)} effects={len(effects)} bytes={OUT.stat().st_size}")
     print(f"varying locations {len(VARYING_LOC)}: {sorted(VARYING_LOC)}")
 

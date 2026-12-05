@@ -5,7 +5,7 @@ static recompilation of the original 32-bit Windows program and its runtime
 dependencies. The translated code runs natively on ARM64; the port supplies the
 Windows interfaces, Direct3D 9 renderer, audio, storage and Android integration.
 
-**Port version: `0.4-dev` · Android package: `org.crashday.port` · version code: `8`.**
+**Port version: `0.4.1-dev` · Android package: `org.crashday.port` · version code: `9`.**
 
 Project: [phys-winner/pc_decomp_cdre](https://github.com/phys-winner/pc_decomp_cdre).
 APK releases belong on the project's
@@ -59,7 +59,7 @@ transcodes and offers conversion when the driver lacks an original format.
 The API 26 minimum applies to this build and the previous `0.3-dev` build.
 The existing public `0.2-dev` APK retains its original Android 11/API 30 minimum.
 
-1. Install the APK. This build uses version code `7` and can update public `0.1-dev`
+1. Install the APK. This build uses version code `9` and can update public `0.1-dev`
    (code `1`), `0.1.1-dev` (code `4`), `0.2-dev` (code `5`) and earlier local builds (codes `2` or `3`).
    Updates must retain the signing certificate to preserve the installed app's data.
 2. Open Crashday. If game files are missing, press **Import from a ZIP…** on the
@@ -204,6 +204,21 @@ game files and player profiles. APK updates preserve them; uninstalling the app
 removes them. Base game archives are not replaced. Compatibility, dependencies and
 conflicts remain specific to each mod.
 
+### Renderer launcher options
+
+| Option | Default |
+| --- | --- |
+| OpenGL ES: multisampled backbuffer (faster) | On |
+| Vulkan: faster frame start | On |
+| Vulkan: faster depth storage | On |
+| Vulkan: faster depth clearing | On (CLEAR) |
+| OpenGL ES: stencil clearing | Automatic (on for Adreno, off otherwise) |
+
+The first four options speed up rendering; turn them off if the picture has
+artefacts. Diagnostic marker files in the game-data folder override launcher
+choices: `gles-msrtt-bb`, `vk-bb-dontcare`, `vk-ds-store-dc`,
+`vk-pass2-depth-dc` and `gles-stencil-clear` (decimal values; 0 disables).
+
 ## Saves and diagnostics
 
 Player files are stored in **`/sdcard/Crashday/userdata/`**, outside Android's
@@ -229,14 +244,14 @@ the Android command-line tools directly; Gradle is not required.
 | --- | --- |
 | Python | 3.11 or later; 3.13 used locally |
 | Python packages | Pinned in [requirements.txt](requirements.txt) |
-| Android NDK | `27.2.12479018` |
+| Android NDK | `30.0.16248370` (Clang 21) |
 | Android platform | API 37; scripts expect `platforms/android-37.2/android.jar` |
 | Android build-tools | `37.0.0`, or an explicit compatible directory |
 | JDK | 17 or later; `java` and `javac` on `PATH` for tests |
 | Host regression tests | Visual Studio C++ build tools and Windows SDK |
 | APK signing | Existing PKCS#8 private key, PEM certificate and `apksigner.jar` |
 
-Set `ANDROID_SDK_ROOT` and, if needed, `ANDROID_NDK_HOME`. The scripts otherwise
+Set `ANDROID_SDK_ROOT` and set `ANDROID_NDK_HOME` explicitly to the NDK above. The scripts otherwise
 use the usual Windows Android SDK location. APK packaging accepts `--build-tools`
 when the build-tools are installed elsewhere.
 
@@ -301,7 +316,7 @@ ZIP alignment. Both native libraries must have ELF LOAD segments compatible with
 Size optimization is opt-in in both entry points. Set `PORT_SIZE_OPT=1` to link
 the engine library (`libcrashday.so`) with `--icf=all` (keeping the MojoShader
 allocator sentinels unique) and package an `llvm-strip --strip-unneeded` copy
-of that library using the same NDK r27 tools. The texture converter and the
+of that library using the same NDK tools. The texture converter and the
 GPU runtime libraries are packaged unchanged. Unset or `0` keeps the original
 link and packages the unmodified library.
 
@@ -367,20 +382,20 @@ profiles.
 ## Local release files
 
 `pub/` is ignored by Git. Local release APKs follow the Heroes V convention:
-`crashday-0.4-dev-<first-eight-SHA256-characters>.apk`, accompanied by a `.sha256`
+`crashday-0.4.1-dev-<first-eight-SHA256-characters>.apk`, accompanied by a `.sha256`
 file containing the full checksum and APK basename. For example, after packaging:
 
 ```powershell
 New-Item -ItemType Directory -Force pub
 $apkSource = "build/apk/Crashday.apk"
 $apkHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $apkSource).Hash.ToLowerInvariant()
-$releaseName = "crashday-0.4-dev-$($apkHash.Substring(0, 8)).apk"
+$releaseName = "crashday-0.4.1-dev-$($apkHash.Substring(0, 8)).apk"
 Copy-Item -LiteralPath $apkSource -Destination (Join-Path pub $releaseName)
 "$apkHash  $releaseName" | Set-Content -Encoding ascii -LiteralPath (Join-Path pub ($releaseName -replace '\.apk$', '.sha256'))
 ```
 
 The version is stored in `android/app/AndroidManifest.xml`. This build uses
-`0.4-dev` / code `8`, above public `0.1-dev` / code `1`, `0.1.1-dev` / code `4`, `0.2-dev` / code `5`
+`0.4.1-dev` / code `9`, above public `0.1-dev` / code `1`, `0.1.1-dev` / code `4`, `0.2-dev` / code `5`
 and earlier local codes `2` and `3`, plus the previous `0.3-dev` / code `6`. Increase `versionCode` for each later
 release and retain the same APK signing key.
 Preparing these local files does not publish a GitHub release or create a tag.
@@ -402,7 +417,7 @@ It runs on release changes, every six hours and through manual workflow dispatch
 The version, package, ABI, minimum SDK, certificate and SHA-256 come from the APK.
 Publish player-facing releases without GitHub's pre-release flag so the permanent
 `releases/latest` link works, even while the version name contains `-dev`.
-For future updates, increase `versionCode` above `7` and retain the signing key.
+For future updates, increase `versionCode` above `9` and retain the signing key.
 
 ## Reproducible performance benchmark
 

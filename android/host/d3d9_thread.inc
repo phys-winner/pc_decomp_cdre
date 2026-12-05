@@ -136,6 +136,8 @@ int d3d_query_watch(int idle);
 void d3d_shader_created(d3d_shader *s);
 /* d3d9_gl.c: the GL error state, read where the context lives. */
 GLenum d3d_gl_error(void);
+/* Preserve a backbuffer accessed outside its first draw/clear; records on the game thread. */
+void d3d_gl_backbuffer_access(d3d_surface *s);
 /* d3d9_gl.c: a clear with host rects (count x {x1, y1, x2, y2}). */
 void d3d_gl_clear_rects(d3d_device *d, uint32_t count, const int32_t *rects, uint32_t flags, uint32_t color, float z,
     uint32_t stencil);

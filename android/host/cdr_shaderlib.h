@@ -70,6 +70,9 @@ typedef struct cdr_lib_shader {
     unsigned nvariants;
     const cdr_lib_ctab *ctab;
     unsigned nctab;
+    const uint32_t *spirv_mediump;
+    unsigned spirv_mediump_words;
+    unsigned mediump_highp_temporaries;
 } cdr_lib_shader;
 
 typedef struct cdr_lib_param {

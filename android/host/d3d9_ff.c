@@ -31,6 +31,7 @@ typedef struct {
     uint32_t sampler[8];              /* SAMPLER_* */
     uint32_t project[8];              /* component the coordinate is divided by (1..4), 0 for none */
     uint32_t stage_count;
+    uint32_t alpha_func, alpha_ref;
     uint32_t specular;
     uint32_t available;               /* varyings provided: bit 0 diffuse, 1 specular, 2 + n texcoord n */
 } ff_fkey;
@@ -412,6 +413,11 @@ static void pixel_key(d3d_device *d, ff_fkey *k, uint32_t available, int vertex_
 {
     memset(k, 0, sizeof *k);
     k->available = available;
+    k->alpha_func = d->st.rs[15] && d->st.rs[25] >= 1 && d->st.rs[25] <= 7 ? d->st.rs[25] : 8;
+    k->alpha_ref = k->alpha_func > 1 && k->alpha_func < 8 ? d->st.rs[24] & 255 : 0;
+    extern char *getenv(const char *);
+    const char *alpha_env = getenv("CRASHDAY_GLES_FF_ALPHA");
+    if (alpha_env && !strcmp(alpha_env, "0")) k->alpha_func = k->alpha_ref = 0;
     k->specular = d->st.rs[29] != 0;                               /* D3DRS_SPECULARENABLE */
     for (uint32_t s = 0; s < 8; ++s) {
         const uint32_t *t = d->st.tss[s];
@@ -435,8 +441,9 @@ static GLuint pixel_shader(const ff_fkey *k)
     size_t n = 0;
     APPEND(src, n, "#version 310 es\nprecision highp float;\nprecision highp sampler2D;\n"
         "precision highp samplerCube;\nprecision highp sampler3D;\n"
-        "uniform vec4 ff_tfactor;\nuniform int vpAlphaFunc;\nuniform float vpAlphaRef;\n"
+        "uniform vec4 ff_tfactor;\n"
         "layout(location = 0) out highp vec4 ff_color;\n");
+    if (!k->alpha_func) APPEND(src, n, "uniform int vpAlphaFunc;\nuniform float vpAlphaRef;\n");
     if (k->available & 1) APPEND(src, n, "in highp vec4 io_10_0;\n");
     if (k->available & 2) APPEND(src, n, "in highp vec4 io_10_1;\n");
     for (uint32_t s = 0; s < k->stage_count; ++s) {
@@ -468,13 +475,21 @@ static GLuint pixel_shader(const ff_fkey *k)
         APPEND(src, n, "\t{ vec4 c = %s; vec4 a = %s; current = clamp(vec4(c.rgb, a.a), 0.0, 1.0); }\n", color, alpha);
     }
     if (k->specular) APPEND(src, n, "\tcurrent.rgb = clamp(current.rgb + v_specular.rgb, 0.0, 1.0);\n");
-    APPEND(src, n,
+    if (!k->alpha_func) {
+        APPEND(src, n,
         "\tfloat a = floor(clamp(current.a, 0.0, 1.0) * 255.0 + 0.5);\n\tbool pass = true;\n"
         "\tif (vpAlphaFunc == 1) pass = false; else if (vpAlphaFunc == 2) pass = a < vpAlphaRef;\n"
         "\telse if (vpAlphaFunc == 3) pass = a == vpAlphaRef; else if (vpAlphaFunc == 4) pass = a <= vpAlphaRef;\n"
         "\telse if (vpAlphaFunc == 5) pass = a > vpAlphaRef; else if (vpAlphaFunc == 6) pass = a != vpAlphaRef;\n"
         "\telse if (vpAlphaFunc == 7) pass = a >= vpAlphaRef;\n"
-        "\tif (!pass) discard;\n\tff_color = current;\n");
+        "\tif (!pass) discard;\n");
+    } else if (k->alpha_func == 1) APPEND(src, n, "\tdiscard;\n");
+    else if (k->alpha_func < 8) {
+        static const char *const compare[] = { "", "", "<", "==", "<=", ">", "!=", ">=" };
+        APPEND(src, n, "\tfloat a = floor(clamp(current.a, 0.0, 1.0) * 255.0 + 0.5);\n"
+            "\tif (!(a %s %u.0)) discard;\n", compare[k->alpha_func], k->alpha_ref);
+    }
+    APPEND(src, n, "\tff_color = current;\n");
     APPEND(src, n, "}\n");
     return compile_ff(GL_FRAGMENT_SHADER, src);
 }

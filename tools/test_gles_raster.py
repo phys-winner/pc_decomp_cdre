@@ -112,7 +112,7 @@ class GlesRasterTest(unittest.TestCase):
         output = ROOT / "build/tests/gles-raster"
         output.mkdir(parents=True, exist_ok=True)
         (output / "probe.c").write_text(HARNESS.replace("/* PRODUCTION */", state), encoding="utf-8")
-        ndk = Path(os.environ["LOCALAPPDATA"]) / "Android/Sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include"
+        ndk = Path(os.environ["LOCALAPPDATA"]) / "Android/Sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include"
         env, linker = environment("x64")
         for cmd in ([str(CLANG), "/nologo", "/O2", "/std:c11", "/clang:--target=x86_64-pc-windows-msvc",
                      "/I" + str(ROOT / "android/host"), "/I" + str(ROOT / "android/runtime"),

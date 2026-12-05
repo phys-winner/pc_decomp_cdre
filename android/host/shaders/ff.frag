@@ -1,10 +1,23 @@
 #version 450
+precision mediump float;
+precision mediump int;
+precision highp sampler2D;
 layout(constant_id = 0) const int alpha_compare = 8;
-layout(location = 1) in vec4 io_10_0;
-layout(location = 2) in vec4 io_10_1;
-layout(location = 3) in vec4 io_5_0;
-layout(location = 4) in vec4 io_5_1;
-layout(location = 5) in vec4 io_5_2;
+layout(constant_id = 1) const highp int ff_stages = -1;
+layout(constant_id = 2) const highp uint ff_flags = 0u;
+layout(constant_id = 3) const highp uint ff_color0 = 0u;
+layout(constant_id = 4) const highp uint ff_alpha0 = 0u;
+layout(constant_id = 5) const highp uint ff_color1 = 0u;
+layout(constant_id = 6) const highp uint ff_alpha1 = 0u;
+layout(constant_id = 7) const highp uint ff_color2 = 0u;
+layout(constant_id = 8) const highp uint ff_alpha2 = 0u;
+layout(constant_id = 9) const highp uint ff_color3 = 0u;
+layout(constant_id = 10) const highp uint ff_alpha3 = 0u;
+layout(location = 1) in highp vec4 io_10_0;
+layout(location = 2) in highp vec4 io_10_1;
+layout(location = 3) in highp vec4 io_5_0;
+layout(location = 4) in highp vec4 io_5_1;
+layout(location = 5) in highp vec4 io_5_2;
 layout(set = 1, binding = 1) uniform sampler2D samp0;
 layout(set = 1, binding = 2) uniform sampler2D samp1;
 layout(set = 1, binding = 3) uniform sampler2D samp2;
@@ -14,18 +27,18 @@ layout(set = 1, binding = 6) uniform sampler2D samp5;
 layout(set = 1, binding = 7) uniform sampler2D samp6;
 layout(set = 1, binding = 8) uniform sampler2D samp7;
 layout(std140, set = 1, binding = 0) uniform P {
-    vec4 alpha_func;
-    vec4 alpha_ref;
-    vec4 tfactor;
-    vec4 control;
-    vec4 cop[8];
-    vec4 aarg[8];
+    highp vec4 alpha_func;
+    highp vec4 alpha_ref;
+    highp vec4 tfactor;
+    highp vec4 control;
+    highp vec4 cop[8];
+    highp vec4 aarg[8];
 };
-layout(location = 0) out vec4 ps_oC0;
+layout(location = 0) out highp vec4 ps_oC0;
 
-vec4 ff_arg(int arg, int stage, vec4 t, vec4 current, vec4 temp, vec4 diffuse, vec4 specular) {
+highp vec4 ff_arg(int arg, int stage, highp vec4 t, highp vec4 current, highp vec4 temp, highp vec4 diffuse, highp vec4 specular) {
     int sel = arg & 15;
-    vec4 base = diffuse;
+    highp vec4 base = diffuse;
     if (sel == 2) base = t;
     else if (sel == 3) base = tfactor;
     else if (sel == 4) base = specular;
@@ -36,7 +49,7 @@ vec4 ff_arg(int arg, int stage, vec4 t, vec4 current, vec4 temp, vec4 diffuse, v
     return base;
 }
 
-vec4 ff_op(int op, vec4 a1, vec4 a2, vec4 t, vec4 cur, vec4 diffuse) {
+highp vec4 ff_op(int op, highp vec4 a1, highp vec4 a2, highp vec4 t, highp vec4 cur, highp vec4 diffuse) {
     if (op == 2) return a1;
     if (op == 3) return a2;
     if (op == 5) return a1 * a2 * 2.0;
@@ -59,7 +72,7 @@ vec4 ff_op(int op, vec4 a1, vec4 a2, vec4 t, vec4 cur, vec4 diffuse) {
     return a1 * a2;
 }
 
-vec4 ff_sample(int s, vec4 tc) {
+highp vec4 ff_sample(int s, highp vec4 tc) {
     if (s == 0) return texture(samp0, tc.xy);
     if (s == 1) return texture(samp1, tc.xy);
     if (s == 2) return texture(samp2, tc.xy);
@@ -71,38 +84,136 @@ vec4 ff_sample(int s, vec4 tc) {
 }
 
 void main() {
-    vec4 diffuse = control.z > 0.5 ? io_10_0 : vec4(1.0);
-    vec4 specular = control.w > 0.5 ? io_10_1 : vec4(0.0);
-    vec4 current = diffuse;
-    vec4 temp = vec4(0.0);
-    int nstage = int(control.y + 0.5);
-    for (int s = 0; s < 8; ++s) {
-        if (s >= nstage) break;
-        vec4 tc = vec4(0.0, 0.0, 0.0, 1.0);
-        if (s == 0) tc = io_5_0;
-        else if (s == 1) tc = io_5_1;
-        else if (s == 2) tc = io_5_2;
-        int proj = int(aarg[s].z + 0.5);
-        if (proj == 1) tc.xyz /= tc.x;
-        else if (proj == 2) tc.xyz /= tc.y;
-        else if (proj == 3) tc.xyz /= tc.z;
-        else if (proj == 4) tc.xyz /= tc.w;
-        vec4 t = ff_sample(s, tc);
-        vec4 a1 = ff_arg(int(cop[s].y + 0.5), s, t, current, temp, diffuse, specular);
-        vec4 a2 = ff_arg(int(cop[s].z + 0.5), s, t, current, temp, diffuse, specular);
-        vec4 c = ff_op(int(cop[s].x + 0.5), a1, a2, t, s == 0 ? diffuse : current, diffuse);
-        int aop = int(cop[s].w + 0.5);
-        vec4 al = current;
-        if (aop != 1) {
-            vec4 b1 = ff_arg(int(aarg[s].x + 0.5), s, t, current, temp, diffuse, specular);
-            vec4 b2 = ff_arg(int(aarg[s].y + 0.5), s, t, current, temp, diffuse, specular);
-            al = ff_op(aop, b1, b2, t, s == 0 ? diffuse : current, diffuse);
+    highp vec4 current;
+    if (ff_stages >= 0) {
+        highp vec4 diffuse = (ff_flags & 1u) != 0u ? io_10_0 : vec4(1.0);
+        highp vec4 specular = (ff_flags & 2u) != 0u ? io_10_1 : vec4(0.0);
+        current = diffuse;
+        highp vec4 temp = vec4(0.0);
+        if (ff_stages > 0) {
+            highp vec4 tc = io_5_0;
+            const highp uint cw = ff_color0;
+            const highp uint aw = ff_alpha0;
+            const highp int proj = int(aw >> 24);
+            if (proj == 1) tc.xyz /= tc.x;
+            else if (proj == 2) tc.xyz /= tc.y;
+            else if (proj == 3) tc.xyz /= tc.z;
+            else if (proj == 4) tc.xyz /= tc.w;
+            highp vec4 t = texture(samp0, tc.xy);
+            highp vec4 a1 = ff_arg(int((cw >> 8) & 255u), 0, t, current, temp, diffuse, specular);
+            highp vec4 a2 = ff_arg(int((cw >> 16) & 255u), 0, t, current, temp, diffuse, specular);
+            mediump vec4 c = ff_op(int(cw & 255u), a1, a2, t, diffuse, diffuse);
+            const highp int aop = int(aw & 255u);
+            highp vec4 al = current;
+            if (aop != 1) {
+                highp vec4 b1 = ff_arg(int((aw >> 8) & 255u), 0, t, current, temp, diffuse, specular);
+                highp vec4 b2 = ff_arg(int((aw >> 16) & 255u), 0, t, current, temp, diffuse, specular);
+                al = ff_op(aop, b1, b2, t, diffuse, diffuse);
+            }
+            current = clamp(vec4(c.rgb, al.a), 0.0, 1.0);
         }
-        current = clamp(vec4(c.rgb, al.a), 0.0, 1.0);
+        if (ff_stages > 1) {
+            highp vec4 tc = io_5_1;
+            const highp uint cw = ff_color1;
+            const highp uint aw = ff_alpha1;
+            const highp int proj = int(aw >> 24);
+            if (proj == 1) tc.xyz /= tc.x;
+            else if (proj == 2) tc.xyz /= tc.y;
+            else if (proj == 3) tc.xyz /= tc.z;
+            else if (proj == 4) tc.xyz /= tc.w;
+            highp vec4 t = texture(samp1, tc.xy);
+            highp vec4 a1 = ff_arg(int((cw >> 8) & 255u), 1, t, current, temp, diffuse, specular);
+            highp vec4 a2 = ff_arg(int((cw >> 16) & 255u), 1, t, current, temp, diffuse, specular);
+            mediump vec4 c = ff_op(int(cw & 255u), a1, a2, t, current, diffuse);
+            const highp int aop = int(aw & 255u);
+            highp vec4 al = current;
+            if (aop != 1) {
+                highp vec4 b1 = ff_arg(int((aw >> 8) & 255u), 1, t, current, temp, diffuse, specular);
+                highp vec4 b2 = ff_arg(int((aw >> 16) & 255u), 1, t, current, temp, diffuse, specular);
+                al = ff_op(aop, b1, b2, t, current, diffuse);
+            }
+            current = clamp(vec4(c.rgb, al.a), 0.0, 1.0);
+        }
+        if (ff_stages > 2) {
+            highp vec4 tc = io_5_2;
+            const highp uint cw = ff_color2;
+            const highp uint aw = ff_alpha2;
+            const highp int proj = int(aw >> 24);
+            if (proj == 1) tc.xyz /= tc.x;
+            else if (proj == 2) tc.xyz /= tc.y;
+            else if (proj == 3) tc.xyz /= tc.z;
+            else if (proj == 4) tc.xyz /= tc.w;
+            highp vec4 t = texture(samp2, tc.xy);
+            highp vec4 a1 = ff_arg(int((cw >> 8) & 255u), 2, t, current, temp, diffuse, specular);
+            highp vec4 a2 = ff_arg(int((cw >> 16) & 255u), 2, t, current, temp, diffuse, specular);
+            mediump vec4 c = ff_op(int(cw & 255u), a1, a2, t, current, diffuse);
+            const highp int aop = int(aw & 255u);
+            highp vec4 al = current;
+            if (aop != 1) {
+                highp vec4 b1 = ff_arg(int((aw >> 8) & 255u), 2, t, current, temp, diffuse, specular);
+                highp vec4 b2 = ff_arg(int((aw >> 16) & 255u), 2, t, current, temp, diffuse, specular);
+                al = ff_op(aop, b1, b2, t, current, diffuse);
+            }
+            current = clamp(vec4(c.rgb, al.a), 0.0, 1.0);
+        }
+        /* The generic fourth stage has no varying and uses this default coordinate. */
+        if (ff_stages > 3) {
+            highp vec4 tc = vec4(0.0, 0.0, 0.0, 1.0);
+            const highp uint cw = ff_color3;
+            const highp uint aw = ff_alpha3;
+            const highp int proj = int(aw >> 24);
+            if (proj == 1) tc.xyz /= tc.x;
+            else if (proj == 2) tc.xyz /= tc.y;
+            else if (proj == 3) tc.xyz /= tc.z;
+            else if (proj == 4) tc.xyz /= tc.w;
+            highp vec4 t = texture(samp3, tc.xy);
+            highp vec4 a1 = ff_arg(int((cw >> 8) & 255u), 3, t, current, temp, diffuse, specular);
+            highp vec4 a2 = ff_arg(int((cw >> 16) & 255u), 3, t, current, temp, diffuse, specular);
+            mediump vec4 c = ff_op(int(cw & 255u), a1, a2, t, current, diffuse);
+            const highp int aop = int(aw & 255u);
+            highp vec4 al = current;
+            if (aop != 1) {
+                highp vec4 b1 = ff_arg(int((aw >> 8) & 255u), 3, t, current, temp, diffuse, specular);
+                highp vec4 b2 = ff_arg(int((aw >> 16) & 255u), 3, t, current, temp, diffuse, specular);
+                al = ff_op(aop, b1, b2, t, current, diffuse);
+            }
+            current = clamp(vec4(c.rgb, al.a), 0.0, 1.0);
+        }
+        if ((ff_flags & 4u) != 0u) current.rgb = clamp(current.rgb + specular.rgb, 0.0, 1.0);
+    } else {
+        highp vec4 diffuse = control.z > 0.5 ? io_10_0 : vec4(1.0);
+        highp vec4 specular = control.w > 0.5 ? io_10_1 : vec4(0.0);
+        current = diffuse;
+        highp vec4 temp = vec4(0.0);
+        int nstage = int(control.y + 0.5);
+        for (int s = 0; s < 8; ++s) {
+            if (s >= nstage) break;
+            highp vec4 tc = vec4(0.0, 0.0, 0.0, 1.0);
+            if (s == 0) tc = io_5_0;
+            else if (s == 1) tc = io_5_1;
+            else if (s == 2) tc = io_5_2;
+            int proj = int(aarg[s].z + 0.5);
+            if (proj == 1) tc.xyz /= tc.x;
+            else if (proj == 2) tc.xyz /= tc.y;
+            else if (proj == 3) tc.xyz /= tc.z;
+            else if (proj == 4) tc.xyz /= tc.w;
+            highp vec4 t = ff_sample(s, tc);
+            highp vec4 a1 = ff_arg(int(cop[s].y + 0.5), s, t, current, temp, diffuse, specular);
+            highp vec4 a2 = ff_arg(int(cop[s].z + 0.5), s, t, current, temp, diffuse, specular);
+            mediump vec4 c = ff_op(int(cop[s].x + 0.5), a1, a2, t, s == 0 ? diffuse : current, diffuse);
+            int aop = int(cop[s].w + 0.5);
+            highp vec4 al = current;
+            if (aop != 1) {
+                highp vec4 b1 = ff_arg(int(aarg[s].x + 0.5), s, t, current, temp, diffuse, specular);
+                highp vec4 b2 = ff_arg(int(aarg[s].y + 0.5), s, t, current, temp, diffuse, specular);
+                al = ff_op(aop, b1, b2, t, s == 0 ? diffuse : current, diffuse);
+            }
+            current = clamp(vec4(c.rgb, al.a), 0.0, 1.0);
+        }
+        if (control.x > 0.5) current.rgb = clamp(current.rgb + specular.rgb, 0.0, 1.0);
     }
-    if (control.x > 0.5) current.rgb = clamp(current.rgb + specular.rgb, 0.0, 1.0);
     ps_oC0 = current;
-    float a = floor(clamp(ps_oC0.a, 0.0, 1.0) * 255.0 + 0.5);
+    highp float a = floor(clamp(current.a, 0.0, 1.0) * 255.0 + 0.5);
     bool pass = true;
     int func = alpha_compare;
     if (func == 1) pass = false;

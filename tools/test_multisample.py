@@ -67,7 +67,7 @@ int main(void){
         resource = (ROOT / "android/host/d3d9_resource.c").read_text(encoding="utf-8")
         gl = (ROOT / "android/host/d3d9_gl.c").read_text(encoding="utf-8")
         functions = "\n".join(method(resource, s) for s in ("static void run_surface_create(", "static void run_surface_free(", "GLuint d3d_surface_gl_texture("))
-        functions += "\n" + "\n".join(method(gl, s) for s in ("static void attach(", "static GLenum depth_attachment(", "static fb_attachment attachment_of(", "static void put_attachment("))
+        functions += "\n" + "\n".join(method(gl, s) for s in ("static gl_targets draw_targets(", "static void cancel_backbuffer_invalidate(", "static void attach(", "static GLenum depth_attachment(", "static fb_attachment attachment_of(", "static void put_attachment("))
         fixture = (ROOT / "tools/tests/msaa_probe.c").read_text(encoding="utf-8").replace("/* PRODUCTION */", functions)
         out = ROOT / "build/tests/multisample"
         out.mkdir(parents=True, exist_ok=True)

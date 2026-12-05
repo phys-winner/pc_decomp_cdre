@@ -14,7 +14,7 @@ WORK = ROOT / "build/dxvk-source"
 OUT = ROOT / "build/dxvk"
 REVISION = "0cf05780abd7250c2cd713b7749cf32180157cf5"
 SDK = Path(os.environ.get("ANDROID_SDK_ROOT", Path.home() / "AppData/Local/Android/Sdk"))
-NDK = SDK / "ndk/27.2.12479018"
+NDK = SDK / "ndk/30.0.16248370"
 LLVM = NDK / "toolchains/llvm/prebuilt/windows-x86_64/bin"
 OVERLAY_TEXT = {}
 
@@ -154,7 +154,7 @@ cpp_args = ['-fPIC']
         run([LLVM / "llvm-ar.exe", "rcs", OUT / "libut3_dxvk.a", OUT / "bridge.o"])
     write(OUT / "libc++_shared.so", (NDK / "toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so").read_bytes())
     outputs = [p for p in [OUT / "libdxvk_d3d9.so", OUT / "libut3_dxvk.a", OUT / "libc++_shared.so"] if p.exists()]
-    receipt = {"upstream": "https://github.com/doitsujin/dxvk", "revision": REVISION, "target": "aarch64-linux-android29", "ndk": "27.2.12479018",
+    receipt = {"upstream": "https://github.com/doitsujin/dxvk", "revision": REVISION, "target": "aarch64-linux-android29", "ndk": "30.0.16248370",
                "build_tool_sha256": sha(Path(__file__)), "compiler_sha256": sha(LLVM / "clang++.exe"), "wsi_sha256": sha(ROOT / "android/dxvk/wsi_android.cpp"),
                "worker_entry_callback_abi": 2,
                "outputs": [{"path": str(p.relative_to(ROOT)), "bytes": p.stat().st_size, "sha256": sha(p)} for p in outputs], "game_rendered": False}

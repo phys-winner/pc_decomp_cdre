@@ -76,7 +76,7 @@ static int fsr1_init(void)
 static int fsr1_upscale(d3d_surface *source, d3d_surface *target)
 {
     if (!fsr1_enabled || !fsr1_programs[0]) return 0;
-    source = multisample_resolve(source, 0);
+    source = multisample_resolve_read(source, 0);
     if (!fsr1_intermediate || fsr1_intermediate->width != target->width || fsr1_intermediate->height != target->height) {
         d3d_surface_free_gpu(fsr1_intermediate);
         fsr1_intermediate = d3d_surface_create_gpu(RDEV, target->width, target->height, target->format,

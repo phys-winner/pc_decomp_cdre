@@ -13,7 +13,7 @@ from native_math import native_math
 
 ROOT = Path(__file__).resolve().parents[1]
 SDK = Path(os.environ.get("ANDROID_SDK_ROOT", Path.home() / "AppData/Local/Android/Sdk"))
-NDK = Path(os.environ.get("ANDROID_NDK_HOME", SDK / "ndk/27.2.12479018"))
+NDK = Path(os.environ.get("ANDROID_NDK_HOME", SDK / "ndk/30.0.16248370"))
 CLANG = NDK / "toolchains/llvm/prebuilt/windows-x86_64/bin/clang.exe"
 SHADER_COMPILER_MODULES = frozenset(("d3dcompiler", "d3dcompiler41", "d3dx9_31"))
 STOCK_EXCLUDED_MODULES = SHADER_COMPILER_MODULES | {"d3dx9"}

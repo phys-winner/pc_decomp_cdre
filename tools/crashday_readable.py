@@ -29,7 +29,7 @@ GENERATED = ROOT / 'generated' / 'crashday'
 PROFILE = ROOT / 'config' / 'heavy-v1.profdata'
 NDK27 = Path(os.environ.get(
     'CRASHDAY_NDK27',
-    Path.home() / 'AppData/Local/Android/Sdk/ndk/27.2.12479018'))
+    Path.home() / 'AppData/Local/Android/Sdk/ndk/30.0.16248370'))
 LLVM_PROFDATA = NDK27 / 'toolchains/llvm/prebuilt/windows-x86_64/bin/llvm-profdata.exe'
 
 # game_presentation.py hashes these two bodies. Rewriting them fails the build.

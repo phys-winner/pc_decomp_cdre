@@ -30,7 +30,7 @@ typedef struct {
     VkImageView sample_view, resolve_view;
     VkImageLayout layout, rlayout;
     VkImageUsageFlags usage;
-    int host, samples, depth, paint, msrtss;
+    int host, host_dirty, samples, depth, paint, msrtss, resolved;
 } vimg;
 
 static VkImageView dummy_view;
@@ -46,6 +46,7 @@ static void barrier_image(VkImage image, VkImageLayout *layout, VkImageLayout ne
     *layout = next;
 }
 static void prepare_sample(vimg *im) { barrier_img(im, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL); }
+static void sample_split(unsigned kind, unsigned site) { (void)kind; (void)site; }
 static void ensure_resolved(vimg *im) { (void)im; }
 static void publish_host(vimg *im) { (void)im; end_pass(); }
 static void mark(void) {}

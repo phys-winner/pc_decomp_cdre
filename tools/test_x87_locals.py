@@ -384,7 +384,7 @@ class X87LocalsTest(unittest.TestCase):
         harness = (HARNESS.replace("@STUBS@", stubs).replace("@TARGETS@", targets)
                    .replace("@IMAGE_LO@", f"0x{lo:08X}").replace("@IMAGE_HI@", f"0x{hi:08X}"))
         sdk = Path(os.environ.get("ANDROID_SDK_ROOT", Path.home() / "AppData/Local/Android/Sdk"))
-        clang = sdk / "ndk/27.2.12479018/toolchains/llvm/prebuilt/windows-x86_64/bin/clang.exe"
+        clang = sdk / "ndk/30.0.16248370/toolchains/llvm/prebuilt/windows-x86_64/bin/clang.exe"
         adb = [str(sdk / "platform-tools/adb.exe"), "-s", SERIAL]
         common = ["--target=aarch64-linux-android26", "-O2", "-fno-strict-aliasing", "-fwrapv", "-ffp-contract=off",
                   "-fno-math-errno", "-DRECOMP_X87_WINDOW", "-Iandroid/runtime", "-Iandroid/host",

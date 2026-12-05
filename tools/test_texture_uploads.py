@@ -49,6 +49,7 @@ typedef struct {uint32_t d3d,bits,block_bytes;GLenum internal,format,type;int co
 typedef struct {uint32_t fourcc;GLenum internal;uint32_t block_w,block_h,block_bytes;int astc;} d3d_native_format;
 typedef struct {const d3d_format*fmt;uint32_t width,height,depth,levels,usage,format,target,rtype,gl,pool;int faces,mips_dirty,has_gl,native_lock_logged;uint32_t*sysmem;const d3d_native_format*native,*rt_native;} d3d_texture;
 typedef struct {const d3d_format*fmt;uint32_t width,height,format,pool,multisample,locked,sysmem,face,level,pitch,usage,lock_mem,gl;int has_gl;d3d_texture*container;} d3d_surface;
+static void d3d_gl_backbuffer_access(d3d_surface *s) { assert(s); }
 static int cdr_renderer_is_vulkan(void) { return 0; }
 static int cdr_vk_texture_create(d3d_texture *t) { (void)t; abort(); }
 static int cdr_vk_texture_upload_bc(d3d_texture *t, uint32_t face, uint32_t level, uint32_t x, uint32_t y,

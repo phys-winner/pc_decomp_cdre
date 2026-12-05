@@ -26,7 +26,7 @@ def main():
     if sha(driver) != pins["driver_sha256"]:
         raise ValueError("Cached Turnip driver hash mismatch")
     sdk = Path(os.environ.get("ANDROID_SDK_ROOT", Path.home() / "AppData/Local/Android/Sdk"))
-    ndk = sdk / "ndk/27.2.12479018"
+    ndk = sdk / "ndk/30.0.16248370"
     cmake = sdk / "cmake/4.1.2/bin/cmake.exe"
     native, runtime = OUT / "native", OUT / "runtime"
     subprocess.run([str(x) for x in [cmake, "-S", ROOT / "reference/adrenotools", "-B", native,

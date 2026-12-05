@@ -132,6 +132,7 @@ struct d3d_surface {
     d3d_device *dev;
     uint32_t width, height, format, usage, pool, multisample;
     int resolve_only;
+    int msrtt; /* EXT implicit color samples or transient EXT depth renderbuffer. */
     const d3d_format *fmt;
     d3d_texture *container;       /* owning texture (NULL for standalone) */
     uint32_t face, level;
@@ -294,6 +295,7 @@ struct d3d_device {
     d3d_stateblock *recording;
     GLuint fbo, read_fbo, draw_fbo;
     int fbo_dirty;
+    int bb_invalidate_pending;    /* render thread: first backbuffer colour pass after Present */
     int in_scene;
     uint32_t frame;
     /* Shader constants touched since the last draw (for upload). */
@@ -319,6 +321,8 @@ void d3d_surface_upload(d3d_surface *s);
 /* The surface's own public reference count. */
 void_com_object *d3d_surface_owner(d3d_surface *s);
 void d3d_texture_weak_release(d3d_texture *t);
+int d3d_gl_msrtt_create(d3d_surface *s);
+void d3d_gl_msaa_log(const d3d_surface *s);
 GLuint d3d_surface_gl_texture(d3d_surface *s, GLenum *target, GLint *level, GLint *layer);
 uint32_t d3d_texture_surface(d3d_texture *t, uint32_t face, uint32_t level);
 d3d_texture *d3d_texture_new(d3d_device *dev, uint32_t rtype, uint32_t w, uint32_t h, uint32_t d,

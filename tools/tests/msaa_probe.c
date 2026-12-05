@@ -17,14 +17,20 @@ typedef struct {uint32_t d3d; GLenum internal; int render_target,depth,stencil,b
 typedef struct {GLuint gl;} d3d_texture;
 typedef struct d3d_device d3d_device;
 typedef struct d3d_surface {
-    d3d_device *dev; uint32_t width,height,format,usage,multisample,face,level;
+    d3d_device *dev; uint32_t width,height,format,usage,multisample,face,level,msrtt;
     const d3d_format *fmt; d3d_texture *container; GLuint gl;
 } d3d_surface;
-struct d3d_device {d3d_surface *rt[4],*ds; int fbo_dirty;};
+struct d3d_device {d3d_surface *rt[4],*ds,*backbuffer,*auto_depth; int fbo_dirty,bb_invalidate_pending; uint32_t pp[14],frame;};
 static d3d_device device;
 #define RDEV (&device)
-static GLuint fbo,read_fbo,upload_unit=7;
+static GLuint fbo,read_fbo,upload_unit=7,vao,unit_tex[32],unit_sampler[32];
+static GLenum unit_target[32];
+static int active_unit,gl_stencil_used;
+static d3d_surface *scene_color,*scene_depth;
+void d3d_shader_forget_current(void) {}
 static int raster_state_valid,fb_buf_count;
+typedef struct {d3d_surface *color[4],*depth;} gl_targets;
+static uint64_t bb_cancellations;
 typedef struct {GLuint tex; GLenum target; GLint level,layer;} fb_attachment;
 static d3d_format formats[]={{21,GL_RGBA8,1,0,0,0},{22,GL_RGBA8,1,0,0,0},
     {77,GL_DEPTH24_STENCIL8,0,1,1,0},{80,GL_DEPTH_COMPONENT16,0,1,0,0}};
@@ -107,6 +113,19 @@ static void check_samples(unsigned samples,GLuint program,GLuint array) {
         assert(inside[0]>250&&inside[1]>250&&inside[2]>250);
         assert(outside[0]>250&&outside[1]<5&&outside[2]<5);
         printf("PASS samples=%u: %u coverage pixels, %u scaled coverage pixels, depth copy and program restoration\n",samples,mixed,scaled);
+        scene_color=color;scene_depth=depth;device.backbuffer=large;device.auto_depth=large_depth;vao=array;
+        gles_fuse_promo=1;
+        assert(promotion_fused(RDEV));
+        GLint bound;glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING,&bound);assert(bound==(GLint)fbo);
+        assert(glGetError()==GL_NO_ERROR);scaled=read_color(large,pixels);assert(scaled>0);
+        d3d_gl_bind_targets(RDEV);glViewport(0,0,128,128);glEnable(GL_DEPTH_TEST);glDepthMask(1);glDepthFunc(GL_LESS);
+        glUseProgram(program);glBindVertexArray(array);glUniform1i(glGetUniformLocation(program,"full"),1);
+        glUniform1f(glGetUniformLocation(program,"z"),.5f);glUniform4f(glGetUniformLocation(program,"tint"),1,0,0,1);
+        glDrawArrays(GL_TRIANGLE_STRIP,0,4);read_color(large,pixels);
+        assert(inside[0]>250&&inside[1]>250&&inside[2]>250);
+        assert(outside[0]>250&&outside[1]<5&&outside[2]<5);
+        printf("PASS samples=%u: fused colour/depth promotion and UI occlusion\n",samples);
+        scene_color=scene_depth=device.backbuffer=device.auto_depth=NULL;
         device.rt[0]=NULL;device.ds=NULL;d3d_surface_free_gpu(large);d3d_surface_free_gpu(large_depth);
     } else printf("PASS samples=0: sharp single-sample control\n");
     device.rt[0]=NULL;device.ds=NULL;d3d_surface_free_gpu(color);d3d_surface_free_gpu(depth);

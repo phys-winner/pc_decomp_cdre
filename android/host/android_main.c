@@ -17,6 +17,37 @@
 #include <unistd.h>
 
 int crashday_game_main(const char *, const char *, const char *, int);
+/* Launcher choices are applied first; diagnostic marker files override them. */
+static void apply_renderer_options(void)
+{
+    static const struct {
+        const char *key, *env, *on, *off;
+        int choice;
+    } options[] = {
+        { "GLES_MSRTT_BB", "CRASHDAY_GLES_MSRTT_BB", "1", "0", 0 },
+        { "VK_BB_DONTCARE", "CRASHDAY_VK_BB_DONTCARE", "1", "0", 0 },
+        { "VK_DS_STORE_DC", "CRASHDAY_VK_DS_STORE_DC", "1", "0", 0 },
+        { "VK_PASS2_DEPTH_CLEAR", "CRASHDAY_VK_PASS2_DEPTH_DC", "2", "0", 0 },
+        { "GLES_STENCIL_CLEAR", "CRASHDAY_GLES_STENCIL_CLEAR", "1", "0", 1 },
+    };
+    for (unsigned i = 0; i < sizeof options / sizeof options[0]; ++i) {
+        char name[80];
+        snprintf(name, sizeof name, "PORT_OPTION_%s", options[i].key);
+        const char *value = getenv(name), *mapped = NULL;
+        if (!value) continue;
+        if (options[i].choice) {
+            if (strcmp(value, "on") == 0) mapped = options[i].on;
+            else if (strcmp(value, "off") == 0) mapped = options[i].off;
+        } else {
+            if (strcmp(value, "1") == 0 || strcmp(value, "true") == 0) mapped = options[i].on;
+            else if (strcmp(value, "0") == 0 || strcmp(value, "false") == 0) mapped = options[i].off;
+        }
+        if (!mapped) continue;
+        setenv(options[i].env, mapped, 1);
+        void_log("[gl] option %s=%s -> %s=%s", name, value, options[i].env, mapped);
+    }
+}
+
 static ANativeWindow *window;
 static pthread_mutex_t window_lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t window_cond = PTHREAD_COND_INITIALIZER;
@@ -512,15 +543,40 @@ JNIEXPORT jint JNICALL Java_org_crashday_port_GameActivity_nativeStart(JNIEnv *e
         setenv("VOID_COUNT_THUNKS", "1", 1);
     /* <data>/dump-frames and <data>/trace-frame hold one decimal (VOID_DUMP_FRAMES /
      * VOID_TRACE_FRAME). Absent files leave the stock path alone. */
+    apply_renderer_options();
     static const char *const diag_env[][2] = {
         { "dump-frames", "VOID_DUMP_FRAMES" },
         { "trace-frame", "VOID_TRACE_FRAME" },
         { "vk-texture-workarounds", "VOID_VK_TEXTURE_WORKAROUNDS" },
         { "gles-version", "CRASHDAY_GLES_VERSION" },
+        { "gles-stencil-clear", "CRASHDAY_GLES_STENCIL_CLEAR" },
+        { "gles-ff-alpha", "CRASHDAY_GLES_FF_ALPHA" },
+        { "gles-msrtt", "CRASHDAY_GLES_MSRTT" },
+        { "gles-invalidate", "CRASHDAY_GLES_INVALIDATE" },
+        { "gles-fuse-promo", "CRASHDAY_GLES_FUSE_PROMO" },
         { "vk-clear-on-load", "CRASHDAY_VK_CLEAR_ON_LOAD" },
         { "d3dx-math", "CRASHDAY_D3DX_MATH" },
         { "d3dx-textures", "CRASHDAY_D3DX_TEXTURES" },
         { "audio-cpus", "CRASHDAY_AUDIO_CPUS" },
+        { "ui-depth", "CRASHDAY_UI_DEPTH" },
+        { "vk-prewarm", "CRASHDAY_VK_PREWARM" },
+        { "vk-slots", "CRASHDAY_VK_SLOTS" },
+        { "vk-ff-spec", "CRASHDAY_VK_FF_SPEC" },
+        { "vk-up-fast", "CRASHDAY_VK_UP_FAST" },
+        { "vk-eager-read", "CRASHDAY_VK_EAGER_READ" },
+        { "vk-pred-discard", "CRASHDAY_VK_PRED_DISCARD" },
+        { "vk-promo-1x", "CRASHDAY_VK_PROMO_1X" },
+        { "vk-promo-depth-clear", "CRASHDAY_VK_PROMO_DCLEAR" },
+        { "vk-blit-redirect", "CRASHDAY_VK_BLIT_REDIRECT" },
+        { "vk-scene-dontcare", "CRASHDAY_VK_SCENE_DONTCARE" },
+        { "vk-bb-dontcare", "CRASHDAY_VK_BB_DONTCARE" },
+        { "vk-zafter-diag", "CRASHDAY_VK_ZAFTER_DIAG" },
+        { "vk-pass2-depth-dc", "CRASHDAY_VK_PASS2_DEPTH_DC" },
+        { "vk-ds-store-dc", "CRASHDAY_VK_DS_STORE_DC" },
+        { "gles-bb-invalidate", "CRASHDAY_GLES_BB_INVALIDATE" },
+        { "gles-msrtt-bb", "CRASHDAY_GLES_MSRTT_BB" },
+        { "vk-blit-copy", "CRASHDAY_VK_BLIT_COPY" },
+        { "vk-ps-mediump", "CRASHDAY_VK_PS_MEDIUMP" },
     };
     for (unsigned di = 0; di < sizeof diag_env / sizeof diag_env[0]; ++di) {
         char diag_path[1100], value[32];

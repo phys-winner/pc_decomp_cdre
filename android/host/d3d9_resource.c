@@ -62,7 +62,11 @@ static void run_surface_free(void *args)
     }
     if (s->gl) {
         d3d_gl_forget_texture(s->gl);
-        if (s->multisample) glDeleteRenderbuffers(1, &s->gl);
+        if (s->multisample
+#ifdef D3DUSAGE_RESOLVE_ONLY
+            && (!s->msrtt || s->fmt->depth)
+#endif
+            ) glDeleteRenderbuffers(1, &s->gl);
         else glDeleteTextures(1, &s->gl);
     }
     free(s);
@@ -82,6 +86,11 @@ static void run_surface_create(void *args)
         if (!cdr_vk_surface_create(s)) s->gl = 0;
         return;
     }
+#ifdef D3DUSAGE_RESOLVE_ONLY
+    int implicit = d3d_gl_msrtt_create(s);
+    d3d_gl_msaa_log(s);
+    if (implicit) return;
+#endif
     if (s->multisample) {
         glGenRenderbuffers(1, &s->gl);
         glBindRenderbuffer(GL_RENDERBUFFER, s->gl);
@@ -156,7 +165,11 @@ GLuint d3d_surface_gl_texture(d3d_surface *s, GLenum *target, GLint *level, GLin
         *layer = (GLint)s->face;
         return s->container->gl;
     }
-    *target = s->multisample ? GL_RENDERBUFFER : GL_TEXTURE_2D;
+    *target = s->multisample
+#ifdef D3DUSAGE_RESOLVE_ONLY
+        && (!s->msrtt || s->fmt->depth)
+#endif
+        ? GL_RENDERBUFFER : GL_TEXTURE_2D;
     *level = 0;
     *layer = 0;
     return s->gl;
@@ -340,6 +353,7 @@ COM_METHOD(surf, LockRect, 4)
     uint32_t out = ARG(1), rect = ARG(2), flags = ARG(3);
     if (s->locked || s->multisample) return D3DERR_INVALIDCALL;
     if (!s->fmt) return D3DERR_INVALIDCALL;
+    d3d_gl_backbuffer_access(s);
     if (s->fmt->block_bytes) {
         void_log("[texture] LockRect %.4s texture=%08X size=%ux%u face=%u level=%u flags=%08X caller=%08X",
                  (const char *)&s->format, s->container ? s->container->com.guest : s->com.guest,
@@ -374,6 +388,7 @@ static void run_surface_upload(void *args)
 {
     const surface_upload_args *a = (const surface_upload_args *)args;
     d3d_surface *s = a->s;
+    d3d_gl_backbuffer_access(s);
     if (cdr_renderer_is_vulkan()) {
         void *owned = NULL;
         size_t size = 0;

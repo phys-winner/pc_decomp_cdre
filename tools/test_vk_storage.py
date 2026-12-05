@@ -9,7 +9,7 @@ from test_render_thread_cores import ROOT
 from tests.host_environment import CLANG, environment
 
 OUT = ROOT / "build/tests/vk_storage"
-NDK_INCLUDE = Path(os.environ["LOCALAPPDATA"]) / "Android/Sdk/ndk/27.2.12479018/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include"
+NDK_INCLUDE = Path(os.environ["LOCALAPPDATA"]) / "Android/Sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/windows-x86_64/sysroot/usr/include"
 
 
 class VkStorageTest(unittest.TestCase):
@@ -139,7 +139,7 @@ class VkStorageTest(unittest.TestCase):
         slot_reap = text[text.find("static int slot_begin(int index)"):]
         slot_reap = slot_reap[:slot_reap.find("vkBeginCommandBuffer")]
         self.assertLess(slot_reap.find("return 0;"), slot_reap.find("reap_retired();"))
-        blit = text[text.find("void cdr_vk_blit("):]
+        blit = text[text.find("int cdr_vk_blit("):]
         blit = blit[:blit.find("static int readback(")]
         self.assertIn("[vk] panvk 1:1 blit is a copy", blit)
         self.assertIn("kind_opened == 2 && !a->depth && !b->depth && a->image != b->image", blit)
@@ -196,8 +196,8 @@ class VkStorageTest(unittest.TestCase):
         self.assertIn("dst[13] = (float)stages;", text)
         frag = (ROOT / "android/host/shaders/ff.frag").read_text(encoding="utf-8")
         vert = (ROOT / "android/host/shaders/ff.vert").read_text(encoding="utf-8")
-        self.assertIn("layout(location = 1) in vec4 io_10_0;", frag)
-        self.assertIn("layout(location = 3) in vec4 io_5_0;", frag)
+        self.assertIn("layout(location = 1) in highp vec4 io_10_0;", frag)
+        self.assertIn("layout(location = 3) in highp vec4 io_5_0;", frag)
         self.assertIn("return texture(samp0, tc.xy);", frag)
         self.assertIn("return texture(samp7, tc.xy);", frag)
         self.assertNotIn("textureLod(", frag)
@@ -210,7 +210,9 @@ class VkStorageTest(unittest.TestCase):
         self.assertIn("layout(location = 1) out vec4 io_10_0;", vert)
         self.assertNotIn("layout(location = 0) out vec4 io_10_0;", vert)
         blob = (ROOT / "android/host/cdr_vk_ff.inc").read_text(encoding="utf-8")
-        self.assertIn("static const unsigned cdr_ff_vs_spv_len = 1836;", blob)
+        vs_body = blob.split("static const uint32_t cdr_ff_vs_spv[] =", 1)[1].split(";", 1)[0]
+        vs_words = re.findall(r"0x([0-9A-Fa-f]+)u", vs_body)
+        self.assertIn(f"static const unsigned cdr_ff_vs_spv_len = {len(vs_words)};", blob)
         self.assertIn("static const unsigned cdr_present_vs_spv_len = 566;", blob)
         self.assertIn("static const unsigned cdr_present_ps_spv_len = 155;", blob)
         ps_body = blob.split("static const uint32_t cdr_ff_ps_spv[] =", 1)[1].split(";", 1)[0]

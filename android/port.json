@@ -197,6 +197,94 @@
   },
   "options": [
     {
+      "key": "gles_msrtt_bb",
+      "type": "bool",
+      "default": "1",
+      "title": {
+        "en": "OpenGL ES: multisampled backbuffer (faster)",
+        "ru": "OpenGL ES: сглаживание буфера кадра (быстрее)"
+      },
+      "hint": {
+        "en": "Speeds up rendering. Turn off if the picture has artefacts.",
+        "ru": "Ускоряет отрисовку. Выключите при искажениях изображения."
+      }
+    },
+    {
+      "key": "vk_bb_dontcare",
+      "type": "bool",
+      "default": "1",
+      "title": {
+        "en": "Vulkan: faster frame start",
+        "ru": "Vulkan: ускоренное начало кадра"
+      },
+      "hint": {
+        "en": "Speeds up rendering. Turn off if the picture has artefacts.",
+        "ru": "Ускоряет отрисовку. Выключите при искажениях изображения."
+      }
+    },
+    {
+      "key": "vk_ds_store_dc",
+      "type": "bool",
+      "default": "1",
+      "title": {
+        "en": "Vulkan: faster depth storage",
+        "ru": "Vulkan: ускоренное сохранение глубины"
+      },
+      "hint": {
+        "en": "Speeds up rendering. Turn off if the picture has artefacts.",
+        "ru": "Ускоряет отрисовку. Выключите при искажениях изображения."
+      }
+    },
+    {
+      "key": "vk_pass2_depth_clear",
+      "type": "bool",
+      "default": "1",
+      "title": {
+        "en": "Vulkan: faster depth clearing",
+        "ru": "Vulkan: ускоренная очистка глубины"
+      },
+      "hint": {
+        "en": "Speeds up rendering. Turn off if the picture has artefacts.",
+        "ru": "Ускоряет отрисовку. Выключите при искажениях изображения."
+      }
+    },
+    {
+      "key": "gles_stencil_clear",
+      "type": "choice",
+      "default": "auto",
+      "title": {
+        "en": "OpenGL ES: stencil clearing",
+        "ru": "OpenGL ES: очистка трафарета"
+      },
+      "hint": {
+        "en": "Automatic picks the faster setting for your GPU.",
+        "ru": "Автоматически выбирает быстрый вариант для вашего GPU."
+      },
+      "choices": [
+        {
+          "value": "auto",
+          "title": {
+            "en": "Automatic (best for this GPU)",
+            "ru": "Автоматически (лучше для этого GPU)"
+          }
+        },
+        {
+          "value": "on",
+          "title": {
+            "en": "On",
+            "ru": "Включено"
+          }
+        },
+        {
+          "value": "off",
+          "title": {
+            "en": "Off",
+            "ru": "Выключено"
+          }
+        }
+      ]
+    },
+    {
       "key": "game_language",
       "type": "choice",
       "default": "system",

@@ -671,6 +671,7 @@ static void mirror_init(void *args)
     const mirror_init_args *a = (const mirror_init_args *)args;
     memcpy(mirror.pp, a->pp, sizeof mirror.pp);
     mirror.frame = a->frame;
+    mirror.bb_invalidate_pending = 0;
     mirror.auto_depth = a->auto_depth;
     mirror.in_scene = a->in_scene;
     mirror.fbo_dirty = 1;

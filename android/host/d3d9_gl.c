@@ -20,6 +20,42 @@ static int window_mode;
 static int egl_swap_interval = 1;   /* the game's request: D3DPRESENT_INTERVAL_IMMEDIATE asks for 0 */
 static int egl_swap_applied = -1;   /* the interval set on the current window surface; -1 = evaluate again */
 static float frame_limit = 60.0f;
+/* Render-thread observations stay sticky across devices and context resets. */
+static int gl_stencil_used;
+
+static int gles_stencil_clear(void)
+{
+    static int enabled = -1;
+    if (enabled < 0) {
+        const char *gles_renderer = (const char *)glGetString(GL_RENDERER);
+        /* No current context: leave the cached choice unresolved. */
+        if (!gles_renderer) return 0;
+        const char *value = getenv("CRASHDAY_GLES_STENCIL_CLEAR");
+        enabled = 0;
+        for (const char *p = gles_renderer; *p; ++p) {
+            const char *q = p, *word = "adreno";
+            while (*q && *word && tolower((unsigned char)*q) == *word) { ++q; ++word; }
+            if (!*word) { enabled = 1; break; }
+        }
+        if (value && *value) enabled = strcmp(value, "0") != 0;
+        char source[512];
+        if (value && *value) snprintf(source, sizeof source, "env");
+        else snprintf(source, sizeof source, "auto:%s", gles_renderer);
+        const char *alpha_env = getenv("CRASHDAY_GLES_FF_ALPHA");
+        void_log("[gl] H3: stencil_clear=%d (%s) ff_alpha=%d",
+            enabled, source, !alpha_env || strcmp(alpha_env, "0") != 0);
+    }
+    return enabled;
+}
+
+static void note_gl_stencil_use(void)
+{
+    if (!gl_stencil_used) {
+        gl_stencil_used = 1;
+        void_log("[gl] stencil used by the game");
+    }
+}
+
 extern uint32_t void_android_refresh_rate(int index) __attribute__((weak));
 
 /* The renderer asks for OpenGL ES 3.2 and accepts 3.1 or 3.0. Three functions it uses are
@@ -34,6 +70,20 @@ typedef void (GL_APIENTRY *gl_color_maski_fn)(GLuint, GLboolean, GLboolean, GLbo
 typedef void (GL_APIENTRY *gl_draw_bv_fn)(GLenum, GLsizei, GLenum, const void *, GLint);
 typedef void (GL_APIENTRY *gl_draw_range_bv_fn)(GLenum, GLuint, GLuint, GLsizei, GLenum, const void *, GLint);
 typedef void (GL_APIENTRY *gl_draw_instanced_bv_fn)(GLenum, GLsizei, GLenum, const void *, GLsizei, GLint);
+static PFNGLFRAMEBUFFERTEXTURE2DMULTISAMPLEEXTPROC msrtt_texture;
+static PFNGLRENDERBUFFERSTORAGEMULTISAMPLEEXTPROC msrtt_storage;
+static GLint msrtt_max_samples;
+static int gles_msrtt_bb(void);
+static int msaa_path_logged;
+
+void d3d_gl_msaa_log(const d3d_surface *s)
+{
+    if (!s->multisample || s->fmt->depth || msaa_path_logged) return;
+    msaa_path_logged = 1;
+    if (s->msrtt) void_log("[gl] MSAA: render-to-texture (EXT_multisampled_render_to_texture, %u samples)", s->multisample);
+    else void_log("[gl] MSAA: resolve path (%u samples, EXT unavailable, disabled, or target requires stored samples)", s->multisample);
+}
+
 static int gles_minor = 2;
 static gl_color_maski_fn color_maski_fn;
 static gl_draw_bv_fn draw_bv_fn;
@@ -497,9 +547,11 @@ static int gl_init(void)
     }
     if (window_mode) eglSwapInterval(egl_display, egl_swap_interval);
     atomic_store(&surface_live, window_mode);
-    void_log("[gl] %s / %s / %s (%s)", glGetString(GL_VENDOR), glGetString(GL_RENDERER), glGetString(GL_VERSION),
+    const char *gles_renderer = (const char *)glGetString(GL_RENDERER);
+    if (!gles_renderer) gles_renderer = "unknown";
+    void_log("[gl] %s / %s / %s (%s)", glGetString(GL_VENDOR), gles_renderer, glGetString(GL_VERSION),
         window_mode ? "window" : "pbuffer");
-    void_android_gpu_strings((const char *)glGetString(GL_RENDERER), (const char *)glGetString(GL_VERSION));
+    void_android_gpu_strings(gles_renderer, (const char *)glGetString(GL_VERSION));
     if (window_mode) {
         EGLint red = -1, alpha = -1;
         eglGetConfigAttrib(egl_display, egl_config, EGL_RED_SIZE, &red);
@@ -516,6 +568,19 @@ static int gl_init(void)
     gpu_profile_init(extensions);
     d3d_gl_limits.astc_ldr = extensions && strstr(extensions, "GL_KHR_texture_compression_astc_ldr") != NULL;
     find_anisotropy();
+#ifdef D3DUSAGE_RESOLVE_ONLY
+    (void)gles_msrtt_bb();
+    msrtt_texture = NULL; msrtt_storage = NULL; msrtt_max_samples = 0;
+    msaa_path_logged = 0;
+    const char *msrtt_env = getenv("CRASHDAY_GLES_MSRTT");
+    if (!ignore_extensions && (!msrtt_env || strcmp(msrtt_env, "0")) &&
+        (has_extension(extensions, "GL_EXT_multisampled_render_to_texture") ||
+         has_extension(extensions, "GL_EXT_multisampled_render_to_texture2"))) {
+        msrtt_texture = (PFNGLFRAMEBUFFERTEXTURE2DMULTISAMPLEEXTPROC)eglGetProcAddress("glFramebufferTexture2DMultisampleEXT");
+        msrtt_storage = (PFNGLRENDERBUFFERSTORAGEMULTISAMPLEEXTPROC)eglGetProcAddress("glRenderbufferStorageMultisampleEXT");
+        if (msrtt_texture && msrtt_storage) glGetIntegerv(GL_MAX_SAMPLES_EXT, &msrtt_max_samples);
+    }
+#endif
     find_multisample_modes();
     void_log("[gl] limits: texture %u, 3D texture %u, draw buffers %u, ASTC %s, anisotropy %g", d3d_gl_limits.max_texture,
         d3d_gl_limits.max_3d_texture, d3d_gl_limits.max_draw_buffers, d3d_gl_limits.astc_ldr ? "yes" : "no", max_anisotropy);
@@ -599,6 +664,10 @@ static void attach(GLenum fb_target, GLenum attachment, d3d_surface *s)
     GLuint tex = d3d_surface_gl_texture(s, &target, &level, &layer);
     if (target == GL_RENDERBUFFER) glFramebufferRenderbuffer(fb_target, attachment, GL_RENDERBUFFER, tex);
     else if (target == GL_TEXTURE_3D) glFramebufferTextureLayer(fb_target, attachment, tex, level, layer);
+#ifdef D3DUSAGE_RESOLVE_ONLY
+    else if (s->msrtt && fb_target != GL_READ_FRAMEBUFFER)
+        msrtt_texture(fb_target, attachment, target, tex, level, (GLsizei)s->multisample);
+#endif
     else glFramebufferTexture2D(fb_target, attachment, target, tex, level);
 }
 
@@ -609,6 +678,7 @@ static GLenum depth_attachment(const d3d_surface *s)
 
 #define RDEV d3d_rt_device()
 static void attach_read(GLenum point, d3d_surface *source);
+static void release_draw_color(d3d_device *dev, d3d_surface *surface);
 
 /* ------------------------------------------------------------- tracing
  * VOID_TRACE_FRAME=N logs every target change, clear, draw and blit of frame
@@ -781,7 +851,7 @@ static void trace_dump(d3d_device *d, d3d_surface *s, const char *why)
  * tile), and the map set its depth surface ~290 times a frame: only real
  * changes reach GL. A deleted texture's name can come back, so deletion
  * forgets it (d3d_gl_forget_texture). */
-typedef struct { GLuint tex; GLenum target; GLint level, layer; } fb_attachment;
+typedef struct { GLuint tex; GLenum target; GLint level, layer; GLsizei samples; } fb_attachment;
 static fb_attachment fb_color[4] = { { FB_UNKNOWN, 0, 0, 0 }, { FB_UNKNOWN, 0, 0, 0 }, { FB_UNKNOWN, 0, 0, 0 },
                                      { FB_UNKNOWN, 0, 0, 0 } };
 static fb_attachment fb_depth = { FB_UNKNOWN, 0, 0, 0 };
@@ -793,12 +863,15 @@ static fb_attachment attachment_of(d3d_surface *s)
 {
     fb_attachment a = { 0, GL_TEXTURE_2D, 0, 0 };
     if (s) a.tex = d3d_surface_gl_texture(s, &a.target, &a.level, &a.layer);
+#ifdef D3DUSAGE_RESOLVE_ONLY
+    if (s && (a.target == GL_RENDERBUFFER || s->msrtt)) a.samples = (GLsizei)s->multisample;
+#endif
     return a;
 }
 
 static int same_attachment(fb_attachment a, fb_attachment b)
 {
-    return a.tex == b.tex && a.target == b.target && a.level == b.level && a.layer == b.layer;
+    return a.tex == b.tex && a.target == b.target && a.level == b.level && a.layer == b.layer && a.samples == b.samples;
 }
 
 static void put_attachment(GLenum point, fb_attachment a)
@@ -806,6 +879,9 @@ static void put_attachment(GLenum point, fb_attachment a)
     if (!a.tex) glFramebufferTexture2D(GL_FRAMEBUFFER, point, GL_TEXTURE_2D, 0, 0);
     else if (a.target == GL_RENDERBUFFER) glFramebufferRenderbuffer(GL_FRAMEBUFFER, point, GL_RENDERBUFFER, a.tex);
     else if (a.target == GL_TEXTURE_3D) glFramebufferTextureLayer(GL_FRAMEBUFFER, point, a.tex, a.level, a.layer);
+#ifdef D3DUSAGE_RESOLVE_ONLY
+    else if (a.samples) msrtt_texture(GL_FRAMEBUFFER, point, a.target, a.tex, a.level, a.samples);
+#endif
     else glFramebufferTexture2D(GL_FRAMEBUFFER, point, a.target, a.tex, a.level);
 }
 
@@ -818,6 +894,47 @@ void d3d_gl_forget_texture(GLuint tex)
 
 static d3d_surface *scene_color, *scene_depth;
 static int scene_phase, scene_promoted;
+static uint64_t post_promotion_draws, post_promotion_frame_draws, post_promotion_max;
+static unsigned post_promotion_presents;
+static int post_promotion_seen;
+
+static void note_post_promotion_draw(d3d_device *d)
+{
+    if (scene_promoted && d->st.rs[7] && d->auto_depth && d->ds == d->auto_depth) {
+        ++post_promotion_frame_draws;
+        post_promotion_seen = 1;
+    }
+}
+
+static void post_promotion_present(void)
+{
+    post_promotion_draws += post_promotion_frame_draws;
+    if (post_promotion_frame_draws > post_promotion_max) post_promotion_max = post_promotion_frame_draws;
+    post_promotion_frame_draws = 0;
+    ++post_promotion_presents;
+    if (post_promotion_presents % 300 == 0) {
+        if (post_promotion_draws)
+            void_log("[gl] post-promotion depth-tested draws: %llu in last 300 frames (max %llu per frame)",
+                (unsigned long long)post_promotion_draws, (unsigned long long)post_promotion_max);
+        post_promotion_draws = post_promotion_max = 0;
+    }
+    if (post_promotion_presents == 600 && !post_promotion_seen)
+        void_log("[gl] post-promotion depth-tested draws: none in first 600 frames");
+}
+
+static int ui_depth_copy(void)
+{
+    static int mode;
+    if (!mode) {
+        const char *value = getenv("CRASHDAY_UI_DEPTH");
+        mode = 1;
+        if (value && (!strcmp(value, "copy") || !strcmp(value, "1"))) mode = 1;
+        else if (value && (!strcmp(value, "clear") || !strcmp(value, "2"))) mode = 2;
+        void_log("[gl] ui depth promotion: %s (%s)", mode == 1 ? "copy" : "clear",
+            cdr_renderer_is_vulkan() ? "vulkan" : "gles");
+    }
+    return mode == 1;
+}
 static _Atomic uint64_t scene_ui_scale_bits = 0x3F8000003F800000ull;
 
 static void publish_ui_scale(d3d_device *d)
@@ -842,6 +959,31 @@ static d3d_surface *ui_surface(d3d_device *d, d3d_surface *surface)
 
 typedef struct { d3d_surface *color[4], *depth; } gl_targets;
 
+static uint64_t bb_invalidations, bb_cancellations;
+
+static void cancel_backbuffer_invalidate(d3d_surface *s)
+{
+    d3d_device *d = RDEV;
+    if (d && s && s == d->backbuffer && d->bb_invalidate_pending) {
+        d->bb_invalidate_pending = 0;
+        ++bb_cancellations;
+    }
+}
+
+static void run_backbuffer_access(void *args)
+{
+    cancel_backbuffer_invalidate(*(d3d_surface **)args);
+}
+
+void d3d_gl_backbuffer_access(d3d_surface *s)
+{
+    if (cdr_renderer_is_vulkan()) return;
+    if (d3d_rt_executing()) { cancel_backbuffer_invalidate(s); return; }
+    if (!s || !s->dev || s != s->dev->backbuffer) return;
+    if (g_d3d_device) d3d_rt_sync_state(g_d3d_device);
+    d3d_rt_call(run_backbuffer_access, &s, sizeof s);
+}
+
 static gl_targets draw_targets(d3d_device *d)
 {
     gl_targets targets;
@@ -857,6 +999,7 @@ static gl_targets draw_targets(d3d_device *d)
 /* GPU writes invalidate the derived levels even when the FBO binding is unchanged. */
 static void surface_written(d3d_surface *s)
 {
+    multisample_written(s);
     if (s && s->container && s->level == 0 && (s->container->usage & D3DUSAGE_AUTOGENMIPMAP))
         s->container->mips_dirty = 1;
 }
@@ -942,17 +1085,72 @@ void d3d_gl_ui_scale(float out[2])
     memcpy(out, &bits, sizeof bits);
 }
 
+/* Promotion runs with scene_phase == -1, so these are the full-size targets. */
+static void clear_ui_depth(d3d_device *d)
+{
+    d3d_surface *saved_rt[4], *saved_ds = d->ds;
+    uint32_t saved_viewport[4], saved_scissor = d->st.rs[174];
+    memcpy(saved_rt, d->rt, sizeof saved_rt);
+    memcpy(saved_viewport, d->st.viewport, sizeof saved_viewport);
+    d->rt[0] = d->backbuffer;
+    for (int i = 1; i < 4; ++i) d->rt[i] = NULL;
+    d->ds = d->auto_depth;
+    d->st.viewport[0] = d->st.viewport[1] = 0;
+    d->st.viewport[2] = d->backbuffer->width;
+    d->st.viewport[3] = d->backbuffer->height;
+    d->st.rs[174] = 0;
+    d->fbo_dirty = 1;
+    if (cdr_renderer_is_vulkan()) {
+        cdr_vk_clear(d, 0, NULL, 2u | 4u, 0, 1.0f, 0);
+    } else {
+        d3d_gl_bind_targets(d);
+        glDisable(GL_SCISSOR_TEST);
+        glDepthMask(GL_TRUE);
+        glClearDepthf(1.0f);
+        GLbitfield mask = GL_DEPTH_BUFFER_BIT;
+        if (gles_stencil_clear() && d->auto_depth->fmt && d->auto_depth->fmt->stencil) {
+            glStencilMask(0xFF);
+            glClearStencil(0);
+            mask |= GL_STENCIL_BUFFER_BIT;
+        }
+        glClear(mask);
+        surface_written(d->auto_depth);
+        raster_state_valid = 0;
+    }
+    memcpy(d->rt, saved_rt, sizeof saved_rt);
+    d->ds = saved_ds;
+    memcpy(d->st.viewport, saved_viewport, sizeof saved_viewport);
+    d->st.rs[174] = saved_scissor;
+    d->fbo_dirty = 1;
+}
+
 static void gl_ui_pass(int enabled)
 {
     d3d_device *d = RDEV;
+    if (d && cdr_renderer_is_vulkan()) cdr_vk_ui_phase(enabled);
+    if (d && !cdr_renderer_is_vulkan()) promotion_config();
     if (!d || !scene_color) return;
+    int copy_depth = ui_depth_copy();
     if (cdr_renderer_is_vulkan()) {
         if (enabled && !scene_phase && !scene_promoted) {
             scene_phase = -1;
             uint32_t sr[4] = {0, 0, scene_color->width, scene_color->height};
             uint32_t dr[4] = {0, 0, d->backbuffer->width, d->backbuffer->height};
-            cdr_vk_blit(scene_color, sr, d->backbuffer, dr, 2);
-            if (scene_depth && d->auto_depth) cdr_vk_blit(scene_depth, sr, d->auto_depth, dr, 1);
+            int promoted = cdr_vk_promote_ui(scene_color, scene_depth, d->backbuffer, d->auto_depth, sr, dr, copy_depth);
+            if (promoted < 0) {
+                scene_phase = 0;
+                publish_ui_scale(d);
+                return;
+            }
+            if (!promoted) {
+                if (!cdr_vk_blit(scene_color, sr, d->backbuffer, dr, 2)) {
+                    scene_phase = 0;
+                    publish_ui_scale(d);
+                    return;
+                }
+                if (d->auto_depth && !cdr_vk_promote_depth(scene_depth, sr, d->auto_depth, dr, copy_depth))
+                    clear_ui_depth(d);
+            }
             scene_phase = 1;
             scene_promoted = 1;
         } else if (enabled) scene_phase = 1;
@@ -964,13 +1162,29 @@ static void gl_ui_pass(int enabled)
         scene_phase = -1;
         uint32_t sr[4] = {0, 0, scene_color->width, scene_color->height};
         uint32_t dr[4] = {0, 0, d->backbuffer->width, d->backbuffer->height};
-        if (!fsr1_upscale(scene_color, d->backbuffer))
-            d3d_gl_blit(scene_color, sr, d->backbuffer, dr, 2);
-        if (scene_depth && d->auto_depth)
-            d3d_gl_blit(scene_depth, sr, d->auto_depth, dr, 1);
+        int full_ui = d->rt[0] == d->backbuffer && d->ds == d->auto_depth &&
+            !d->rt[1] && !d->rt[2] && !d->rt[3] &&
+            (!d->auto_depth || (d->auto_depth->width == dr[2] && d->auto_depth->height == dr[3])) &&
+            (!scene_depth || (scene_depth->width == sr[2] && scene_depth->height == sr[3]));
+        promotion_discard = full_ui;
+        int fused = copy_depth && !fsr1_enabled && promotion_fused(d);
+        if (!fused) {
+            if (full_ui) {
+                d->fbo_dirty = 1;
+                d3d_gl_bind_targets(d);
+                promotion_invalidate(GL_FRAMEBUFFER, 1, !copy_depth || scene_depth ? d->auto_depth : NULL);
+            }
+            if (!fsr1_upscale(scene_color, d->backbuffer))
+                d3d_gl_blit(scene_color, sr, d->backbuffer, dr, 2);
+            if (d->auto_depth) {
+                if (!copy_depth || (scene_depth && scene_depth->msrtt)) clear_ui_depth(d);
+                else if (scene_depth) d3d_gl_blit(scene_depth, sr, d->auto_depth, dr, 1);
+            }
+            d->fbo_dirty = 1;
+        }
+        promotion_discard = 0;
         scene_phase = 1;
         scene_promoted = 1;
-        d->fbo_dirty = 1;
     } else if (enabled) scene_phase = 1;
     else scene_phase = 0;
     publish_ui_scale(d);
@@ -988,6 +1202,8 @@ void d3d_gl_ui_pass(int enabled)
 
 static void scene_destroy(void)
 {
+    multisample_written(scene_color);
+    multisample_written(scene_depth);
     d3d_surface_free_gpu(scene_color);
     d3d_surface_free_gpu(scene_depth);
     scene_color = scene_depth = NULL;
@@ -1001,15 +1217,17 @@ static void gl_resize_scene(uint32_t percent)
     if (cdr_renderer_is_vulkan()) {
         const char *upscaler = getenv("CRASHDAY_UPSCALER");
         atomic_store_explicit(&fsr1_status, upscaler && !strcmp(upscaler, "fsr1") ? -1 : 0, memory_order_release);
-        if (percent == 100 || !d || !d->backbuffer) { publish_ui_scale(d); return; }
+        if (percent == 100 || !d || !d->backbuffer) { cdr_vk_configure_ui(d, NULL, percent); publish_ui_scale(d); return; }
         uint32_t scene_samples = d->backbuffer->multisample;
         scene_color = d3d_surface_create_gpu(d, d->backbuffer->width * percent / 100,
             d->backbuffer->height * percent / 100, d->backbuffer->format, D3DUSAGE_RENDERTARGET, D3DPOOL_DEFAULT, scene_samples);
         if (!scene_color) void_fatal("Cannot allocate the scaled 3D render target");
         if (d->auto_depth)
             scene_depth = d3d_surface_create_gpu(d, scene_color->width, scene_color->height,
-                d->auto_depth->format, D3DUSAGE_DEPTHSTENCIL, D3DPOOL_DEFAULT, scene_samples);
+                d->auto_depth->format, D3DUSAGE_DEPTHSTENCIL | (ui_depth_copy() ? CDR_VK_DEPTH_SOURCE_USAGE : 0),
+                D3DPOOL_DEFAULT, scene_samples);
         if (d->auto_depth && !scene_depth) void_fatal("Cannot allocate the scaled 3D depth buffer");
+        cdr_vk_configure_ui(d, scene_color, percent);
         publish_ui_scale(d);
         void_log("[vk] 3D target %ux%u, UI backbuffer %ux%u", scene_color->width, scene_color->height,
             d->backbuffer->width, d->backbuffer->height);
@@ -1026,11 +1244,19 @@ static void gl_resize_scene(uint32_t percent)
         if (!scene_samples) { fsr1_enabled = 0; atomic_store_explicit(&fsr1_status, -1, memory_order_release); }
     }
     scene_color = d3d_surface_create_gpu(d, d->backbuffer->width * percent / 100,
-        d->backbuffer->height * percent / 100, d->backbuffer->format, D3DUSAGE_RENDERTARGET, D3DPOOL_DEFAULT, scene_samples);
+        d->backbuffer->height * percent / 100, d->backbuffer->format, D3DUSAGE_RENDERTARGET
+#ifdef D3DUSAGE_RESOLVE_ONLY
+            | (d->backbuffer->resolve_only && !ui_depth_copy() ? D3DUSAGE_RESOLVE_ONLY : 0)
+#endif
+            , D3DPOOL_DEFAULT, scene_samples);
     if (!scene_color) void_fatal("Cannot allocate the scaled 3D render target");
     if (d->auto_depth)
         scene_depth = d3d_surface_create_gpu(d, scene_color->width, scene_color->height,
-            d->auto_depth->format, D3DUSAGE_DEPTHSTENCIL, D3DPOOL_DEFAULT, scene_samples);
+            d->auto_depth->format, D3DUSAGE_DEPTHSTENCIL
+#ifdef D3DUSAGE_RESOLVE_ONLY
+            | (d->auto_depth->resolve_only && !ui_depth_copy() ? D3DUSAGE_RESOLVE_ONLY : 0)
+#endif
+            , D3DPOOL_DEFAULT, scene_samples);
     if (d->auto_depth && !scene_depth) void_fatal("Cannot allocate the scaled 3D depth buffer");
     d->fbo_dirty = 1;
     raster_state_valid = 0;
@@ -1103,7 +1329,7 @@ static void bind_draw_targets(d3d_device *dev, const gl_targets *targets)
     GLenum point = depth ? depth_attachment(depth) : 0;
     d3d_surface *rt0 = targets->color[0];
     if (!depth && fb_depth_point != FB_UNKNOWN && fb_depth_point && fb_depth.tex != FB_UNKNOWN && rt0 &&
-        fb_depth_w >= rt0->width && fb_depth_h >= rt0->height) {
+        fb_depth_w >= rt0->width && fb_depth_h >= rt0->height && !rt0->multisample && !fb_depth.samples) {
         /* No depth surface: keep the last one attached while it covers the
          * colour target. Depth and stencil tests and clears all check d->ds,
          * so it is neither read nor written; detaching it would end the
@@ -1128,6 +1354,20 @@ static void bind_draw_targets(d3d_device *dev, const gl_targets *targets)
     }
     GLenum status = changed ? glCheckFramebufferStatus(GL_FRAMEBUFFER) : GL_FRAMEBUFFER_COMPLETE;
     if (status != GL_FRAMEBUFFER_COMPLETE) {
+#ifdef D3DUSAGE_RESOLVE_ONLY
+        int implicit = 0;
+        for (int i = 0; i < 4; ++i) if (targets->color[i] && targets->color[i]->msrtt) implicit = 1;
+        if (depth && depth->msrtt) implicit = 1;
+        if (implicit) {
+            /* Consume the failed-FBO error before allocating replacement storage. */
+            while (glGetError() != GL_NO_ERROR) {}
+            msrtt_fallback(depth);
+            for (int i = 0; i < 4; ++i) msrtt_fallback(targets->color[i]);
+            dev->fbo_dirty = 1;
+            bind_draw_targets(dev, targets);
+            return;
+        }
+#endif
         static int warned;
         if (warned++ < 20)
             void_log("[gl] framebuffer incomplete %04X: rt0 %ux%u fmt %u, ds %ux%u fmt %u", status,
@@ -1141,6 +1381,34 @@ void d3d_gl_bind_targets(d3d_device *dev)
 {
     gl_targets targets = draw_targets(dev);
     bind_draw_targets(dev, &targets);
+}
+
+/* Called only after binding an actual draw or colour-clear target. Other
+ * binds (copies, depth-only clears, restoration) must not start this pass. */
+static void consume_backbuffer_invalidate(d3d_device *dev, const gl_targets *targets)
+{
+    if (!dev->bb_invalidate_pending) return;
+    d3d_surface *bb = dev->backbuffer;
+    int bound = 0;
+    for (int i = 0; i < 4; ++i) if (bb && targets->color[i] == bb) bound = 1;
+    if (!bound) return;
+    dev->bb_invalidate_pending = 0;
+    fb_attachment original = attachment_of(bb);
+    if (dev->pp[6] != 1 || !bb->multisample || !original.tex || original.target != GL_RENDERBUFFER) return;
+    GLenum color = GL_COLOR_ATTACHMENT0;
+    if (same_attachment(original, fb_color[0])) {
+        glInvalidateFramebuffer(GL_DRAW_FRAMEBUFFER, 1, &color);
+    } else {
+        /* A backbuffer in another MRT slot still discards only its original
+         * renderbuffer. Never discard an unrelated RT or a resolved copy. */
+        multisample_framebuffers();
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, multisample_draw_fbo);
+        attach(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, bb);
+        glInvalidateFramebuffer(GL_DRAW_FRAMEBUFFER, 1, &color);
+        attach(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, NULL);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo);
+    }
+    ++bb_invalidations;
 }
 
 /* --------------------------------------------------------------- state */
@@ -1988,9 +2256,12 @@ static int gl_draw(d3d_device *d, uint32_t primitive, uint32_t start_vertex, uin
     uint32_t prim_count, int indexed, uint32_t base_vertex, uint32_t start_index, uint32_t min_index,
     const void *up_vertices, uint32_t up_stride, uint32_t up_vertex_bytes, const void *up_indices, int up_index32)
 {
-    if (cdr_renderer_is_vulkan())
-        return cdr_vk_draw(d, primitive, start_vertex, vertex_count, prim_count, indexed, base_vertex,
+    if (cdr_renderer_is_vulkan()) {
+        int drawn = cdr_vk_draw(d, primitive, start_vertex, vertex_count, prim_count, indexed, base_vertex,
             start_index, min_index, up_vertices, up_stride, up_indices, up_index32);
+        if (drawn) note_post_promotion_draw(d);
+        return drawn;
+    }
     (void)prim_count; (void)min_index; (void)up_vertex_bytes;
     ++draw_calls;
     d3d_shader *vs = (d3d_shader *)d->st.vs, *ps = (d3d_shader *)d->st.ps;
@@ -2000,8 +2271,11 @@ static int gl_draw(d3d_device *d, uint32_t primitive, uint32_t start_vertex, uin
     if (vs && d3d_decl_element((const d3d_decl *)d->st.decl, 9, 0)) vs = NULL;
     gl_targets targets = draw_targets(d);
     bind_draw_targets(d, &targets);
+    consume_backbuffer_invalidate(d, &targets);
+    msrtt_reclear_depth(d, &targets, 0);
     uint32_t viewport[4];
     ui_rect(d, d->st.viewport, viewport);
+    if (d->st.rs[52]) note_gl_stencil_use();
     apply_draw_state(d, targets.depth, viewport);
     int attr_count;
     const int *attr_usage, *attr_index, *ps_types, *vs_types;
@@ -2393,6 +2667,7 @@ static int gl_draw(d3d_device *d, uint32_t primitive, uint32_t start_vertex, uin
         }
     }
     for (int i = 0; i < 4; ++i) surface_written(targets.color[i]);
+    if (d->st.rs[7] && d->st.rs[14]) surface_written(targets.depth);
     /* GL errors stay set until read: present checks once per frame, a traced
      * draw at once (a per-draw glGetError is a driver entry ~430 times a frame). */
     if (e) {
@@ -2434,6 +2709,9 @@ static int gl_draw(d3d_device *d, uint32_t primitive, uint32_t start_vertex, uin
         }
         free(after);
     }
+    if (msrtt_split_device == d && msrtt_split_frame == d->frame && msrtt_z_after &&
+        d->st.rs[7] && msrtt_bb_bound(d, &targets)) ++msrtt_dz_after;
+    note_post_promotion_draw(d);
     return 1;
 }
 
@@ -2488,6 +2766,7 @@ void d3d_gl_clear_rects(d3d_device *d, uint32_t count, const int32_t *rects, uin
         cdr_vk_clear(d, count, rects, flags, color, z, stencil);
         return;
     }
+    if ((flags & 4u) || d->st.rs[52]) note_gl_stencil_use();
     raster_state_valid = 0;
     d3d_gl_bind_targets(d);
     if (tracing(d)) void_log("[trace] clear flags %X color %08X z %g stencil %u rects %u", flags, color, z, stencil, count);
@@ -2499,8 +2778,14 @@ void d3d_gl_clear_rects(d3d_device *d, uint32_t count, const int32_t *rects, uin
         glClearColor(((color >> 16) & 255) / 255.0f, ((color >> 8) & 255) / 255.0f, (color & 255) / 255.0f, (color >> 24) / 255.0f);
     }
     if ((flags & 2u) && d->ds) { mask |= GL_DEPTH_BUFFER_BIT; glDepthMask(GL_TRUE); glClearDepthf(z); }
-    if ((flags & 4u) && d->ds && d->ds->fmt && d->ds->fmt->stencil) { mask |= GL_STENCIL_BUFFER_BIT; glStencilMask(0xFF); glClearStencil((GLint)stencil); }
+    int unused_stencil = gles_stencil_clear() && (flags & 2u) && d->ds && d->ds->fmt && d->ds->fmt->stencil && !gl_stencil_used;
+    if (((flags & 4u) || unused_stencil) && d->ds && d->ds->fmt && d->ds->fmt->stencil) {
+        mask |= GL_STENCIL_BUFFER_BIT;
+        glStencilMask(0xFF);
+        glClearStencil((GLint)((flags & 4u) ? stencil : 0));
+    }
     if (!mask) return;
+    int cleared = 0;
     /* The cleared area is the viewport, narrowed by the scissor and rects. */
     int vx = (int)d->st.viewport[0], vy = (int)d->st.viewport[1];
     int vx2 = vx + (int)d->st.viewport[2], vy2 = vy + (int)d->st.viewport[3];
@@ -2516,7 +2801,15 @@ void d3d_gl_clear_rects(d3d_device *d, uint32_t count, const int32_t *rects, uin
     if (!count || !rects) {
         if (vx2 > vx && vy2 > vy) {
             ui_scissor(d, vx, vy, vx2 - vx, vy2 - vy);
+            if (mask & GL_COLOR_BUFFER_BIT) {
+                gl_targets targets = draw_targets(d);
+                consume_backbuffer_invalidate(d, &targets);
+            }
+            gl_targets msrtt_targets = draw_targets(d);
+            msrtt_reclear_depth(d, &msrtt_targets, d->backbuffer && (mask & GL_DEPTH_BUFFER_BIT) &&
+                vx <= 0 && vy <= 0 && vx2 >= (int)d->backbuffer->width && vy2 >= (int)d->backbuffer->height);
             glClear(mask);
+            cleared = 1;
         }
     } else {
         for (uint32_t i = 0; i < count; ++i) {
@@ -2528,11 +2821,30 @@ void d3d_gl_clear_rects(d3d_device *d, uint32_t count, const int32_t *rects, uin
             if (y2 > vy2) y2 = vy2;
             if (x2 <= x1 || y2 <= y1) continue;
             ui_scissor(d, x1, y1, x2 - x1, y2 - y1);
+            if (mask & GL_COLOR_BUFFER_BIT) {
+                gl_targets targets = draw_targets(d);
+                consume_backbuffer_invalidate(d, &targets);
+            }
+            gl_targets msrtt_targets = draw_targets(d);
+            msrtt_reclear_depth(d, &msrtt_targets, d->backbuffer && (mask & GL_DEPTH_BUFFER_BIT) &&
+                x1 <= 0 && y1 <= 0 && x2 >= (int)d->backbuffer->width && y2 >= (int)d->backbuffer->height);
             glClear(mask);
+            cleared = 1;
         }
     }
     glDisable(GL_SCISSOR_TEST);
-    if (flags & 1u) targets_written(d);
+    if (mask & GL_STENCIL_BUFFER_BIT) glStencilMask(d->st.rs[59]);
+    if (unused_stencil && cleared) {
+        static int logged;
+        if (!logged) {
+            logged = 1;
+            void_log("[gl] depth clears also clear the unused stencil");
+        }
+    }
+    if (cleared) {
+        if (flags & 1u) targets_written(d);
+        if (flags & 2u) surface_written(ui_surface(d, d->ds));
+    }
 }
 
 typedef struct { uint32_t count, flags, color, stencil; float z; } clear_args;
@@ -2555,11 +2867,33 @@ void d3d_gl_clear(d3d_device *d, uint32_t count, uint32_t rects, uint32_t flags,
 }
 
 /* -------------------------------------------------------- blits and reads */
+/* Keep StretchRect scene coordinates identical for both rendering backends. */
+static d3d_surface *blit_surface(d3d_device *dev, d3d_surface *surface,
+    const uint32_t **rect, uint32_t scaled[4])
+{
+    d3d_surface *target = dev ? ui_surface(dev, surface) : surface;
+    if (target != surface) {
+        for (int i = 0; i < 4; ++i) scaled[i] = (uint32_t)lround((double)(int32_t)(*rect)[i] *
+            (i & 1 ? (double)target->height / surface->height : (double)target->width / surface->width));
+        *rect = scaled;
+    }
+    return target;
+}
+
 static void gl_blit(d3d_surface *src, const uint32_t *sr, d3d_surface *dst, const uint32_t *dr, uint32_t filter)
 {
+    cancel_backbuffer_invalidate(src);
+    cancel_backbuffer_invalidate(dst);
     note_gamma_frame(src, sr, dst, dr);
     if (cdr_renderer_is_vulkan()) {
-        cdr_vk_blit(src, sr, dst, dr, filter);
+        uint32_t source_rect[4], target_rect[4];
+        d3d_surface *source = src, *target = dst;
+        if (cdr_vk_blit_redirect_enabled()) {
+            source = blit_surface(RDEV, src, &sr, source_rect);
+            target = blit_surface(RDEV, dst, &dr, target_rect);
+            cdr_vk_note_blit_redirect(src, source, dst, target);
+        }
+        cdr_vk_blit(source, sr, target, dr, filter);
         return;
     }
     raster_state_valid = 0;
@@ -2585,24 +2919,14 @@ static void gl_blit(d3d_surface *src, const uint32_t *sr, d3d_surface *dst, cons
         else for (int i = 0; i < 4; ++i) if (dev->rt[i] == dst) slot = i;
     }
     uint32_t source_rect[4], target_rect[4];
-    d3d_surface *source = dev ? ui_surface(dev, src) : src, *target = dev ? ui_surface(dev, dst) : dst;
-    if (source != src) {
-        for (int i = 0; i < 4; ++i) source_rect[i] = (uint32_t)lround((double)(int32_t)sr[i] *
-            (i & 1 ? (double)source->height / src->height : (double)source->width / src->width));
-        sr = source_rect;
-    }
-    if (target != dst) {
-        for (int i = 0; i < 4; ++i) target_rect[i] = (uint32_t)lround((double)(int32_t)dr[i] *
-            (i & 1 ? (double)target->height / dst->height : (double)target->width / dst->width));
-        dr = target_rect;
-    }
-    src = source; dst = target;
+    src = blit_surface(dev, src, &sr, source_rect);
+    dst = blit_surface(dev, dst, &dr, target_rect);
     if (dst->multisample) {
         multisample_copy(src, sr, dst, dr, filter);
         surface_written(dst);
         return;
     }
-    src = multisample_resolve(src, 0);
+    src = multisample_resolve_read(src, 0);
     if (scene_phase == -1 && dev && dst == dev->backbuffer) {
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo);
         attach(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, dst);
@@ -2726,6 +3050,7 @@ int d3d_gl_read_rgba(d3d_surface *s, const uint32_t *r, float *out)
 /* The game's thread waits while the render thread writes the guest result. */
 static void gl_read_surface(d3d_surface *src, uint32_t dst_mem, uint32_t dst_pitch)
 {
+    cancel_backbuffer_invalidate(src);
     uint32_t w = src->width, h = src->height, rect[4] = { 0, 0, w, h };
     float *px = (float *)malloc((size_t)w * h * 16);
     if (!d3d_gl_read_rgba(src, rect, px)) {
@@ -2758,6 +3083,7 @@ void d3d_gl_read_surface(d3d_surface *src, uint32_t dst_mem, uint32_t dst_pitch)
 
 static void gl_fill(d3d_surface *dst, const uint32_t *r, uint32_t color)
 {
+    cancel_backbuffer_invalidate(dst);
     if (cdr_renderer_is_vulkan()) {
         d3d_device *d = RDEV;
         d3d_surface *target = d ? ui_surface(d, dst) : dst;
@@ -3015,7 +3341,7 @@ static void profile_cpu_frame(uint32_t frame)
  * same texture through another framebuffer otherwise still sees the clear. */
 static void release_draw_color(d3d_device *dev, d3d_surface *surface)
 {
-    if (!fbo || !surface || surface->multisample) return;
+    if (!fbo || !surface || (surface->multisample && !surface->msrtt)) return;
     GLenum target;
     GLint level, layer;
     GLuint tex = d3d_surface_gl_texture(surface, &target, &level, &layer);
@@ -3023,6 +3349,7 @@ static void release_draw_color(d3d_device *dev, d3d_surface *surface)
     int attached = 0;
     for (int i = 0; i < 4; ++i) if (fb_color[i].tex == tex) attached = 1;
     if (!attached) return;
+    msrtt_note_read(surface);
     glBindFramebuffer(GL_FRAMEBUFFER, fbo);
     for (int i = 0; i < 4; ++i) if (fb_color[i].tex == tex) {
         glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + (GLenum)i, GL_TEXTURE_2D, 0, 0);
@@ -3038,7 +3365,7 @@ static GLint window_image_loc = -1, window_origin_loc = -1, window_target_loc = 
 static int window_shader_present(d3d_surface *bb, int dx, int dy, int dw, int dh)
 {
     static int failed;
-    if (failed || !bb || bb->multisample || !bb->gl) return 0;
+    if (failed || !bb || (bb->multisample && !bb->msrtt) || !bb->gl) return 0;
     if (!window_program) {
         /* Sample, do not blit. A blit copies stored alpha. X8R8G8B8 keeps that
          * channel unused (swizzle GL_ONE) and the window config has alpha, so a
@@ -3125,8 +3452,38 @@ static int window_shader_present(d3d_surface *bb, int dx, int dy, int dw, int dh
     return 1;
 }
 
+/* Arm the next frame, preserving contents if an earlier read/write needs them.
+ * The EGL preserved-window-buffer handling remains independent. */
+static void invalidate_present_backbuffer(d3d_device *dev)
+{
+    static int configured, enabled;
+    if (!configured) {
+        const char *value = getenv("CRASHDAY_GLES_BB_INVALIDATE");
+        enabled = value && strcmp(value, "0") != 0;
+        configured = 1;
+        void_log("[gl] bb-invalidate=%d swap=%u", enabled, dev->pp[6]);
+    }
+    dev->bb_invalidate_pending = 0;
+    if (!enabled || dev->pp[6] != 1) return;
+    dev->bb_invalidate_pending = 1;
+    /* After swap this is the next window buffer, never the displayed image.
+     * Query each time because follow_window can replace the EGL surface. */
+    if (window_mode && egl_surface != EGL_NO_SURFACE) {
+        EGLint behavior = EGL_BUFFER_DESTROYED;
+        if (eglQuerySurface(egl_display, egl_surface, EGL_SWAP_BEHAVIOR, &behavior) &&
+            behavior == EGL_BUFFER_PRESERVED) {
+            GLenum color = GL_COLOR;
+            glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            glInvalidateFramebuffer(GL_FRAMEBUFFER, 1, &color);
+        }
+    }
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    dev->fbo_dirty = 1;
+}
+
 static void gl_present(d3d_device *dev)
 {
+    post_promotion_present();
     if (cdr_renderer_is_vulkan()) {
         cdr_vk_present(dev);
         scene_phase = scene_promoted = 0;
@@ -3145,7 +3502,8 @@ static void gl_present(d3d_device *dev)
     if (vb_upload_frame_bytes > vb_upload_peak_bytes) vb_upload_peak_bytes = vb_upload_frame_bytes;
     vb_upload_frame_bytes = 0;
     static struct timespec fps_start, cpu_start;
-    static uint64_t wait_start, draws_start, swap_start_ns, game_cpu_start, discards_start;
+    static uint64_t wait_start, draws_start, swap_start_ns, game_cpu_start, discards_start, bb_inv_start, bb_cancel_start;
+    static uint64_t msrtt_zclr_start, msrtt_dz_start, ms_resolve_start;
     static d3d_rt_stats_t rt_start;
     static uint32_t fps_frame;
     struct timespec now;
@@ -3172,14 +3530,19 @@ static void gl_present(d3d_device *dev)
         if (fps_start.tv_sec && frames)
             void_log("[gl] frame %u: %.1f fps; per frame %.1f ms wall, %.1f ms cpu, %.1f ms machine wait, %.0f draws, "
                 "%.1f ms swap; compact VB %.1f KiB/frame, %.1f calls/frame, %.1f KiB peak; sparse %llu draws %.1f MiB/frame saved; "
-                "depth discarded %.0f%%",
+                "depth discarded %.0f%% bb_inv=%llu bb_cancel=%llu msrtt_zclr=%llu dz_after=%llu ms_resolve=%llu",
                 dev->frame, frames / dt, 1000.0 * dt / frames, 1000.0 * game_cpu / frames,
                 (double)(wait - wait_start) / 1e6 / frames, (double)(draw_calls - draws_start) / frames,
                 (double)(swap_ns - swap_start_ns) / 1e6 / frames,
                 (double)vb_upload_bytes / 1024.0 / frames, (double)vb_upload_calls / frames,
                 (double)vb_upload_peak_bytes / 1024.0,
                 (unsigned long long)vb_sparse_calls, (double)vb_sparse_saved / (1024.0 * 1024.0) / frames,
-                100.0 * (double)(depth_discards - discards_start) / frames);
+                100.0 * (double)(depth_discards - discards_start) / frames,
+                (unsigned long long)(bb_invalidations - bb_inv_start),
+                (unsigned long long)(bb_cancellations - bb_cancel_start),
+                (unsigned long long)(msrtt_zclr - msrtt_zclr_start),
+                (unsigned long long)(msrtt_dz_after - msrtt_dz_start),
+                (unsigned long long)(ms_resolve - ms_resolve_start));
         if (fps_start.tv_sec && frames) void_thunk_stats(frames);
         if (fps_start.tv_sec && frames) {
             extern void void_mem_summary(char *out, size_t cap);
@@ -3194,6 +3557,11 @@ static void gl_present(d3d_device *dev)
         vb_upload_calls = vb_upload_bytes = vb_upload_peak_bytes = vb_sparse_calls = vb_sparse_saved = 0;
         draws_start = draw_calls;
         discards_start = depth_discards;
+        bb_inv_start = bb_invalidations;
+        bb_cancel_start = bb_cancellations;
+        msrtt_zclr_start = msrtt_zclr;
+        msrtt_dz_start = msrtt_dz_after;
+        ms_resolve_start = ms_resolve;
         swap_start_ns = swap_ns;
         fps_start = now;
         cpu_start = cpu;
@@ -3214,9 +3582,9 @@ static void gl_present(d3d_device *dev)
         fb_attachment automatic = attachment_of(dev->auto_depth);
         fb_attachment scene = attachment_of(scene_depth);
         if (same_attachment(automatic, fb_depth) || (scene_depth && same_attachment(scene, fb_depth))) {
-            GLenum which = fb_depth_point;
+            GLenum which[2] = { GL_DEPTH_ATTACHMENT, GL_STENCIL_ATTACHMENT };
             glBindFramebuffer(GL_FRAMEBUFFER, fbo);
-            glInvalidateFramebuffer(GL_FRAMEBUFFER, 1, &which);
+            glInvalidateFramebuffer(GL_FRAMEBUFFER, fb_depth_point == GL_DEPTH_STENCIL_ATTACHMENT ? 2 : 1, which);
             ++depth_discards;
         }
     }
@@ -3297,6 +3665,8 @@ static void gl_present(d3d_device *dev)
     } else {
         glFlush();
     }
+    msrtt_z_pending = msrtt_z_after = 0;
+    invalidate_present_backbuffer(dev);
     gpu_profile_end(dev->frame);
     profile_cpu_frame(dev->frame);
     dev->fbo_dirty = 1;

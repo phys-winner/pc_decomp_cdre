@@ -26,7 +26,11 @@
 !/android/**/*.cpp
 !/android/**/*.h
 !/android/**/*.inc
+!/android/host/shaders/ff.vert
+!/android/host/shaders/ui_promotion.frag
+!/android/host/shaders/blit.vert
 !/android/host/shaders/ff.frag
+!/android/host/shaders/ui_depth.frag
 !/android/**/*.java
 !/android/**/*.xml
 !/android/port.json
