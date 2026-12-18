@@ -3007,7 +3007,9 @@ L_15042FD0:
     _flag_k = FK_CMP;
     if (CMP_A(_flag_a, _flag_b)) goto L_15042FF4; /* 0x15042FD5: ja 0x15042ff4 */
 L_15042FD7:
-    eax = (uint32_t)((int32_t)eax * (int32_t)0x18u); /* 0x15042FD7: imul eax, eax, 0x18 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(eax), (uint32_t)(0x18u), 32, &_ov); /* 0x15042FD7: imul eax, eax, 0x18 */
+      eax = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     PUSH32(esp, eax); /* 0x15042FDA: push eax */
     RECOMP_CALL(sub_15048F2F); /* 0x15042FDB: call 0x15048f2f */
     RECOMP_FLAGS_IN();
@@ -3073,7 +3075,9 @@ L_15043029:
     _flag_k = FK_CMP;
     if (CMP_A(_flag_a, _flag_b)) goto L_1504304D; /* 0x1504302E: ja 0x1504304d */
 L_15043030:
-    eax = (uint32_t)((int32_t)eax * (int32_t)0x54u); /* 0x15043030: imul eax, eax, 0x54 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(eax), (uint32_t)(0x54u), 32, &_ov); /* 0x15043030: imul eax, eax, 0x54 */
+      eax = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     PUSH32(esp, eax); /* 0x15043033: push eax */
     RECOMP_CALL(sub_15048F2F); /* 0x15043034: call 0x15048f2f */
     RECOMP_FLAGS_IN();
@@ -10323,7 +10327,9 @@ L_15045231:
     if (5u) _cf = (((edx) >> 4) & 1u); /* 0x15045238: sar edx, 5 */
     if (5u) { _flag_a = recomp_flags_pack(((uint32_t)((int32_t)edx >> 5u)), _cf, 0, 0); _flag_b = 0; _flag_k = FK_EFLAGS; }
     edx = (uint32_t)((int32_t)edx >> 5u);
-    ecx = (uint32_t)((int32_t)eax * (int32_t)0x24u); /* 0x1504523B: imul ecx, eax, 0x24 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(eax), (uint32_t)(0x24u), 32, &_ov); /* 0x1504523B: imul ecx, eax, 0x24 */
+      ecx = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     eax = MEM32(edx * 4 + 0x150BEBC0); /* 0x1504523E: mov eax, dword ptr [edx*4 + 0x150bebc0] */
     /* cmp MEM8(eax + ecx + 0x4), LO8(ebx) */ /* 0x15045245: cmp byte ptr [eax + ecx + 4], bl */
     _flag_a = (uint32_t)(MEM8(eax + ecx + 0x4)) << 24; _flag_b = (uint32_t)(LO8(ebx)) << 24;
@@ -10354,7 +10360,9 @@ L_15045259:
     _flag_k = FK_CMP;
     if (CMP_AE(_flag_a, _flag_b)) goto L_15045442; /* 0x1504525F: jae 0x15045442 */
 L_15045265:
-    eax = (uint32_t)((int32_t)esi * (int32_t)5); /* 0x15045265: imul eax, esi, 5 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(esi), (uint32_t)(5), 32, &_ov); /* 0x15045265: imul eax, esi, 5 */
+      eax = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     PUSH32(esp, 1); /* 0x15045268: push 1 */
     _flag_a = (uint32_t)(eax); _flag_b = (uint32_t)(4);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
@@ -10406,7 +10414,9 @@ L_150452A0:
     if (5u) _cf = (((ecx) >> 4) & 1u); /* 0x150452A7: shr ecx, 5 */
     if (5u) { _flag_a = recomp_flags_pack((ecx >> 5u), _cf, 0, 0); _flag_b = 0; _flag_k = FK_EFLAGS; }
     ecx = ecx >> 5u; /* 0x150452A7: shr ecx, 5 */
-    eax = (uint32_t)((int32_t)eax * (int32_t)0x24u); /* 0x150452AA: imul eax, eax, 0x24 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(eax), (uint32_t)(0x24u), 32, &_ov); /* 0x150452AA: imul eax, eax, 0x24 */
+      eax = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(eax); _flag_b = (uint32_t)(MEM32(ecx * 4 + 0x150BEBC0));
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     eax = eax + MEM32(ecx * 4 + 0x150BEBC0); /* 0x150452AD: add eax, dword ptr [ecx*4 + 0x150bebc0] */
@@ -11913,7 +11923,9 @@ L_15045969:
     if (5u) _cf = (((edx) >> 4) & 1u); /* 0x15045970: sar edx, 5 */
     if (5u) { _flag_a = recomp_flags_pack(((uint32_t)((int32_t)edx >> 5u)), _cf, 0, 0); _flag_b = 0; _flag_k = FK_EFLAGS; }
     edx = (uint32_t)((int32_t)edx >> 5u);
-    ecx = (uint32_t)((int32_t)eax * (int32_t)0x24u); /* 0x15045973: imul ecx, eax, 0x24 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(eax), (uint32_t)(0x24u), 32, &_ov); /* 0x15045973: imul ecx, eax, 0x24 */
+      ecx = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     eax = MEM32(edx * 4 + 0x150BEBC0); /* 0x15045976: mov eax, dword ptr [edx*4 + 0x150bebc0] */
     /* cmp MEM8(eax + ecx + 0x4), LO8(ebx) */ /* 0x1504597D: cmp byte ptr [eax + ecx + 4], bl */
     _flag_a = (uint32_t)(MEM8(eax + ecx + 0x4)) << 24; _flag_b = (uint32_t)(LO8(ebx)) << 24;
@@ -11944,7 +11956,9 @@ L_15045991:
     _flag_k = FK_CMP;
     if (CMP_AE(_flag_a, _flag_b)) goto L_15045B7F; /* 0x15045997: jae 0x15045b7f */
 L_1504599D:
-    eax = (uint32_t)((int32_t)esi * (int32_t)5); /* 0x1504599D: imul eax, esi, 5 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(esi), (uint32_t)(5), 32, &_ov); /* 0x1504599D: imul eax, esi, 5 */
+      eax = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     PUSH32(esp, 1); /* 0x150459A0: push 1 */
     _flag_a = (uint32_t)(eax); _flag_b = (uint32_t)(4);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
@@ -11996,7 +12010,9 @@ L_150459D8:
     if (5u) _cf = (((ecx) >> 4) & 1u); /* 0x150459DF: shr ecx, 5 */
     if (5u) { _flag_a = recomp_flags_pack((ecx >> 5u), _cf, 0, 0); _flag_b = 0; _flag_k = FK_EFLAGS; }
     ecx = ecx >> 5u; /* 0x150459DF: shr ecx, 5 */
-    eax = (uint32_t)((int32_t)eax * (int32_t)0x24u); /* 0x150459E2: imul eax, eax, 0x24 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(eax), (uint32_t)(0x24u), 32, &_ov); /* 0x150459E2: imul eax, eax, 0x24 */
+      eax = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(eax); _flag_b = (uint32_t)(MEM32(ecx * 4 + 0x150BEBC0));
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     eax = eax + MEM32(ecx * 4 + 0x150BEBC0); /* 0x150459E5: add eax, dword ptr [ecx*4 + 0x150bebc0] */

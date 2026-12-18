@@ -977,6 +977,32 @@ JNIEXPORT jint JNICALL Java_org_crashday_port_GameActivity_nativeRaceWeapons(JNI
     return available;
 }
 
+#ifdef CRASHDAY_PGO_TRAINING
+/* build_android.py --pgo-generate only: keep the counters of replay seconds 18..108. */
+void __llvm_profile_reset_counters(void);
+void __llvm_profile_set_filename(const char *);
+int __llvm_profile_write_file(void);
+
+static void pgo_training_tick(float seconds)
+{
+    static int phase;
+    static char path[1100];
+    if (phase == 0 && seconds >= 18.0f && seconds < 20.0f) {
+        __llvm_profile_reset_counters();
+        phase = 1;
+        void_log("[pgo] counters reset at %.3f", seconds);
+    } else if (phase == 1 && seconds >= 108.0f) {
+        snprintf(path, sizeof path, "%s/training.profraw", data_dir);
+        __llvm_profile_set_filename(path);
+        int error = __llvm_profile_write_file();
+        /* The runtime writes again at exit; keep the recorded window. */
+        __llvm_profile_set_filename("/dev/null");
+        phase = 2;
+        void_log("[pgo] profile written at %.3f result=%d", seconds, error);
+    }
+}
+#endif
+
 JNIEXPORT jint JNICALL Java_org_crashday_port_GameActivity_nativeReplayState(JNIEnv *env, jclass type)
 {
     (void)env; (void)type;
@@ -990,6 +1016,9 @@ JNIEXPORT jint JNICALL Java_org_crashday_port_GameActivity_nativeReplayState(JNI
         int camera = MEM16(hud + 0x168), speed = MEM16(hud + 0x1B0), car = MEM16(hud + 0x1F8);
         uint32_t session = MEM32(0x8692E8u), replay = MEM32(0x87C7A4u);
         uint64_t now = void_perf_now_ns();
+#ifdef CRASHDAY_PGO_TRAINING
+        if (void_vm_readable(session + 0xB4, 4)) pgo_training_tick(MEMF(session + 0xB4));
+#endif
         if ((state != last_state || camera != last_camera || speed != last_speed || car != last_car || now >= next_log) &&
             void_vm_readable(session + 0xB4, 4) && void_vm_readable(replay + 0x4038, 1)) {
             void_log("[replay] state=%08X camera=%d speed=%d car=%d seconds=%.3f ended=%u mono_ns=%llu",

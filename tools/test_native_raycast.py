@@ -77,11 +77,11 @@ class NativeRaycastTest(unittest.TestCase):
         (OUT / 'oracle.c').write_text(fixture)
         env, linker = environment('x64')
         commands = ([str(CLANG), '/nologo', '/O2', '/std:c11', '/w', '/clang:-ffp-contract=off',
-                     '/clang:-fno-strict-aliasing', '/c', 'oracle.c', '/Fooracle.obj'],
+                     '/clang:-fno-strict-aliasing', f"/I{ROOT / 'android/runtime'}", '/c', 'oracle.c', '/Fooracle.obj'],
                     [str(linker), '/nologo', 'oracle.obj', '/OUT:oracle.exe'],
                     [str(OUT / 'oracle.exe'), 'constants.bin'],
                     [str(CLANG.with_name('clang.exe')), '--target=aarch64-linux-android26', '-O3', '-w',
-                     '-ffp-contract=off', '-fno-strict-aliasing', '-fwrapv', 'oracle.c', '-o', 'oracle-arm64', '-lm'])
+                     '-ffp-contract=off', '-fno-strict-aliasing', '-fwrapv', f"-I{ROOT / 'android/runtime'}", 'oracle.c', '-o', 'oracle-arm64', '-lm'])
         for command in commands:
             result = subprocess.run(command, cwd=OUT, env=env, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

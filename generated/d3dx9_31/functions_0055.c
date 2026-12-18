@@ -441,7 +441,9 @@ L_1721B478:
     _flag_k = FK_TEST;
     esi = MEM32(ebp + 0xC); /* 0x1721B488: mov esi, dword ptr [ebp + 0xc] */
     eax = esi; /* 0x1721B48B: mov eax, esi */
-    eax = (uint32_t)((int32_t)eax * (int32_t)MEM32(ebp + 0x10)); /* 0x1721B48D: imul eax, dword ptr [ebp + 0x10] */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(eax), (uint32_t)(lift32_read(ADDR(ebp + 0x10), 4)), 32, &_ov); /* 0x1721B48D: imul eax, dword ptr [ebp + 0x10] */
+      eax = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM32(ebp + 0x8)); _flag_b = (uint32_t)(eax);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM32(ebp + 0x8) = MEM32(ebp + 0x8) + eax; /* 0x1721B491: add dword ptr [ebp + 8], eax */

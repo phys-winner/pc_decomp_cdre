@@ -77,7 +77,7 @@ L_11044C20:
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11044C42: add byte ptr [eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
-    _st[0] = *(double*)ADDR(ebx) / _st[0]; /* 0x11044C44: fdivr qword ptr [ebx] */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] = *(double*)ADDR(ebx) / _st[0]; /* 0x11044C44: fdivr qword ptr [ebx] */ }
     PUSH32(esp, _seg_es); /* 0x11044C46: push es */
     { uint32_t _aa = MEM32(eax), _ab = eax, _ac = recomp_carry(_flag_k, _flag_a, _flag_b, _cf); /* 0x11044C47: adc dword ptr [eax], eax */
       MEM32(eax) = _aa + _ab + _ac;
@@ -248,7 +248,7 @@ L_11044C90:
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11044CBA: add byte ptr [eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
-    _st[0] *= (double)*(float*)ADDR(esp + eax + 0x11); /* 0x11044CBC: fmul dword ptr [esp + eax + 0x11] */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] *= (double)*(float*)ADDR(esp + eax + 0x11); /* 0x11044CBC: fmul dword ptr [esp + eax + 0x11] */ }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11044CC0: add byte ptr [eax], al */
@@ -319,7 +319,7 @@ L_11044CB4:
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11044CBA: add byte ptr [eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
-    _st[0] *= (double)*(float*)ADDR(esp + eax + 0x11); /* 0x11044CBC: fmul dword ptr [esp + eax + 0x11] */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] *= (double)*(float*)ADDR(esp + eax + 0x11); /* 0x11044CBC: fmul dword ptr [esp + eax + 0x11] */ }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11044CC0: add byte ptr [eax], al */

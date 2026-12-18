@@ -81,6 +81,8 @@ extern VOID_HIDDEN double   g_st[8];
 #endif
 extern VOID_HIDDEN int      g_fp_top;
 extern VOID_HIDDEN uint16_t g_fpu_cw;
+extern VOID_HIDDEN uint16_t g_fpu_sw, g_fpu_tw;
+extern VOID_HIDDEN unsigned g_fpu_top_bias;
 
 /* The arithmetic flags a function RETURNS with. The lazy flag state is local
  * to each lifted function, but assembly and the CRT return results in flags:
@@ -1255,21 +1257,63 @@ static inline uint32_t sse_cmp_pred(double a, double b, int p) {
 extern VOID_HIDDEN int64_t g_st_i64[8];
 #endif
 
-static inline void fp_push_impl(double* st, int* top, double val) {
-    /* Shift stack down, push new value */
-    for (int i = 7; i > 0; i--) { st[i] = st[i-1]; g_st_i64[i] = g_st_i64[i-1]; }
+static inline void fp_push_local_impl(double* st, int64_t* shadow, int* top, double val) {
+    for (int i = 7; i > 0; i--) { st[i] = st[i-1]; shadow[i] = shadow[i-1]; }
     st[0] = val;
-    g_st_i64[0] = 0;
+    shadow[0] = 0;
     (*top)++;
 }
 
-static inline double fp_pop_impl(double* st, int* top) {
+static inline double fp_pop_local_impl(double* st, int64_t* shadow, int* top) {
     double val = st[0];
-    for (int i = 0; i < 7; i++) { st[i] = st[i+1]; g_st_i64[i] = g_st_i64[i+1]; }
-    st[7] = 0.0;
-    g_st_i64[7] = 0;
+    int64_t popped_shadow = shadow[0];
+    for (int i = 0; i < 7; i++) { st[i] = st[i+1]; shadow[i] = shadow[i+1]; }
+    /* Pop marks a physical slot empty; its payload remains observable after FLDENV. */
+    st[7] = val;
+    shadow[7] = popped_shadow;
     (*top)--;
     return val;
+}
+
+static inline void lift32_clear_c1(void);
+static inline void fp_push_impl(double* st, int* top, double val) {
+    fp_push_local_impl(st, g_st_i64, top, val);
+    lift32_clear_c1();
+    unsigned p = (g_fpu_top_bias - (unsigned)*top) & 7;
+    if (((g_fpu_tw >> (2 * p)) & 3) != 3) { --*top; g_fpu_top_bias = (g_fpu_top_bias - 1) & 7; }
+    g_fpu_tw &= (uint16_t)~(3u << (2 * p));
+}
+
+static inline double fp_pop_impl(double* st, int* top) {
+    unsigned p = (g_fpu_top_bias - (unsigned)*top) & 7;
+    unsigned empty = ((g_fpu_tw >> (2 * p)) & 3) == 3;
+    g_fpu_tw |= (uint16_t)(3u << (2 * p));
+    double value = fp_pop_local_impl(st, g_st_i64, top);
+    if (empty) { ++*top; g_fpu_top_bias = (g_fpu_top_bias + 1) & 7; }
+    return value;
+}
+
+static inline void fp_push_tagged_local_impl(double* st, int64_t* shadow, int* top,
+                                              uint16_t* tags, unsigned *bias, double val) {
+    fp_push_local_impl(st, shadow, top, val);
+    lift32_clear_c1();
+    unsigned p = (*bias - (unsigned)*top) & 7;
+    if (((*tags >> (2 * p)) & 3) != 3) { --*top; *bias = (*bias - 1) & 7; }
+    *tags &= (uint16_t)~(3u << (2 * p));
+}
+static inline double fp_pop_tagged_local_impl(double* st, int64_t* shadow, int* top,
+                                              uint16_t* tags, unsigned *bias) {
+    unsigned p = (*bias - (unsigned)*top) & 7;
+    unsigned empty = ((*tags >> (2 * p)) & 3) == 3;
+    *tags |= (uint16_t)(3u << (2 * p));
+    double value = fp_pop_local_impl(st, shadow, top);
+    if (empty) { ++*top; *bias = (*bias + 1) & 7; }
+    return value;
+}
+
+static inline void fp_xch_local_impl(double* st, int64_t* shadow, int i) {
+    double value = st[0]; st[0] = st[i]; st[i] = value;
+    int64_t integer = shadow[0]; shadow[0] = shadow[i]; shadow[i] = integer;
 }
 
 #ifdef RECOMP_X87_WINDOW
@@ -1288,16 +1332,25 @@ static inline void fp_window_push(double value) {
     g_st[0] = value;
     g_st_i64[0] = 0;
     ++g_fp_top;
+    lift32_clear_c1();
+    unsigned p = (g_fpu_top_bias - (unsigned)g_fp_top) & 7;
+    if (((g_fpu_tw >> (2 * p)) & 3) != 3) { --g_fp_top; g_fpu_top_bias = (g_fpu_top_bias - 1) & 7; }
+    g_fpu_tw &= (uint16_t)~(3u << (2 * p));
 }
 
 static inline double fp_window_pop(void) {
+    unsigned p = (g_fpu_top_bias - (unsigned)g_fp_top) & 7;
+    unsigned empty = ((g_fpu_tw >> (2 * p)) & 3) == 3;
+    g_fpu_tw |= (uint16_t)(3u << (2 * p));
     double value = g_st[0];
+    int64_t popped_shadow = g_st_i64[0];
     ++g_fp_sp;
     if (__builtin_expect(g_fp_sp > RECOMP_X87_SLOTS - 9, 0)) fp_window_recentre();
-    /* Preserve the old model's inactive slots, including exact integer shadows. */
-    g_st[7] = 0.0;
-    g_st_i64[7] = 0;
+    /* Keep the popped payload in the logical slot that rotates into view. */
+    g_st[7] = value;
+    g_st_i64[7] = popped_shadow;
     --g_fp_top;
+    if (empty) { ++g_fp_top; g_fpu_top_bias = (g_fpu_top_bias + 1) & 7; }
     return value;
 }
 #define fp_push(val) fp_window_push((val))
@@ -1313,7 +1366,17 @@ static inline double fp_window_pop(void) {
 #define X87_SET(s, i, v) ((s) = (double)(v), (i) = 0)
 #define X87_SET_I64(s, i, v) do { int64_t _pv = (int64_t)(v); (s) = (double)_pv; (i) = _pv; } while (0)
 #define X87_XCH(a, ai, b, bi) do { double _t = (a); (a) = (b); (b) = _t;     int64_t _ti = (ai); (ai) = (bi); (bi) = _ti; } while (0)
-#define X87_GPUSH(s, i) do { fp_push(s); g_st_i64[0] = (i); } while (0)
+/* The first push, exchange or register store after C1 may have been set also clears it. */
+#define X87_SET_C1(s, i, v) do { X87_SET(s, i, v); lift32_clear_c1(); } while (0)
+#define X87_SET_I64_C1(s, i, v) do { X87_SET_I64(s, i, v); lift32_clear_c1(); } while (0)
+#define X87_XCH_C1(a, ai, b, bi) do { X87_XCH(a, ai, b, bi); lift32_clear_c1(); } while (0)
+/* TOP of the window model while n values of this body live in locals, not on the window. */
+#define X87_TOP(n) ((g_fpu_top_bias - (unsigned)(g_fp_top + (n))) & 7u)
+#define X87_STATUS(n) lift32_status_at(X87_TOP(n))
+#define X87_FIST_STATUS(n, ...) lift32_fist_status_at(X87_TOP(n), 0, __VA_ARGS__)
+/* Moving a local to the window is not a guest push: the status word stays. */
+#define X87_GPUSH(s, i) do { int _pc = void_fpu_cmp; uint16_t _pw = g_fpu_sw; \
+    fp_push(s); g_st_i64[0] = (i); void_fpu_cmp = _pc; g_fpu_sw = _pw; } while (0)
 #define X87_GPOP(s, i) do { (i) = g_st_i64[0]; (s) = fp_pop(); } while (0)
 #ifdef RECOMP_PROTOCOL_CHECK
 /* Validation builds: a rewritten body must leave the global window exactly
@@ -1332,7 +1395,7 @@ void recomp_x87_violation(uint32_t va, int found, int expected);
     fp_push((double)_pv); g_st_i64[0] = _pv; } while (0)
 /* fxch st(i), keeping each slot's shadow with its value. */
 #define fp_xch(i) do { double _t = _st[0]; _st[0] = _st[i]; _st[i] = _t; \
-    int64_t _ti = g_st_i64[0]; g_st_i64[0] = g_st_i64[i]; g_st_i64[i] = _ti; } while (0)
+    int64_t _ti = g_st_i64[0]; g_st_i64[0] = g_st_i64[i]; g_st_i64[i] = _ti; lift32_clear_c1(); } while (0)
 
 /* fist/fistp round by the control word's RC field (bits 10-11), not by C's
  * truncating cast. MSVC's __ftol sets chop before its fistp, so a plain cast
@@ -1810,5 +1873,7 @@ void recomp_dump_trace(const char* why);
     static int _warned = 0; \
     if (!_warned) { fprintf(stderr, "STUB: %s called\n", name); _warned = 1; } \
 } while(0)
+
+#include "instruction_math.h"
 
 #endif /* RECOMP_TYPES_H */

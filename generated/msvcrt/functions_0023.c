@@ -2130,9 +2130,7 @@ L_1508FEF8:
     PUSH32(esp, 0xCu); /* 0x1508FEF8: push 0xc */
     ecx = POP32_VAL(esp); /* 0x1508FEFA: pop ecx */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x1508FEFB: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ecx; /* 0x1508FEFC: idiv ecx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ecx), 4, 1, 0x1508FEFCu); /* 0x1508FEFC: idiv ecx */
     PUSH32(esp, MEM32(ebp + 0x20)); /* 0x1508FEFE: push dword ptr [ebp + 0x20] */
     /* test edx, edx */ /* 0x1508FF01: test edx, edx */
     _flag_a = (uint32_t)(edx); _flag_b = (uint32_t)(edx);
@@ -2249,9 +2247,7 @@ L_1508FF9D:
     PUSH32(esp, 7); /* 0x1508FF9D: push 7 */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x1508FF9F: cdq  */
     esi = POP32_VAL(esp); /* 0x1508FFA0: pop esi */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)esi; /* 0x1508FFA1: idiv esi */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(esi), 4, 1, 0x1508FFA1u); /* 0x1508FFA1: idiv esi */
     /* cmp edx, ecx */ /* 0x1508FFA3: cmp edx, ecx */
     _flag_a = (uint32_t)(edx); _flag_b = (uint32_t)(ecx);
     _cf = (uint32_t)CMP_B(_flag_a, _flag_b);
@@ -2296,16 +2292,16 @@ L_1508FFE3:
     eax = ecx; /* 0x1508FFE5: mov eax, ecx */
     ecx = POP32_VAL(esp); /* 0x1508FFE7: pop ecx */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x1508FFE8: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ecx; /* 0x1508FFE9: idiv ecx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ecx), 4, 1, 0x1508FFE9u); /* 0x1508FFE9: idiv ecx */
     PUSH32(esp, MEM32(ebp + 0x20)); /* 0x1508FFEB: push dword ptr [ebp + 0x20] */
     _flag_a = (uint32_t)(eax); _flag_b = (uint32_t)(0x13u);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     eax = eax + 0x13u; /* 0x1508FFEE: add eax, 0x13 */
     _flag_k = FK_ADD;
     PUSH32(esp, MEM32(ebp + 0x18)); /* 0x1508FFF1: push dword ptr [ebp + 0x18] */
-    eax = (uint32_t)((int32_t)eax * (int32_t)0x64u); /* 0x1508FFF4: imul eax, eax, 0x64 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(eax), (uint32_t)(0x64u), 32, &_ov); /* 0x1508FFF4: imul eax, eax, 0x64 */
+      eax = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     PUSH32(esp, MEM32(ebp + 0x14)); /* 0x1508FFF7: push dword ptr [ebp + 0x14] */
     PUSH32(esp, 4); /* 0x1508FFFA: push 4 */
     _flag_a = (uint32_t)(eax); _flag_b = (uint32_t)(edx);
@@ -2621,9 +2617,7 @@ L_150901B3:
     PUSH32(esp, 0x64u); /* 0x150901C4: push 0x64 */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x150901C6: cdq  */
     ecx = POP32_VAL(esp); /* 0x150901C7: pop ecx */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ecx; /* 0x150901C8: idiv ecx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ecx), 4, 1, 0x150901C8u); /* 0x150901C8: idiv ecx */
     RECOMP_BACKEDGE();
     goto L_1508FF0E; /* 0x150901CA: jmp 0x1508ff0e */
 L_150901CF:
@@ -2770,9 +2764,7 @@ L_1509028C:
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x1509028C: cdq  */
     ecx = esi; /* 0x1509028D: mov ecx, esi */
     MEM32(ebp + (-0x4)) = 0xAu; /* 0x1509028F: mov dword ptr [ebp - 4], 0xa */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)MEM32(ebp + (-0x4)); /* 0x15090296: idiv dword ptr [ebp - 4] */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(lift32_read(ADDR(ebp + (-0x4)), 4)), 4, 1, 0x15090296u); /* 0x15090296: idiv dword ptr [ebp - 4] */
     MEM32(ebp + (-0x4)) = eax; /* 0x15090299: mov dword ptr [ebp - 4], eax */
     _flag_a = (uint32_t)(LO8(edx)) << 24; _flag_b = (uint32_t)(0x30u) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
@@ -2849,9 +2841,7 @@ L_150902DE:
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x150902E0: cdq  */
     PUSH32(esp, 0xAu); /* 0x150902E1: push 0xa */
     ebx = POP32_VAL(esp); /* 0x150902E3: pop ebx */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ebx; /* 0x150902E4: idiv ebx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ebx), 4, 1, 0x150902E4u); /* 0x150902E4: idiv ebx */
     _flag_a = (uint32_t)(LO8(edx)) << 24; _flag_b = (uint32_t)(0x30u) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     SET_LO8(edx, LO8(edx) + 0x30u); /* 0x150902E6: add dl, 0x30 */
@@ -5966,9 +5956,7 @@ L_150910F9:
     PUSH32(esp, 0xCu); /* 0x150910F9: push 0xc */
     ecx = POP32_VAL(esp); /* 0x150910FB: pop ecx */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x150910FC: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ecx; /* 0x150910FD: idiv ecx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ecx), 4, 1, 0x150910FDu); /* 0x150910FD: idiv ecx */
     PUSH32(esp, MEM32(ebp + 0x20)); /* 0x150910FF: push dword ptr [ebp + 0x20] */
     /* test edx, edx */ /* 0x15091102: test edx, edx */
     _flag_a = (uint32_t)(edx); _flag_b = (uint32_t)(edx);
@@ -6091,9 +6079,7 @@ L_150911A3:
     PUSH32(esp, 7); /* 0x150911A3: push 7 */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x150911A5: cdq  */
     esi = POP32_VAL(esp); /* 0x150911A6: pop esi */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)esi; /* 0x150911A7: idiv esi */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(esi), 4, 1, 0x150911A7u); /* 0x150911A7: idiv esi */
     /* cmp edx, ecx */ /* 0x150911A9: cmp edx, ecx */
     _flag_a = (uint32_t)(edx); _flag_b = (uint32_t)(ecx);
     _cf = (uint32_t)CMP_B(_flag_a, _flag_b);
@@ -6134,16 +6120,16 @@ L_150911E3:
     eax = ecx; /* 0x150911E5: mov eax, ecx */
     ecx = POP32_VAL(esp); /* 0x150911E7: pop ecx */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x150911E8: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ecx; /* 0x150911E9: idiv ecx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ecx), 4, 1, 0x150911E9u); /* 0x150911E9: idiv ecx */
     PUSH32(esp, MEM32(ebp + 0x20)); /* 0x150911EB: push dword ptr [ebp + 0x20] */
     _flag_a = (uint32_t)(eax); _flag_b = (uint32_t)(0x13u);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     eax = eax + 0x13u; /* 0x150911EE: add eax, 0x13 */
     _flag_k = FK_ADD;
     PUSH32(esp, MEM32(ebp + 0x18)); /* 0x150911F1: push dword ptr [ebp + 0x18] */
-    eax = (uint32_t)((int32_t)eax * (int32_t)0x64u); /* 0x150911F4: imul eax, eax, 0x64 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(eax), (uint32_t)(0x64u), 32, &_ov); /* 0x150911F4: imul eax, eax, 0x64 */
+      eax = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     PUSH32(esp, MEM32(ebp + 0x14)); /* 0x150911F7: push dword ptr [ebp + 0x14] */
     PUSH32(esp, 4); /* 0x150911FA: push 4 */
     _flag_a = (uint32_t)(eax); _flag_b = (uint32_t)(edx);
@@ -6522,9 +6508,7 @@ L_15091413:
     PUSH32(esp, 2); /* 0x1509141D: push 2 */
     PUSH32(esp, 0x64u); /* 0x1509141F: push 0x64 */
     ecx = POP32_VAL(esp); /* 0x15091421: pop ecx */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ecx; /* 0x15091422: idiv ecx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ecx), 4, 1, 0x15091422u); /* 0x15091422: idiv ecx */
     RECOMP_BACKEDGE();
     goto L_1509110F; /* 0x15091424: jmp 0x1509110f */
 L_15091429:
@@ -6671,9 +6655,7 @@ L_150914E6:
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x150914E6: cdq  */
     ecx = esi; /* 0x150914E7: mov ecx, esi */
     MEM32(ebp + (-0x4)) = 0xAu; /* 0x150914E9: mov dword ptr [ebp - 4], 0xa */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)MEM32(ebp + (-0x4)); /* 0x150914F0: idiv dword ptr [ebp - 4] */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(lift32_read(ADDR(ebp + (-0x4)), 4)), 4, 1, 0x150914F0u); /* 0x150914F0: idiv dword ptr [ebp - 4] */
     MEM32(ebp + (-0x4)) = eax; /* 0x150914F3: mov dword ptr [ebp - 4], eax */
     _flag_a = (uint32_t)(edx); _flag_b = (uint32_t)(0x30u);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
@@ -6751,9 +6733,7 @@ L_1509153C:
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x1509153E: cdq  */
     PUSH32(esp, 0xAu); /* 0x1509153F: push 0xa */
     ebx = POP32_VAL(esp); /* 0x15091541: pop ebx */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ebx; /* 0x15091542: idiv ebx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ebx), 4, 1, 0x15091542u); /* 0x15091542: idiv ebx */
     ebx = eax; /* 0x15091544: mov ebx, eax */
     eax = edx + 0x30; /* 0x15091546: lea eax, [edx + 0x30] */
     MEM16(esi) = (uint16_t)(LO16(eax)); /* 0x15091549: mov word ptr [esi], ax */
@@ -10835,9 +10815,7 @@ L_150927E7:
     PUSH32(esp, 0x3Cu); /* 0x150927EE: push 0x3c */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x150927F0: cdq  */
     ecx = POP32_VAL(esp); /* 0x150927F1: pop ecx */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ecx; /* 0x150927F2: idiv ecx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ecx), 4, 1, 0x150927F2u); /* 0x150927F2: idiv ecx */
     MEM16(esi + 0x6) = (uint16_t)(LO16(eax)); /* 0x150927F4: mov word ptr [esi + 6], ax */
     eax = ebp + (-0xBC); /* 0x150927F8: lea eax, [ebp - 0xbc] */
     PUSH32(esp, eax); /* 0x150927FE: push eax */
@@ -11048,9 +11026,7 @@ L_150927E7:
     PUSH32(esp, 0x3Cu); /* 0x150927EE: push 0x3c */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x150927F0: cdq  */
     ecx = POP32_VAL(esp); /* 0x150927F1: pop ecx */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ecx; /* 0x150927F2: idiv ecx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ecx), 4, 1, 0x150927F2u); /* 0x150927F2: idiv ecx */
     MEM16(esi + 0x6) = (uint16_t)(LO16(eax)); /* 0x150927F4: mov word ptr [esi + 6], ax */
     eax = ebp + (-0xBC); /* 0x150927F8: lea eax, [ebp - 0xbc] */
     PUSH32(esp, eax); /* 0x150927FE: push eax */
@@ -11263,9 +11239,7 @@ L_15092957:
     PUSH32(esp, 0x3Cu); /* 0x1509295E: push 0x3c */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x15092960: cdq  */
     ecx = POP32_VAL(esp); /* 0x15092961: pop ecx */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ecx; /* 0x15092962: idiv ecx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ecx), 4, 1, 0x15092962u); /* 0x15092962: idiv ecx */
     MEM16(esi + 0xA) = (uint16_t)(LO16(eax)); /* 0x15092964: mov word ptr [esi + 0xa], ax */
     eax = ebp + (-0xBC); /* 0x15092968: lea eax, [ebp - 0xbc] */
     PUSH32(esp, eax); /* 0x1509296E: push eax */
@@ -11489,9 +11463,7 @@ L_15092957:
     PUSH32(esp, 0x3Cu); /* 0x1509295E: push 0x3c */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x15092960: cdq  */
     ecx = POP32_VAL(esp); /* 0x15092961: pop ecx */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ecx; /* 0x15092962: idiv ecx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ecx), 4, 1, 0x15092962u); /* 0x15092962: idiv ecx */
     MEM16(esi + 0xA) = (uint16_t)(LO16(eax)); /* 0x15092964: mov word ptr [esi + 0xa], ax */
     eax = ebp + (-0xBC); /* 0x15092968: lea eax, [ebp - 0xbc] */
     PUSH32(esp, eax); /* 0x1509296E: push eax */
@@ -11694,7 +11666,9 @@ L_15092AD3:
     if (5u) _cf = (((edx) >> 4) & 1u); /* 0x15092ADA: shr edx, 5 */
     if (5u) { _flag_a = recomp_flags_pack((edx >> 5u), _cf, 0, 0); _flag_b = 0; _flag_k = FK_EFLAGS; }
     edx = edx >> 5u; /* 0x15092ADA: shr edx, 5 */
-    ecx = (uint32_t)((int32_t)eax * (int32_t)0x24u); /* 0x15092ADD: imul ecx, eax, 0x24 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(eax), (uint32_t)(0x24u), 32, &_ov); /* 0x15092ADD: imul ecx, eax, 0x24 */
+      ecx = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     eax = MEM32(edx * 4 + 0x150BEBC0); /* 0x15092AE0: mov eax, dword ptr [edx*4 + 0x150bebc0] */
     /* test MEM8(eax + ecx + 0x4), 1 */ /* 0x15092AE7: test byte ptr [eax + ecx + 4], 1 */
     _flag_a = (uint32_t)(MEM8(eax + ecx + 0x4)) << 24; _flag_b = (uint32_t)(1) << 24;
@@ -11972,7 +11946,9 @@ L_15092AD3:
     if (5u) _cf = (((edx) >> 4) & 1u); /* 0x15092ADA: shr edx, 5 */
     if (5u) { _flag_a = recomp_flags_pack((edx >> 5u), _cf, 0, 0); _flag_b = 0; _flag_k = FK_EFLAGS; }
     edx = edx >> 5u; /* 0x15092ADA: shr edx, 5 */
-    ecx = (uint32_t)((int32_t)eax * (int32_t)0x24u); /* 0x15092ADD: imul ecx, eax, 0x24 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(eax), (uint32_t)(0x24u), 32, &_ov); /* 0x15092ADD: imul ecx, eax, 0x24 */
+      ecx = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     eax = MEM32(edx * 4 + 0x150BEBC0); /* 0x15092AE0: mov eax, dword ptr [edx*4 + 0x150bebc0] */
     /* test MEM8(eax + ecx + 0x4), 1 */ /* 0x15092AE7: test byte ptr [eax + ecx + 4], 1 */
     _flag_a = (uint32_t)(MEM8(eax + ecx + 0x4)) << 24; _flag_b = (uint32_t)(1) << 24;
@@ -12468,7 +12444,9 @@ L_15092D53:
     if (5u) _cf = (((edx) >> 4) & 1u); /* 0x15092D5A: shr edx, 5 */
     if (5u) { _flag_a = recomp_flags_pack((edx >> 5u), _cf, 0, 0); _flag_b = 0; _flag_k = FK_EFLAGS; }
     edx = edx >> 5u; /* 0x15092D5A: shr edx, 5 */
-    ecx = (uint32_t)((int32_t)eax * (int32_t)0x24u); /* 0x15092D5D: imul ecx, eax, 0x24 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(eax), (uint32_t)(0x24u), 32, &_ov); /* 0x15092D5D: imul ecx, eax, 0x24 */
+      ecx = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     eax = MEM32(edx * 4 + 0x150BEBC0); /* 0x15092D60: mov eax, dword ptr [edx*4 + 0x150bebc0] */
     /* test MEM8(eax + ecx + 0x4), 1 */ /* 0x15092D67: test byte ptr [eax + ecx + 4], 1 */
     _flag_a = (uint32_t)(MEM8(eax + ecx + 0x4)) << 24; _flag_b = (uint32_t)(1) << 24;
@@ -13198,13 +13176,13 @@ L_1509318D:
     edi = 0; /* 0x15093195: xor edi, edi */
     _cf = 0;
     _flag_k = FK_TEST;
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ecx; /* 0x15093197: idiv ecx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ecx), 4, 1, 0x15093197u); /* 0x15093197: idiv ecx */
     _flag_a = (uint32_t)(edi); _flag_b = (uint32_t)(1);
     edi = edi + 1; /* 0x15093199: inc edi */
     _flag_k = FK_INC;
-    ecx = (uint32_t)((int32_t)eax * (int32_t)0xF879E080u); /* 0x1509319A: imul ecx, eax, 0xf879e080 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(eax), (uint32_t)(0xF879E080u), 32, &_ov); /* 0x1509319A: imul ecx, eax, 0xf879e080 */
+      ecx = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     eax = eax * 4 + 0x46; /* 0x150931A0: lea eax, [eax*4 + 0x46] */
     _flag_a = (uint32_t)(esi); _flag_b = (uint32_t)(ecx);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
@@ -13259,11 +13237,11 @@ L_150931CD:
     ecx = 0x00015180u; /* 0x150931D0: mov ecx, 0x15180 */
     eax = esi; /* 0x150931D5: mov eax, esi */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x150931D7: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ecx; /* 0x150931D8: idiv ecx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ecx), 4, 1, 0x150931D8u); /* 0x150931D8: idiv ecx */
     edx = 0x15007828u; /* 0x150931DA: mov edx, 0x15007828 */
-    ecx = (uint32_t)((int32_t)eax * (int32_t)0xFFFEAE80u); /* 0x150931DF: imul ecx, eax, 0xfffeae80 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(eax), (uint32_t)(0xFFFEAE80u), 32, &_ov); /* 0x150931DF: imul ecx, eax, 0xfffeae80 */
+      ecx = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     MEM32(ebx + 0x1C) = eax; /* 0x150931E5: mov dword ptr [ebx + 0x1c], eax */
     _flag_a = (uint32_t)(esi); _flag_b = (uint32_t)(ecx);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
@@ -13305,28 +13283,24 @@ L_15093201:
     eax = MEM32(ebp + 0xC); /* 0x15093212: mov eax, dword ptr [ebp + 0xc] */
     eax = MEM32(eax); /* 0x15093215: mov eax, dword ptr [eax] */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x15093217: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ecx; /* 0x15093218: idiv ecx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ecx), 4, 1, 0x15093218u); /* 0x15093218: idiv ecx */
     ecx = POP32_VAL(esp); /* 0x1509321A: pop ecx */
     _flag_a = (uint32_t)(eax); _flag_b = (uint32_t)(4);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     eax = eax + 4; /* 0x1509321B: add eax, 4 */
     _flag_k = FK_ADD;
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x1509321E: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ecx; /* 0x1509321F: idiv ecx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ecx), 4, 1, 0x1509321Fu); /* 0x1509321F: idiv ecx */
     eax = esi; /* 0x15093221: mov eax, esi */
     ecx = 0xE10u; /* 0x15093223: mov ecx, 0xe10 */
     MEM32(ebx + 0x18) = edx; /* 0x15093228: mov dword ptr [ebx + 0x18], edx */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x1509322B: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ecx; /* 0x1509322C: idiv ecx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ecx), 4, 1, 0x1509322Cu); /* 0x1509322C: idiv ecx */
     PUSH32(esp, 0x3Cu); /* 0x1509322E: push 0x3c */
     MEM32(ebx + 0x8) = eax; /* 0x15093230: mov dword ptr [ebx + 8], eax */
-    eax = (uint32_t)((int32_t)eax * (int32_t)0xFFFFF1F0u); /* 0x15093233: imul eax, eax, 0xfffff1f0 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(eax), (uint32_t)(0xFFFFF1F0u), 32, &_ov); /* 0x15093233: imul eax, eax, 0xfffff1f0 */
+      eax = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     ecx = POP32_VAL(esp); /* 0x15093239: pop ecx */
     _flag_a = (uint32_t)(esi); _flag_b = (uint32_t)(eax);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
@@ -13334,11 +13308,11 @@ L_15093201:
     _flag_k = FK_ADD;
     eax = esi; /* 0x1509323C: mov eax, esi */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x1509323E: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ecx; /* 0x1509323F: idiv ecx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ecx), 4, 1, 0x1509323Fu); /* 0x1509323F: idiv ecx */
     MEM32(ebx + 0x4) = eax; /* 0x15093241: mov dword ptr [ebx + 4], eax */
-    eax = (uint32_t)((int32_t)eax * (int32_t)0x3Cu); /* 0x15093244: imul eax, eax, 0x3c */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(eax), (uint32_t)(0x3Cu), 32, &_ov); /* 0x15093244: imul eax, eax, 0x3c */
+      eax = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(esi); _flag_b = (uint32_t)(eax);
     _cf = (uint32_t)CMP_B(_flag_a, _flag_b);
     esi = esi - eax; /* 0x15093247: sub esi, eax */
@@ -13597,23 +13571,17 @@ L_15093338:
     MEM32(ebp + (-0x8)) = ecx; /* 0x15093359: mov dword ptr [ebp - 8], ecx */
     MEM32(ebp + (-0x10)) = eax; /* 0x1509335C: mov dword ptr [ebp - 0x10], eax */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x1509335F: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)esi; /* 0x15093360: idiv esi */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(esi), 4, 1, 0x15093360u); /* 0x15093360: idiv esi */
     esi = eax; /* 0x15093362: mov esi, eax */
     MEM32(ebp + (-0x18)) = edx; /* 0x15093364: mov dword ptr [ebp - 0x18], edx */
     eax = ecx + 0x12B; /* 0x15093367: lea eax, [ecx + 0x12b] */
     ecx = 0x190u; /* 0x1509336D: mov ecx, 0x190 */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x15093372: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ecx; /* 0x15093373: idiv ecx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ecx), 4, 1, 0x15093373u); /* 0x15093373: idiv ecx */
     ecx = eax; /* 0x15093375: mov ecx, eax */
     eax = MEM32(ebp + (-0x10)); /* 0x15093377: mov eax, dword ptr [ebp - 0x10] */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x1509337A: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)MEM32(ebp + (-0x4)); /* 0x1509337B: idiv dword ptr [ebp - 4] */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(lift32_read(ADDR(ebp + (-0x4)), 4)), 4, 1, 0x1509337Bu); /* 0x1509337B: idiv dword ptr [ebp - 4] */
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(eax);
     _cf = (uint32_t)CMP_B(_flag_a, _flag_b);
     ecx = ecx - eax; /* 0x1509337E: sub ecx, eax */
@@ -13624,16 +13592,16 @@ L_15093338:
     eax = eax + ecx; /* 0x15093383: add eax, ecx */
     _flag_k = FK_ADD;
     ecx = 0x00015180u; /* 0x15093385: mov ecx, 0x15180 */
-    { int64_t _r = (int64_t)(int32_t)eax * (int32_t)(ecx); /* 0x1509338A: imul ecx */
-      eax = (uint32_t)_r; edx = (uint32_t)(_r >> 32); uint32_t _ov = _r != (int32_t)_r;
+    { uint32_t _ov; uint64_t _r = lift32_imul(eax, (uint32_t)(ecx), 32, &_ov); /* 0x1509338A: imul ecx */
+      eax = (uint32_t)_r; edx = (uint32_t)(_r >> 32);
       _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     ecx = eax; /* 0x1509338C: mov ecx, eax */
     esi = edx; /* 0x1509338E: mov esi, edx */
     eax = edi; /* 0x15093390: mov eax, edi */
     edx = 0x01E13380u; /* 0x15093392: mov edx, 0x1e13380 */
     edi = MEM32(ebp + (-0x14)); /* 0x15093397: mov edi, dword ptr [ebp - 0x14] */
-    { int64_t _r = (int64_t)(int32_t)eax * (int32_t)(edx); /* 0x1509339A: imul edx */
-      eax = (uint32_t)_r; edx = (uint32_t)(_r >> 32); uint32_t _ov = _r != (int32_t)_r;
+    { uint32_t _ov; uint64_t _r = lift32_imul(eax, (uint32_t)(edx), 32, &_ov); /* 0x1509339A: imul edx */
+      eax = (uint32_t)_r; edx = (uint32_t)(_r >> 32);
       _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(eax);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
@@ -13691,9 +13659,7 @@ L_150933B1:
 L_150933C7:
     eax = esi; /* 0x150933C7: mov eax, esi */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x150933C9: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)MEM32(ebp + (-0x4)); /* 0x150933CA: idiv dword ptr [ebp - 4] */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(lift32_read(ADDR(ebp + (-0x4)), 4)), 4, 1, 0x150933CAu); /* 0x150933CA: idiv dword ptr [ebp - 4] */
     /* test edx, edx */ /* 0x150933CD: test edx, edx */
     _flag_a = (uint32_t)(edx); _flag_b = (uint32_t)(edx);
     _cf = 0;
@@ -13703,9 +13669,7 @@ L_150933D1:
     eax = esi + 0x76C; /* 0x150933D1: lea eax, [esi + 0x76c] */
     esi = 0x190u; /* 0x150933D7: mov esi, 0x190 */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x150933DC: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)esi; /* 0x150933DD: idiv esi */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(esi), 4, 1, 0x150933DDu); /* 0x150933DD: idiv esi */
     /* test edx, edx */ /* 0x150933DF: test edx, edx */
     _flag_a = (uint32_t)(edx); _flag_b = (uint32_t)(edx);
     _cf = 0;
@@ -13747,9 +13711,7 @@ L_15093402:
 L_15093404:
     eax = esi; /* 0x15093404: mov eax, esi */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x15093406: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)MEM32(ebp + (-0x4)); /* 0x15093407: idiv dword ptr [ebp - 4] */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(lift32_read(ADDR(ebp + (-0x4)), 4)), 4, 1, 0x15093407u); /* 0x15093407: idiv dword ptr [ebp - 4] */
     /* test edx, edx */ /* 0x1509340A: test edx, edx */
     _flag_a = (uint32_t)(edx); _flag_b = (uint32_t)(edx);
     _cf = 0;
@@ -13759,9 +13721,7 @@ L_1509340E:
     eax = esi + 0x76C; /* 0x1509340E: lea eax, [esi + 0x76c] */
     esi = 0x190u; /* 0x15093414: mov esi, 0x190 */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x15093419: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)esi; /* 0x1509341A: idiv esi */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(esi), 4, 1, 0x1509341Au); /* 0x1509341A: idiv esi */
     /* test edx, edx */ /* 0x1509341C: test edx, edx */
     _flag_a = (uint32_t)(edx); _flag_b = (uint32_t)(edx);
     _cf = 0;
@@ -13782,8 +13742,8 @@ L_15093423:
     RECOMP_FLAGS_IN();
     ecx = eax; /* 0x1509343B: mov ecx, eax */
     edx = 0x00015180u; /* 0x1509343D: mov edx, 0x15180 */
-    { int64_t _r = (int64_t)(int32_t)eax * (int32_t)(edx); /* 0x15093442: imul edx */
-      eax = (uint32_t)_r; edx = (uint32_t)(_r >> 32); uint32_t _ov = _r != (int32_t)_r;
+    { uint32_t _ov; uint64_t _r = lift32_imul(eax, (uint32_t)(edx), 32, &_ov); /* 0x15093442: imul edx */
+      eax = (uint32_t)_r; edx = (uint32_t)(_r >> 32);
       _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     MEM32(esi + 0x1C) = ecx; /* 0x15093444: mov dword ptr [esi + 0x1c], ecx */
     _flag_a = (uint32_t)(ebx); _flag_b = (uint32_t)(eax);
@@ -13848,9 +13808,7 @@ L_1509346A:
     _flag_k = FK_ADD;
     ecx = POP32_VAL(esp); /* 0x1509348E: pop ecx */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x1509348F: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ecx; /* 0x15093490: idiv ecx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ecx), 4, 1, 0x15093490u); /* 0x15093490: idiv ecx */
     PUSH32(esp, 0); /* 0x15093492: push 0 */
     eax = 0xE10u; /* 0x15093494: mov eax, 0xe10 */
     MEM32(esi + 0x18) = edx; /* 0x15093499: mov dword ptr [esi + 0x18], edx */
@@ -13861,8 +13819,8 @@ L_1509346A:
     RECOMP_FLAGS_IN();
     ecx = 0xE10u; /* 0x150934A4: mov ecx, 0xe10 */
     MEM32(esi + 0x8) = eax; /* 0x150934A9: mov dword ptr [esi + 8], eax */
-    { int64_t _r = (int64_t)(int32_t)eax * (int32_t)(ecx); /* 0x150934AC: imul ecx */
-      eax = (uint32_t)_r; edx = (uint32_t)(_r >> 32); uint32_t _ov = _r != (int32_t)_r;
+    { uint32_t _ov; uint64_t _r = lift32_imul(eax, (uint32_t)(ecx), 32, &_ov); /* 0x150934AC: imul ecx */
+      eax = (uint32_t)_r; edx = (uint32_t)(_r >> 32);
       _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     PUSH32(esp, 0); /* 0x150934AE: push 0 */
     _flag_a = (uint32_t)(ebx); _flag_b = (uint32_t)(eax);
@@ -13883,7 +13841,9 @@ L_1509346A:
     _cf = 0;
     _flag_k = FK_TEST;
     MEM32(esi + 0x4) = eax; /* 0x150934C1: mov dword ptr [esi + 4], eax */
-    eax = (uint32_t)((int32_t)eax * (int32_t)0x3Cu); /* 0x150934C4: imul eax, eax, 0x3c */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(eax), (uint32_t)(0x3Cu), 32, &_ov); /* 0x150934C4: imul eax, eax, 0x3c */
+      eax = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(ebx); _flag_b = (uint32_t)(eax);
     _cf = (uint32_t)CMP_B(_flag_a, _flag_b);
     ebx = ebx - eax; /* 0x150934C7: sub ebx, eax */
@@ -14248,9 +14208,7 @@ L_1509368E:
     PUSH32(esp, 0x3Cu); /* 0x15093690: push 0x3c */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x15093692: cdq  */
     ebx = POP32_VAL(esp); /* 0x15093693: pop ebx */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ebx; /* 0x15093694: idiv ebx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ebx), 4, 1, 0x15093694u); /* 0x15093694: idiv ebx */
     MEM32(esi) = edx; /* 0x15093696: mov dword ptr [esi], edx */
     /* test edx, edx */ /* 0x15093698: test edx, edx */
     _flag_a = (uint32_t)(edx); _flag_b = (uint32_t)(edx);
@@ -14268,18 +14226,14 @@ L_150936A4:
     eax = edi; /* 0x150936A4: mov eax, edi */
     edi = MEM32(esi + 0x4); /* 0x150936A6: mov edi, dword ptr [esi + 4] */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x150936A9: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ebx; /* 0x150936AA: idiv ebx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ebx), 4, 1, 0x150936AAu); /* 0x150936AA: idiv ebx */
     _flag_a = (uint32_t)(edi); _flag_b = (uint32_t)(eax);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     edi = edi + eax; /* 0x150936AC: add edi, eax */
     _flag_k = FK_ADD;
     eax = edi; /* 0x150936AE: mov eax, edi */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x150936B0: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ebx; /* 0x150936B1: idiv ebx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ebx), 4, 1, 0x150936B1u); /* 0x150936B1: idiv ebx */
     MEM32(esi + 0x4) = edx; /* 0x150936B3: mov dword ptr [esi + 4], edx */
     /* test edx, edx */ /* 0x150936B6: test edx, edx */
     _flag_a = (uint32_t)(edx); _flag_b = (uint32_t)(edx);
@@ -14297,9 +14251,7 @@ L_150936C3:
     eax = edi; /* 0x150936C3: mov eax, edi */
     edi = MEM32(esi + 0x8); /* 0x150936C5: mov edi, dword ptr [esi + 8] */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x150936C8: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ebx; /* 0x150936C9: idiv ebx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ebx), 4, 1, 0x150936C9u); /* 0x150936C9: idiv ebx */
     PUSH32(esp, 0x18u); /* 0x150936CB: push 0x18 */
     _flag_a = (uint32_t)(edi); _flag_b = (uint32_t)(eax);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
@@ -14308,9 +14260,7 @@ L_150936C3:
     eax = edi; /* 0x150936CF: mov eax, edi */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x150936D1: cdq  */
     ebx = POP32_VAL(esp); /* 0x150936D2: pop ebx */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ebx; /* 0x150936D3: idiv ebx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ebx), 4, 1, 0x150936D3u); /* 0x150936D3: idiv ebx */
     MEM32(esi + 0x8) = edx; /* 0x150936D5: mov dword ptr [esi + 8], edx */
     /* test edx, edx */ /* 0x150936D8: test edx, edx */
     _flag_a = (uint32_t)(edx); _flag_b = (uint32_t)(edx);
@@ -14327,9 +14277,7 @@ L_150936DC:
 L_150936E5:
     eax = edi; /* 0x150936E5: mov eax, edi */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x150936E7: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ebx; /* 0x150936E8: idiv ebx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ebx), 4, 1, 0x150936E8u); /* 0x150936E8: idiv ebx */
     ecx = eax; /* 0x150936EA: mov ecx, eax */
     /* test ecx, ecx */ /* 0x150936EC: test ecx, ecx */
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(ecx);
@@ -14349,9 +14297,7 @@ L_150936F0:
     PUSH32(esp, 7); /* 0x150936F8: push 7 */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x150936FA: cdq  */
     edi = POP32_VAL(esp); /* 0x150936FB: pop edi */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)edi; /* 0x150936FC: idiv edi */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(edi), 4, 1, 0x150936FCu); /* 0x150936FC: idiv edi */
     _flag_a = (uint32_t)(MEM32(esi + 0x1C)); _flag_b = (uint32_t)(ecx);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM32(esi + 0x1C) = MEM32(esi + 0x1C) + ecx; /* 0x150936FE: add dword ptr [esi + 0x1c], ecx */
@@ -14373,9 +14319,7 @@ L_15093708:
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x15093710: cdq  */
     PUSH32(esp, 7); /* 0x15093711: push 7 */
     edi = POP32_VAL(esp); /* 0x15093713: pop edi */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)edi; /* 0x15093714: idiv edi */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(edi), 4, 1, 0x15093714u); /* 0x15093714: idiv edi */
     eax = MEM32(esi + 0xC); /* 0x15093716: mov eax, dword ptr [esi + 0xc] */
     _flag_a = (uint32_t)(eax); _flag_b = (uint32_t)(ecx);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
@@ -15048,9 +14992,7 @@ L_15093A06:
     PUSH32(esp, 7); /* 0x15093A0E: push 7 */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x15093A10: cdq  */
     esi = POP32_VAL(esp); /* 0x15093A11: pop esi */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)esi; /* 0x15093A12: idiv esi */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(esi), 4, 1, 0x15093A12u); /* 0x15093A12: idiv esi */
     _flag_a = (uint32_t)(MEM32(ebx + 0x1C)); _flag_b = (uint32_t)(ecx);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM32(ebx + 0x1C) = MEM32(ebx + 0x1C) + ecx; /* 0x15093A14: add dword ptr [ebx + 0x1c], ecx */
@@ -15084,9 +15026,7 @@ L_15093A26:
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x15093A2E: cdq  */
     PUSH32(esp, 7); /* 0x15093A2F: push 7 */
     esi = POP32_VAL(esp); /* 0x15093A31: pop esi */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)esi; /* 0x15093A32: idiv esi */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(esi), 4, 1, 0x15093A32u); /* 0x15093A32: idiv esi */
     eax = MEM32(ebx + 0xC); /* 0x15093A34: mov eax, dword ptr [ebx + 0xc] */
     _flag_a = (uint32_t)(eax); _flag_b = (uint32_t)(ecx);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
@@ -15226,9 +15166,7 @@ L_15093AD9:
     PUSH32(esp, 0xCu); /* 0x15093ADB: push 0xc */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x15093ADD: cdq  */
     ecx = POP32_VAL(esp); /* 0x15093ADE: pop ecx */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ecx; /* 0x15093ADF: idiv ecx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ecx), 4, 1, 0x15093ADFu); /* 0x15093ADF: idiv ecx */
     _flag_a = (uint32_t)(esi); _flag_b = (uint32_t)(eax);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     esi = esi + eax; /* 0x15093AE1: add esi, eax */
@@ -15285,7 +15223,9 @@ L_15093B16:
     if (2u) _cf = (((ecx) >> 1) & 1u); /* 0x15093B1C: sar ecx, 2 */
     if (2u) { _flag_a = recomp_flags_pack(((uint32_t)((int32_t)ecx >> 2u)), _cf, 0, 0); _flag_b = 0; _flag_k = FK_EFLAGS; }
     ecx = (uint32_t)((int32_t)ecx >> 2u);
-    eax = (uint32_t)((int32_t)esi * (int32_t)0x16Du); /* 0x15093B1F: imul eax, esi, 0x16d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(esi), (uint32_t)(0x16Du), 32, &_ov); /* 0x15093B1F: imul eax, esi, 0x16d */
+      eax = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(0xFFFF9C21u);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     ecx = ecx + 0xFFFF9C21u; /* 0x15093B25: add ecx, 0xffff9c21 */
@@ -15349,7 +15289,9 @@ L_15093B60:
     RECOMP_BACKEDGE();
     if (((((uint32_t)(_flag_a) & (uint32_t)(_flag_b)) & 0x80000000u) == 0u)) goto L_15093B3F; /* 0x15093B62: jns 0x15093b3f */
 L_15093B64:
-    esi = (uint32_t)((int32_t)ecx * (int32_t)0x18u); /* 0x15093B64: imul esi, ecx, 0x18 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(ecx), (uint32_t)(0x18u), 32, &_ov); /* 0x15093B64: imul esi, ecx, 0x18 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     /* test ecx, ecx */ /* 0x15093B67: test ecx, ecx */
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(ecx);
     _cf = 0;
@@ -15358,9 +15300,7 @@ L_15093B64:
 L_15093B6B:
     eax = esi; /* 0x15093B6B: mov eax, esi */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x15093B6D: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ecx; /* 0x15093B6E: idiv ecx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ecx), 4, 1, 0x15093B6Eu); /* 0x15093B6E: idiv ecx */
     /* cmp eax, 0x18u */ /* 0x15093B70: cmp eax, 0x18 */
     _flag_a = (uint32_t)(eax); _flag_b = (uint32_t)(0x18u);
     _cf = (uint32_t)CMP_B(_flag_a, _flag_b);
@@ -15405,7 +15345,9 @@ L_15093B90:
     RECOMP_BACKEDGE();
     if (((((uint32_t)(_flag_a) & (uint32_t)(_flag_b)) & 0x80000000u) == 0u)) goto L_15093B3F; /* 0x15093B92: jns 0x15093b3f */
 L_15093B94:
-    esi = (uint32_t)((int32_t)ecx * (int32_t)0x3Cu); /* 0x15093B94: imul esi, ecx, 0x3c */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(ecx), (uint32_t)(0x3Cu), 32, &_ov); /* 0x15093B94: imul esi, ecx, 0x3c */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     /* test ecx, ecx */ /* 0x15093B97: test ecx, ecx */
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(ecx);
     _cf = 0;
@@ -15414,9 +15356,7 @@ L_15093B94:
 L_15093B9B:
     eax = esi; /* 0x15093B9B: mov eax, esi */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x15093B9D: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ecx; /* 0x15093B9E: idiv ecx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ecx), 4, 1, 0x15093B9Eu); /* 0x15093B9E: idiv ecx */
     /* cmp eax, 0x3Cu */ /* 0x15093BA0: cmp eax, 0x3c */
     _flag_a = (uint32_t)(eax); _flag_b = (uint32_t)(0x3Cu);
     _cf = (uint32_t)CMP_B(_flag_a, _flag_b);
@@ -15461,7 +15401,9 @@ L_15093BC0:
     RECOMP_BACKEDGE();
     if (((((uint32_t)(_flag_a) & (uint32_t)(_flag_b)) & 0x80000000u) == 0u)) goto L_15093B3F; /* 0x15093BC2: jns 0x15093b3f */
 L_15093BC8:
-    esi = (uint32_t)((int32_t)ecx * (int32_t)0x3Cu); /* 0x15093BC8: imul esi, ecx, 0x3c */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(ecx), (uint32_t)(0x3Cu), 32, &_ov); /* 0x15093BC8: imul esi, ecx, 0x3c */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     /* test ecx, ecx */ /* 0x15093BCB: test ecx, ecx */
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(ecx);
     _cf = 0;
@@ -15470,9 +15412,7 @@ L_15093BC8:
 L_15093BCF:
     eax = esi; /* 0x15093BCF: mov eax, esi */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x15093BD1: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)ecx; /* 0x15093BD2: idiv ecx */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ecx), 4, 1, 0x15093BD2u); /* 0x15093BD2: idiv ecx */
     /* cmp eax, 0x3Cu */ /* 0x15093BD4: cmp eax, 0x3c */
     _flag_a = (uint32_t)(eax); _flag_b = (uint32_t)(0x3Cu);
     _cf = (uint32_t)CMP_B(_flag_a, _flag_b);
@@ -15895,9 +15835,7 @@ L_15093DDD:
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x15093DDF: cdq  */
     PUSH32(esp, 0xCu); /* 0x15093DE0: push 0xc */
     edi = POP32_VAL(esp); /* 0x15093DE2: pop edi */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)edi; /* 0x15093DE3: idiv edi */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(edi), 4, 1, 0x15093DE3u); /* 0x15093DE3: idiv edi */
     edi = edx; /* 0x15093DE5: mov edi, edx */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x15093DE7: cdq  */
     _flag_a = (uint32_t)(ebx); _flag_b = (uint32_t)(eax);
@@ -16141,8 +16079,8 @@ L_15093EB6:
     ecx = edx; /* 0x15093F37: mov ecx, edx */
     edx = POP32_VAL(esp); /* 0x15093F39: pop edx */
     eax = MEM32(edi + 0xC); /* 0x15093F3A: mov eax, dword ptr [edi + 0xc] */
-    { int64_t _r = (int64_t)(int32_t)eax * (int32_t)(edx); /* 0x15093F3D: imul edx */
-      eax = (uint32_t)_r; edx = (uint32_t)(_r >> 32); uint32_t _ov = _r != (int32_t)_r;
+    { uint32_t _ov; uint64_t _r = lift32_imul(eax, (uint32_t)(edx), 32, &_ov); /* 0x15093F3D: imul edx */
+      eax = (uint32_t)_r; edx = (uint32_t)(_r >> 32);
       _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     PUSH32(esp, 0); /* 0x15093F3F: push 0 */
     PUSH32(esp, 0x3Cu); /* 0x15093F41: push 0x3c */
@@ -16163,8 +16101,8 @@ L_15093EB6:
     esi = eax; /* 0x15093F50: mov esi, eax */
     ecx = edx; /* 0x15093F52: mov ecx, edx */
     eax = MEM32(edi + 0x8); /* 0x15093F54: mov eax, dword ptr [edi + 8] */
-    { int64_t _r = (int64_t)(int32_t)eax * (int32_t)(ebx); /* 0x15093F57: imul ebx */
-      eax = (uint32_t)_r; edx = (uint32_t)(_r >> 32); uint32_t _ov = _r != (int32_t)_r;
+    { uint32_t _ov; uint64_t _r = lift32_imul(eax, (uint32_t)(ebx), 32, &_ov); /* 0x15093F57: imul ebx */
+      eax = (uint32_t)_r; edx = (uint32_t)(_r >> 32);
       _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     PUSH32(esp, 0); /* 0x15093F59: push 0 */
     _flag_a = (uint32_t)(esi); _flag_b = (uint32_t)(eax);
@@ -16183,8 +16121,8 @@ L_15093EB6:
     ecx = eax; /* 0x15093F67: mov ecx, eax */
     esi = edx; /* 0x15093F69: mov esi, edx */
     eax = MEM32(edi + 0x4); /* 0x15093F6B: mov eax, dword ptr [edi + 4] */
-    { int64_t _r = (int64_t)(int32_t)eax * (int32_t)(ebx); /* 0x15093F6E: imul ebx */
-      eax = (uint32_t)_r; edx = (uint32_t)(_r >> 32); uint32_t _ov = _r != (int32_t)_r;
+    { uint32_t _ov; uint64_t _r = lift32_imul(eax, (uint32_t)(ebx), 32, &_ov); /* 0x15093F6E: imul ebx */
+      eax = (uint32_t)_r; edx = (uint32_t)(_r >> 32);
       _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(eax);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
@@ -16524,9 +16462,7 @@ L_15094112:
     _flag_k = FK_TEST;
     PUSH32(esp, 0x64u); /* 0x15094123: push 0x64 */
     edi = POP32_VAL(esp); /* 0x15094125: pop edi */
-    { uint64_t _dividend = ((uint64_t)edx << 32) | eax; uint32_t _dv = (uint32_t)edi; /* 0x15094126: div edi */
-      if (_dv) { eax = (uint32_t)(_dividend / _dv); edx = (uint32_t)(_dividend % _dv); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(edi), 4, 0, 0x15094126u); /* 0x15094126: div edi */
     eax = MEM32(ebp + (-0x18)); /* 0x15094128: mov eax, dword ptr [ebp - 0x18] */
     ecx = (uint32_t)MEM16(ebp + (-0x12)); /* 0x1509412B: movzx ecx, word ptr [ebp - 0x12] */
     edi = edx; /* 0x1509412F: mov edi, edx */
@@ -16541,9 +16477,7 @@ L_15094112:
     MEM8(eax + 0x2) = (uint8_t)(0x2Fu); /* 0x15094140: mov byte ptr [eax + 2], 0x2f */
     eax = ecx; /* 0x15094144: mov eax, ecx */
     ebx = POP32_VAL(esp); /* 0x15094146: pop ebx */
-    { uint64_t _dividend = ((uint64_t)edx << 32) | eax; uint32_t _dv = (uint32_t)ebx; /* 0x15094147: div ebx */
-      if (_dv) { eax = (uint32_t)(_dividend / _dv); edx = (uint32_t)(_dividend % _dv); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ebx), 4, 0, 0x15094147u); /* 0x15094147: div ebx */
     _flag_a = (uint32_t)(0); _flag_b = (uint32_t)(0);
     edx = 0; /* 0x15094149: xor edx, edx */
     _cf = 0;
@@ -16558,9 +16492,7 @@ L_15094112:
     MEM8(ebx) = (uint8_t)(LO8(eax)); /* 0x15094155: mov byte ptr [ebx], al */
     eax = ecx; /* 0x15094157: mov eax, ecx */
     ecx = POP32_VAL(esp); /* 0x15094159: pop ecx */
-    { uint64_t _dividend = ((uint64_t)edx << 32) | eax; uint32_t _dv = (uint32_t)ecx; /* 0x1509415A: div ecx */
-      if (_dv) { eax = (uint32_t)(_dividend / _dv); edx = (uint32_t)(_dividend % _dv); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ecx), 4, 0, 0x1509415Au); /* 0x1509415A: div ecx */
     PUSH32(esp, 0x30u); /* 0x1509415C: push 0x30 */
     ecx = POP32_VAL(esp); /* 0x1509415E: pop ecx */
     _flag_a = (uint32_t)(LO8(edx)) << 24; _flag_b = (uint32_t)(LO8(ecx)) << 24;
@@ -16573,9 +16505,7 @@ L_15094112:
     edx = 0; /* 0x15094166: xor edx, edx */
     _cf = 0;
     _flag_k = FK_TEST;
-    { uint64_t _dividend = ((uint64_t)edx << 32) | eax; uint32_t _dv = (uint32_t)MEM32(ebp + (-0x1C)); /* 0x15094168: div dword ptr [ebp - 0x1c] */
-      if (_dv) { eax = (uint32_t)(_dividend / _dv); edx = (uint32_t)(_dividend % _dv); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(lift32_read(ADDR(ebp + (-0x1C)), 4)), 4, 0, 0x15094168u); /* 0x15094168: div dword ptr [ebp - 0x1c] */
     _flag_a = (uint32_t)(0); _flag_b = (uint32_t)(0);
     edx = 0; /* 0x1509416B: xor edx, edx */
     _cf = 0;
@@ -16588,9 +16518,7 @@ L_15094112:
     eax = esi; /* 0x15094172: mov eax, esi */
     PUSH32(esp, 0xAu); /* 0x15094174: push 0xa */
     esi = POP32_VAL(esp); /* 0x15094176: pop esi */
-    { uint64_t _dividend = ((uint64_t)edx << 32) | eax; uint32_t _dv = (uint32_t)esi; /* 0x15094177: div esi */
-      if (_dv) { eax = (uint32_t)(_dividend / _dv); edx = (uint32_t)(_dividend % _dv); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(esi), 4, 0, 0x15094177u); /* 0x15094177: div esi */
     eax = edi; /* 0x15094179: mov eax, edi */
     _flag_a = (uint32_t)(LO8(edx)) << 24; _flag_b = (uint32_t)(LO8(ecx)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
@@ -16598,9 +16526,7 @@ L_15094112:
     _flag_k = FK_NARROW(FK_ADD, 24);
     MEM8(ebx + 0x4) = (uint8_t)(LO8(edx)); /* 0x1509417D: mov byte ptr [ebx + 4], dl */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x15094180: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)esi; /* 0x15094181: idiv esi */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(esi), 4, 1, 0x15094181u); /* 0x15094181: idiv esi */
     _flag_a = (uint32_t)(LO8(eax)) << 24; _flag_b = (uint32_t)(LO8(ecx)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     SET_LO8(eax, LO8(eax) + LO8(ecx)); /* 0x15094183: add al, cl */
@@ -16608,9 +16534,7 @@ L_15094112:
     MEM8(ebx + 0x6) = (uint8_t)(LO8(eax)); /* 0x15094185: mov byte ptr [ebx + 6], al */
     eax = edi; /* 0x15094188: mov eax, edi */
     edx = ((int32_t)eax < 0) ? 0xFFFFFFFFu : 0; /* 0x1509418A: cdq  */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)esi; /* 0x1509418B: idiv esi */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(esi), 4, 1, 0x1509418Bu); /* 0x1509418B: idiv esi */
     edi = POP32_VAL(esp); /* 0x1509418D: pop edi */
     _flag_a = (uint32_t)(LO8(edx)) << 24; _flag_b = (uint32_t)(LO8(ecx)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
@@ -16770,9 +16694,7 @@ L_15094242:
     MEM8(eax + 0x2) = (uint8_t)(0x3Au); /* 0x15094263: mov byte ptr [eax + 2], 0x3a */
     eax = ecx; /* 0x15094267: mov eax, ecx */
     ebx = POP32_VAL(esp); /* 0x15094269: pop ebx */
-    { uint64_t _dividend = ((uint64_t)edx << 32) | eax; uint32_t _dv = (uint32_t)ebx; /* 0x1509426A: div ebx */
-      if (_dv) { eax = (uint32_t)(_dividend / _dv); edx = (uint32_t)(_dividend % _dv); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ebx), 4, 0, 0x1509426Au); /* 0x1509426A: div ebx */
     _flag_a = (uint32_t)(0); _flag_b = (uint32_t)(0);
     edx = 0; /* 0x1509426C: xor edx, edx */
     _cf = 0;
@@ -16788,9 +16710,7 @@ L_15094242:
     MEM8(ebx) = (uint8_t)(LO8(eax)); /* 0x1509427C: mov byte ptr [ebx], al */
     eax = ecx; /* 0x1509427E: mov eax, ecx */
     ecx = POP32_VAL(esp); /* 0x15094280: pop ecx */
-    { uint64_t _dividend = ((uint64_t)edx << 32) | eax; uint32_t _dv = (uint32_t)ecx; /* 0x15094281: div ecx */
-      if (_dv) { eax = (uint32_t)(_dividend / _dv); edx = (uint32_t)(_dividend % _dv); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(ecx), 4, 0, 0x15094281u); /* 0x15094281: div ecx */
     PUSH32(esp, 0x30u); /* 0x15094283: push 0x30 */
     ecx = POP32_VAL(esp); /* 0x15094285: pop ecx */
     _flag_a = (uint32_t)(LO8(edx)) << 24; _flag_b = (uint32_t)(LO8(ecx)) << 24;
@@ -16803,9 +16723,7 @@ L_15094242:
     edx = 0; /* 0x1509428D: xor edx, edx */
     _cf = 0;
     _flag_k = FK_TEST;
-    { uint64_t _dividend = ((uint64_t)edx << 32) | eax; uint32_t _dv = (uint32_t)MEM32(ebp + (-0x1C)); /* 0x1509428F: div dword ptr [ebp - 0x1c] */
-      if (_dv) { eax = (uint32_t)(_dividend / _dv); edx = (uint32_t)(_dividend % _dv); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(lift32_read(ADDR(ebp + (-0x1C)), 4)), 4, 0, 0x1509428Fu); /* 0x1509428F: div dword ptr [ebp - 0x1c] */
     _flag_a = (uint32_t)(0); _flag_b = (uint32_t)(0);
     edx = 0; /* 0x15094292: xor edx, edx */
     _cf = 0;
@@ -16818,9 +16736,7 @@ L_15094242:
     eax = esi; /* 0x15094299: mov eax, esi */
     PUSH32(esp, 0xAu); /* 0x1509429B: push 0xa */
     esi = POP32_VAL(esp); /* 0x1509429D: pop esi */
-    { uint64_t _dividend = ((uint64_t)edx << 32) | eax; uint32_t _dv = (uint32_t)esi; /* 0x1509429E: div esi */
-      if (_dv) { eax = (uint32_t)(_dividend / _dv); edx = (uint32_t)(_dividend % _dv); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(esi), 4, 0, 0x1509429Eu); /* 0x1509429E: div esi */
     eax = edi; /* 0x150942A0: mov eax, edi */
     _flag_a = (uint32_t)(LO8(edx)) << 24; _flag_b = (uint32_t)(LO8(ecx)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
@@ -16831,9 +16747,7 @@ L_15094242:
     edx = 0; /* 0x150942A7: xor edx, edx */
     _cf = 0;
     _flag_k = FK_TEST;
-    { uint64_t _dividend = ((uint64_t)edx << 32) | eax; uint32_t _dv = (uint32_t)esi; /* 0x150942A9: div esi */
-      if (_dv) { eax = (uint32_t)(_dividend / _dv); edx = (uint32_t)(_dividend % _dv); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(esi), 4, 0, 0x150942A9u); /* 0x150942A9: div esi */
     _flag_a = (uint32_t)(0); _flag_b = (uint32_t)(0);
     edx = 0; /* 0x150942AB: xor edx, edx */
     _cf = 0;
@@ -16844,9 +16758,7 @@ L_15094242:
     _flag_k = FK_NARROW(FK_ADD, 24);
     MEM8(ebx + 0x6) = (uint8_t)(LO8(eax)); /* 0x150942AF: mov byte ptr [ebx + 6], al */
     eax = edi; /* 0x150942B2: mov eax, edi */
-    { uint64_t _dividend = ((uint64_t)edx << 32) | eax; uint32_t _dv = (uint32_t)esi; /* 0x150942B4: div esi */
-      if (_dv) { eax = (uint32_t)(_dividend / _dv); edx = (uint32_t)(_dividend % _dv); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(esi), 4, 0, 0x150942B4u); /* 0x150942B4: div esi */
     edi = POP32_VAL(esp); /* 0x150942B6: pop edi */
     _flag_a = (uint32_t)(LO8(edx)) << 24; _flag_b = (uint32_t)(LO8(ecx)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
@@ -17581,17 +17493,23 @@ L_15094655:
     _flag_k = FK_CMP;
     if (CMP_L(_flag_a, _flag_b)) goto L_15094677; /* 0x15094657: jl 0x15094677 */
 L_15094659:
-    eax = (uint32_t)((int32_t)MEM32(edi + 0x8) * (int32_t)0x3Cu); /* 0x15094659: imul eax, dword ptr [edi + 8], 0x3c */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x8), 4)), (uint32_t)(0x3Cu), 32, &_ov); /* 0x15094659: imul eax, dword ptr [edi + 8], 0x3c */
+      eax = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(eax); _flag_b = (uint32_t)(MEM32(edi + 0x4));
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     eax = eax + MEM32(edi + 0x4); /* 0x1509465D: add eax, dword ptr [edi + 4] */
     _flag_k = FK_ADD;
-    eax = (uint32_t)((int32_t)eax * (int32_t)0x3Cu); /* 0x15094660: imul eax, eax, 0x3c */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(eax), (uint32_t)(0x3Cu), 32, &_ov); /* 0x15094660: imul eax, eax, 0x3c */
+      eax = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(eax); _flag_b = (uint32_t)(MEM32(edi));
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     eax = eax + MEM32(edi); /* 0x15094663: add eax, dword ptr [edi] */
     _flag_k = FK_ADD;
-    eax = (uint32_t)((int32_t)eax * (int32_t)0x3E8u); /* 0x15094665: imul eax, eax, 0x3e8 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(eax), (uint32_t)(0x3E8u), 32, &_ov); /* 0x15094665: imul eax, eax, 0x3e8 */
+      eax = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     /* cmp ecx, edx */ /* 0x1509466B: cmp ecx, edx */
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(edx);
     _cf = (uint32_t)CMP_B(_flag_a, _flag_b);

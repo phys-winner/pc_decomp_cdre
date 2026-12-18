@@ -6130,7 +6130,7 @@ L_1403C238:
       SET_LO8(eax, _aa + _ab + _ac);
       _flag_a = recomp_flags_adc(_aa, _ab, _ac); _flag_b = 0;
       _flag_k = FK_EFLAGS; _cf = _flag_a & 1u; }
-    _st[0] *= *(double*)ADDR(ecx); /* 0x1403C259: fmul qword ptr [ecx] */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] *= *(double*)ADDR(ecx); /* 0x1403C259: fmul qword ptr [ecx] */ }
     { uint32_t _aa = LO8(eax), _ab = 0x90u, _ac = recomp_carry(_flag_k, _flag_a, _flag_b, _cf); /* 0x1403C25B: adc al, 0x90 */
       SET_LO8(eax, _aa + _ab + _ac);
       _flag_a = recomp_flags_adc(_aa, _ab, _ac); _flag_b = 0;
@@ -6198,7 +6198,7 @@ L_1403C668:
       SET_LO8(eax, _aa + _ab + _ac);
       _flag_a = recomp_flags_adc(_aa, _ab, _ac); _flag_b = 0;
       _flag_k = FK_EFLAGS; _cf = _flag_a & 1u; }
-    _st[0] *= *(double*)ADDR(ecx); /* 0x1403C689: fmul qword ptr [ecx] */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] *= *(double*)ADDR(ecx); /* 0x1403C689: fmul qword ptr [ecx] */ }
     { uint32_t _aa = LO8(eax), _ab = 0x90u, _ac = recomp_carry(_flag_k, _flag_a, _flag_b, _cf); /* 0x1403C68B: adc al, 0x90 */
       SET_LO8(eax, _aa + _ab + _ac);
       _flag_a = recomp_flags_adc(_aa, _ab, _ac); _flag_b = 0;
@@ -6273,7 +6273,7 @@ L_1403D47B:
     edx = edx | MEM32(eax + eax * 4); /* 0x1403D486: or edx, dword ptr [eax + eax*4] */
     _cf = 0;
     _flag_k = FK_TEST;
-    _st[0] *= *(double*)ADDR(ecx); /* 0x1403D489: fmul qword ptr [ecx] */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] *= *(double*)ADDR(ecx); /* 0x1403D489: fmul qword ptr [ecx] */ }
     { uint32_t _aa = LO8(eax), _ab = 0x90u, _ac = recomp_carry(_flag_k, _flag_a, _flag_b, _cf); /* 0x1403D48B: adc al, 0x90 */
       SET_LO8(eax, _aa + _ab + _ac);
       _flag_a = recomp_flags_adc(_aa, _ab, _ac); _flag_b = 0;

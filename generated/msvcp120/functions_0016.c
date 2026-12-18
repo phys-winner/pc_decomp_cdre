@@ -2125,9 +2125,7 @@ L_1101CFFA:
     MEM32(ebp + (-0x14)) = 3; /* 0x1101CFFC: mov dword ptr [ebp - 0x14], 3 */
     eax = edi; /* 0x1101D003: mov eax, edi */
     ebx = MEM32(esi + 0x14); /* 0x1101D005: mov ebx, dword ptr [esi + 0x14] */
-    { uint64_t _dividend = ((uint64_t)edx << 32) | eax; uint32_t _dv = (uint32_t)MEM32(ebp + (-0x14)); /* 0x1101D008: div dword ptr [ebp - 0x14] */
-      if (_dv) { eax = (uint32_t)(_dividend / _dv); edx = (uint32_t)(_dividend % _dv); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(lift32_read(ADDR(ebp + (-0x14)), 4)), 4, 0, 0x1101D008u); /* 0x1101D008: div dword ptr [ebp - 0x14] */
     ecx = ebx; /* 0x1101D00B: mov ecx, ebx */
     if (1u) _cf = (((ecx) >> 0) & 1u); /* 0x1101D00D: shr ecx, 1 */
     if (1u) { _flag_a = recomp_flags_pack((ecx >> 1u), _cf, 0, 0); _flag_b = 0; _flag_k = FK_EFLAGS; }

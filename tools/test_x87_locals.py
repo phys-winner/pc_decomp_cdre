@@ -47,6 +47,9 @@ THIS_FIELDS = {"sub_120CD741": CONVERTER, "sub_120CD338": CONVERTER, "sub_120CCF
 SMALL_ARGS = {"sub_120CD741": (1, 2), "sub_120CD338": (1, 2)}
 
 FUNC_RE = re.compile(rb"^void (sub_[0-9A-F]{8})\(void\) \{\r?$", re.M)
+COMMENT_RE = re.compile(rb"/\*.*?\*/")
+# The x87 window, which a rewritten body may reach only through its X87_* boundary macros.
+WINDOW_RE = re.compile(rb"\b(?:_st|g_st|g_st_i64|fp_(?:push|push_i64|pop|xch|occupy)|lift32_status|lift32_fist_status|g_fpu_tw)\b")
 CALL_RE = re.compile(rb"RECOMP_CALL\((sub_[0-9A-F]{8})\)")
 
 
@@ -86,7 +89,8 @@ __asm__(".global g_guest_mem\n.hidden g_guest_mem\n.set g_guest_mem, 0x200000000
 double g_st_win[RECOMP_X87_SLOTS];
 int64_t g_st_i64_win[RECOMP_X87_SLOTS];
 int g_fp_sp = RECOMP_X87_SLOTS / 2, g_fp_top, void_fpu_cmp = 1;
-uint16_t g_fpu_cw = 0x027F, g_seg_cs, g_seg_ds, g_seg_es, g_seg_fs, g_seg_gs, g_seg_ss;
+unsigned g_fpu_top_bias;
+uint16_t g_fpu_sw, g_fpu_tw = 0xFFFF, g_fpu_cw = 0x027F, g_seg_cs, g_seg_ds, g_seg_es, g_seg_fs, g_seg_gs, g_seg_ss;
 void (*recomp_yield_hook)(void);
 static sigjmp_buf skip_jump;
 static volatile int in_body, violations;
@@ -138,15 +142,15 @@ static double random_double(int heavy) {
     if (heavy && next() % 4 == 0) { uint32_t b = special_bits(); float f; memcpy(&f, &b, 4); return (double)f; }
     return ((double)(int32_t)next() / 2147483648.0) * 100.0;
 }
-typedef struct { uint32_t r[8], k, a, b, cf, mxcsr; int cmp, sp, top; uint16_t cw; xmm_t xmm[8]; uint64_t mm[8]; } regs_t;
+typedef struct { uint32_t r[8], k, a, b, cf, mxcsr; int cmp, sp, top; uint32_t bias; uint16_t cw, sw, tw; xmm_t xmm[8]; uint64_t mm[8]; } regs_t;
 static regs_t snap(void) {
     regs_t s = { { g_eax, g_ecx, g_edx, g_ebx, g_esp, g_ebp, g_esi, g_edi }, g_flag_k, g_flag_a, g_flag_b, g_flag_cf,
-                 g_mxcsr, void_fpu_cmp, g_fp_sp, g_fp_top, g_fpu_cw };
+                 g_mxcsr, void_fpu_cmp, g_fp_sp, g_fp_top, g_fpu_top_bias, g_fpu_cw, g_fpu_sw, g_fpu_tw };
     memcpy(s.xmm, g_xmm, sizeof s.xmm); memcpy(s.mm, g_mm, sizeof s.mm); return s; }
 static void load(const regs_t *s) {
     g_eax = s->r[0]; g_ecx = s->r[1]; g_edx = s->r[2]; g_ebx = s->r[3]; g_esp = s->r[4]; g_ebp = s->r[5]; g_esi = s->r[6]; g_edi = s->r[7];
     g_flag_k = s->k; g_flag_a = s->a; g_flag_b = s->b; g_flag_cf = s->cf; g_mxcsr = s->mxcsr; void_fpu_cmp = s->cmp;
-    g_fp_sp = s->sp; g_fp_top = s->top; g_fpu_cw = s->cw; memcpy(g_xmm, s->xmm, sizeof g_xmm); memcpy(g_mm, s->mm, sizeof g_mm); }
+    g_fp_sp = s->sp; g_fp_top = s->top; g_fpu_cw = s->cw; g_fpu_top_bias = s->bias; g_fpu_sw = s->sw; g_fpu_tw = s->tw; memcpy(g_xmm, s->xmm, sizeof g_xmm); memcpy(g_mm, s->mm, sizeof g_mm); }
 static int nan32(uint32_t v) { return (v & 0x7F800000u) == 0x7F800000u && (v & 0x007FFFFFu); }
 static int nan64(uint64_t v) { return (v & 0x7FF0000000000000ull) == 0x7FF0000000000000ull && (v & 0x000FFFFFFFFFFFFFull); }
 
@@ -203,6 +207,9 @@ int main(int argc, char **argv) {
             start.k = next() % 8; start.a = next(); start.b = next(); start.cf = next() & 1;
             start.mxcsr = 0x1F80; start.cmp = (int)(next() % 3) - 1; start.cw = trial % 3 ? 0x027F : 0x037F;
             start.sp = RECOMP_X87_SLOTS / 2; start.top = 0;
+            /* An empty stack at any physical TOP, with C1 left set by an earlier instruction. */
+            start.tw = 0xFFFF; start.bias = trial % 8;
+            if (trial % 2) start.cmp = 0x10000 | 0x200 | (next() & 0x4500);
             for (int x = 0; x < 8; ++x) for (int l = 0; l < 4; ++l) start.xmm[x].u32[l] = random_word(heavy);
             for (int m = 0; m < 8; ++m) start.mm[m] = ((uint64_t)random_word(heavy) << 32) | random_word(heavy);
             /* x87 arguments: c values below the entry depth, plus one bystander. */
@@ -242,11 +249,12 @@ int main(int argc, char **argv) {
             for (int r = 0; r < 8; ++r)
                 if (want.r[r] != got.r[r] && nan32(want.r[r]) && nan32(got.r[r])) { ++nan_words; got.r[r] = want.r[r]; }
             if (memcmp(want.r, got.r, sizeof want.r) || want.k != got.k || want.a != got.a || want.b != got.b || want.cf != got.cf ||
-                want.mxcsr != got.mxcsr || want.cmp != got.cmp || want.sp != got.sp || want.top != got.top || want.cw != got.cw ||
+                want.mxcsr != got.mxcsr || want.cmp != got.cmp || want.sw != got.sw || want.tw != got.tw || want.bias != got.bias || want.sp != got.sp || want.top != got.top || want.cw != got.cw ||
                 memcmp(want.mm, got.mm, sizeof want.mm)) {
-                fprintf(stderr, "%s trial %u: registers differ: eax %08X/%08X ecx %08X/%08X edx %08X/%08X esp %08X/%08X k %u/%u a %08X/%08X b %08X/%08X cmp %d/%d sp %d/%d top %d/%d\n",
+                fprintf(stderr, "%s trial %u: registers differ: eax %08X/%08X ecx %08X/%08X edx %08X/%08X esp %08X/%08X k %u/%u a %08X/%08X b %08X/%08X cmp %X/%X sp %d/%d top %d/%d sw %04X/%04X tw %04X/%04X bias %u/%u\n",
                         target->name, trial, want.r[0], got.r[0], want.r[1], got.r[1], want.r[2], got.r[2], want.r[4], got.r[4],
-                        want.k, got.k, want.a, got.a, want.b, got.b, want.cmp, got.cmp, want.sp, got.sp, want.top, got.top);
+                        want.k, got.k, want.a, got.a, want.b, got.b, want.cmp, got.cmp, want.sp, got.sp, want.top, got.top,
+                        want.sw, got.sw, want.tw, got.tw, want.bias, got.bias);
                 return 6;
             }
             for (int x = 0; x < 8; ++x) for (int l = 0; l < 4; ++l) {
@@ -322,8 +330,47 @@ class X87LocalsTest(unittest.TestCase):
             stats.info, stats.stats = plan.info, x87_locals.Counter()
             out = x87_locals.apply_x87(body, stats, only={name})
             rewritten += out != body
+            if out != body:
+                self.assertIsNone(WINDOW_RE.search(COMMENT_RE.sub(b"", out)), name)
             self.assertIn(b"X87_CHECK_ENTER", out if out != body else b"X87_CHECK_ENTER")
         self.assertGreaterEqual(rewritten, len(TARGETS) - 2)
+
+    def test_every_rewritten_body_leaves_the_window(self):
+        import x87_locals
+        plan = x87_locals.Plan()
+        rewritten = 0
+        for module in x87_locals.manifest():
+            if module["name"] != "d3dx9":
+                continue
+            for source in module["sources"]:
+                text = source.read_bytes()
+                for match in FUNC_RE.finditer(text):
+                    name = match[1].decode()
+                    if name not in plan.info:
+                        continue
+                    try:
+                        out = x87_locals.transform_function(name, body_of(text, name) + b"\n", plan.info[name])
+                    except x87_locals.Unsupported as error:
+                        # A new instruction text the pass cannot follow silently costs the optimisation.
+                        self.assertNotIn("stack effect differ", str(error), name)
+                        continue
+                    if out is not None:
+                        rewritten += 1
+                        self.assertIsNone(WINDOW_RE.search(COMMENT_RE.sub(b"", out)), name)
+        self.assertGreater(rewritten, 1000)
+
+    def test_text_after_a_comment_and_status_helpers(self):
+        import x87_locals
+        rewriter = x87_locals.Rewriter(-1)
+        line = b"{ g_st_i64[1] = 0; /* note st(1) */ { double _v = fp_pop(); _st[0] += _v; } /* 0x1: faddp */ }"
+        self.assertEqual(rewriter.code(line, 1), (
+            b"{ _x87im1 = 0; /* note st(1) */ { double _v = _x87s0; _x87m1 += _v; } /* 0x1: faddp */ }", 0))
+        self.assertEqual(rewriter.code(b"fp_occupy(1); fp_push(1.0); ax = lift32_status();", 1), (
+            b"lift32_clear_c1(); X87_SET(_x87s1, _x87i1, (1.0)); ax = X87_STATUS(3);", 2))
+        self.assertEqual(rewriter.code(b"_q = lift32_fist_status(_st[0], g_st_i64[0], 32, _fpu_cw, 0); fp_xch(1);", 1), (
+            b"_q = X87_FIST_STATUS(2, _x87s0, _x87i0, 32, _fpu_cw, 0); X87_XCH_C1(_x87s0, _x87i0, _x87m1, _x87im1);", 1))
+        with self.assertRaisesRegex(x87_locals.Unsupported, "global x87 state"):
+            rewriter.code(b"lift32_env(ADDR(eax), 0, 0, 0, 1u);", 1)
 
     @unittest.skipUnless(SERIAL, "set CRASHDAY_TEST_ANDROID to an adb serial to run the device comparison")
     def test_locals_match_window_on_device(self):

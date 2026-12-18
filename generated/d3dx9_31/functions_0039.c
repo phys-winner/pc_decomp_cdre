@@ -4874,7 +4874,9 @@ L_171A973C:
     _flag_k = FK_TEST;
     if (TEST_Z(_flag_a, _flag_b)) goto L_171A974F; /* 0x171A9746: je 0x171a974f */
 L_171A9748:
-    ecx = (uint32_t)((int32_t)ecx * (int32_t)ebx); /* 0x171A9748: imul ecx, ebx */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(ecx), (uint32_t)(ebx), 32, &_ov); /* 0x171A9748: imul ecx, ebx */
+      ecx = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     ebx = ecx; /* 0x171A974B: mov ebx, ecx */
     goto L_171A976E; /* 0x171A974D: jmp 0x171a976e */
 L_171A974F:
@@ -4899,7 +4901,9 @@ L_171A9756:
     if (((((uint32_t)(_flag_a) & (uint32_t)(_flag_b)) & 0x80000000u) != 0u)) goto L_171A977D; /* 0x171A9766: jl 0x171a977d */
 L_171A9768:
     eax = MEM32(ebp + (-0x4)); /* 0x171A9768: mov eax, dword ptr [ebp - 4] */
-    ebx = (uint32_t)((int32_t)ebx * (int32_t)eax); /* 0x171A976B: imul ebx, eax */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(ebx), (uint32_t)(eax), 32, &_ov); /* 0x171A976B: imul ebx, eax */
+      ebx = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
 L_171A976E:
     eax = MEM32(esi + 0xC); /* 0x171A976E: mov eax, dword ptr [esi + 0xc] */
     _flag_a = (uint32_t)(edi); _flag_b = (uint32_t)(1);

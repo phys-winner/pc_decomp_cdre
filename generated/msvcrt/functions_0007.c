@@ -5998,7 +5998,9 @@ L_1503BA71:
     _flag_k = FK_TEST;
     if (((((uint32_t)(_flag_a) & (uint32_t)(_flag_b)) & 0x80000000u) != 0u)) goto L_1503BAC5; /* 0x1503BA8D: js 0x1503bac5 */
 L_1503BA8F:
-    eax = (uint32_t)((int32_t)ecx * (int32_t)0x14u); /* 0x1503BA8F: imul eax, ecx, 0x14 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(ecx), (uint32_t)(0x14u), 32, &_ov); /* 0x1503BA8F: imul eax, ecx, 0x14 */
+      eax = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(eax); _flag_b = (uint32_t)(8);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     eax = eax + 8; /* 0x1503BA92: add eax, 8 */
@@ -6075,7 +6077,9 @@ L_1503BAD5:
     _flag_k = FK_CMP;
     if (CMP_A(_flag_a, _flag_b)) goto L_1503BAE3; /* 0x1503BAD7: ja 0x1503bae3 */
 L_1503BAD9:
-    eax = (uint32_t)((int32_t)ecx * (int32_t)0x14u); /* 0x1503BAD9: imul eax, ecx, 0x14 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(ecx), (uint32_t)(0x14u), 32, &_ov); /* 0x1503BAD9: imul eax, ecx, 0x14 */
+      eax = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     edi = POP32_VAL(esp); /* 0x1503BADC: pop edi */
     esi = POP32_VAL(esp); /* 0x1503BADD: pop esi */
     _flag_a = (uint32_t)(eax); _flag_b = (uint32_t)(ebx);

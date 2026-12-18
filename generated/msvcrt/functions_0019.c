@@ -1571,7 +1571,9 @@ L_15077E83:
     ecx = ecx & 0x1Fu; /* 0x15077EB0: and ecx, 0x1f */
     _cf = 0;
     _flag_k = FK_TEST;
-    ecx = (uint32_t)((int32_t)ecx * (int32_t)0x24u); /* 0x15077EB3: imul ecx, ecx, 0x24 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(ecx), (uint32_t)(0x24u), 32, &_ov); /* 0x15077EB3: imul ecx, ecx, 0x24 */
+      ecx = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     eax = MEM32(eax * 4 + 0x150BEBC0); /* 0x15077EB6: mov eax, dword ptr [eax*4 + 0x150bebc0] */
     PUSH32(esp, MEM32(eax + ecx)); /* 0x15077EBD: push dword ptr [eax + ecx] */
     PUSH32(esp, edx); /* 0x15077EC0: push edx */
@@ -6430,7 +6432,9 @@ L_15079816:
     esi = esi & 0x1Fu; /* 0x1507981D: and esi, 0x1f */
     _cf = 0;
     _flag_k = FK_TEST;
-    ecx = (uint32_t)((int32_t)esi * (int32_t)0x24u); /* 0x15079820: imul ecx, esi, 0x24 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(esi), (uint32_t)(0x24u), 32, &_ov); /* 0x15079820: imul ecx, esi, 0x24 */
+      ecx = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(MEM32(edx * 4 + 0x150BEBC0));
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     ecx = ecx + MEM32(edx * 4 + 0x150BEBC0); /* 0x15079823: add ecx, dword ptr [edx*4 + 0x150bebc0] */
@@ -6471,7 +6475,9 @@ L_15079857:
     _flag_k = FK_CMP;
     if (CMP_EQ(_flag_a, _flag_b)) goto L_15079866; /* 0x1507985A: je 0x15079866 */
 L_1507985C:
-    ecx = (uint32_t)((int32_t)esi * (int32_t)0x24u); /* 0x1507985C: imul ecx, esi, 0x24 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(esi), (uint32_t)(0x24u), 32, &_ov); /* 0x1507985C: imul ecx, esi, 0x24 */
+      ecx = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(ecx); _flag_b = (uint32_t)(MEM32(edx * 4 + 0x150BEBC0));
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     ecx = ecx + MEM32(edx * 4 + 0x150BEBC0); /* 0x1507985F: add ecx, dword ptr [edx*4 + 0x150bebc0] */

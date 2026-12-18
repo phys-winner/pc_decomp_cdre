@@ -36,6 +36,33 @@ final class ProfileStorage {
         return value;
     }
 
+    /** No name of the player's own: empty, or the "LAN %04X" fallback of android/host/steam.c. */
+    static boolean isDefaultPlayerName(String name) {
+        return name.trim().isEmpty() || name.trim().matches("LAN [0-9A-F]{4}");
+    }
+
+    /**
+     * Why the game cannot show a typed name: "empty", "characters", "long", or null for a good one.
+     * The characters are those of the game's own font table (content/fonts/ctable.cnv). The game additionally
+     * reads '\\' as a colour code and replaces '|', so a name with them would look different from the typed one.
+     */
+    static String playerNameProblem(String text) {
+        String value = normalizePlayerName(text);
+        if (value.isEmpty()) return "empty";
+        for (int i = 0; i < value.length(); ++i) {
+            char c = value.charAt(i);
+            if (c == '\\' || c == '|' || !(c >= 0x20 && c <= 0x7E || c >= 0xBF && c <= 0xFF || c >= 0x410 && c <= 0x44F ||
+                "\u00A1\u00A3\u00A9\u00B0\u0104\u0105\u0106\u0107\u0118\u0119\u011E\u011F\u0130\u0131\u0141\u0142\u0143\u0144\u0150\u0151\u015A\u015B\u015E\u015F\u0170\u0171\u0179\u017A\u017B\u017C\u0401\u0451\u2019"
+                    .indexOf(c) >= 0)) return "characters";
+        }
+        return validPlayerName(value) == null ? "long" : null;
+    }
+
+    /** A letter typed as a base and a combining mark becomes the single character the game font has. */
+    static String normalizePlayerName(String text) {
+        return java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFC).trim();
+    }
+
     static String playerName(Context context) throws IOException {
         File file = new File(profile(context), "player-name");
         if (!file.exists()) return "";

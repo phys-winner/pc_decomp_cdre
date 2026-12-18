@@ -125,7 +125,7 @@ L_11001000:
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(ecx) = (uint8_t)(MEM8(ecx) + LO8(edx)); /* 0x1100105A: add byte ptr [ecx], dl */
     _flag_k = FK_NARROW(FK_ADD, 24);
-    _st[0] = _st[0] + (double)(int16_t)MEM16(eax + eax + 0x851311); /* 0x1100105C: fiadd word ptr [eax + eax + 0x851311] */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] = _st[0] + (double)(int16_t)MEM16(eax + eax + 0x851311); /* 0x1100105C: fiadd word ptr [eax + eax + 0x851311] */ }
     { uint32_t _aa = esp, _ab = esi, _ac = recomp_carry(_flag_k, _flag_a, _flag_b, _cf); /* 0x11001063: adc esp, esi */
       esp = _aa + _ab + _ac;
       _flag_a = recomp_flags_adc(_aa, _ab, _ac); _flag_b = 0;
@@ -1341,7 +1341,9 @@ void sub_11001430(void) {
     RECOMP_ENTER(0x11001430u);
 
 L_11001430:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x76) * (int32_t)0x64696C61u); /* 0x11001430: imul ebp, dword ptr [esi + 0x76], 0x64696c61 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x76), 4)), (uint32_t)(0x64696C61u), 32, &_ov); /* 0x11001430: imul ebp, dword ptr [esi + 0x76], 0x64696c61 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(edx + 0x61)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
     MEM8(edx + 0x61) = (uint8_t)(MEM8(edx + 0x61) & HI8(edx)); /* 0x11001437: and byte ptr [edx + 0x61], dh */
     _cf = 0;
@@ -1445,7 +1447,7 @@ L_11001487:
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     edx = edx + MEM32(ecx); /* 0x1100148E: add edx, dword ptr [ecx] */
     _flag_k = FK_ADD;
-    _st[0] = *(double*)ADDR(ebx) / _st[0]; /* 0x11001490: fdivr qword ptr [ebx] */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] = *(double*)ADDR(ebx) / _st[0]; /* 0x11001490: fdivr qword ptr [ebx] */ }
     { uint32_t _aa = MEM32(esi), _ab = esi, _ac = recomp_carry(_flag_k, _flag_a, _flag_b, _cf); /* 0x11001493: adc dword ptr [esi], esi */
       MEM32(esi) = _aa + _ab + _ac;
       _flag_a = recomp_flags_adc(_aa, _ab, _ac); _flag_b = 0;
@@ -2142,7 +2144,7 @@ L_11001487:
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     edx = edx + MEM32(ecx); /* 0x1100148E: add edx, dword ptr [ecx] */
     _flag_k = FK_ADD;
-    _st[0] = *(double*)ADDR(ebx) / _st[0]; /* 0x11001490: fdivr qword ptr [ebx] */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] = *(double*)ADDR(ebx) / _st[0]; /* 0x11001490: fdivr qword ptr [ebx] */ }
     { uint32_t _aa = MEM32(esi), _ab = esi, _ac = recomp_carry(_flag_k, _flag_a, _flag_b, _cf); /* 0x11001493: adc dword ptr [esi], esi */
       MEM32(esi) = _aa + _ab + _ac;
       _flag_a = recomp_flags_adc(_aa, _ab, _ac); _flag_b = 0;
@@ -2801,7 +2803,7 @@ L_11001487:
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     edx = edx + MEM32(ecx); /* 0x1100148E: add edx, dword ptr [ecx] */
     _flag_k = FK_ADD;
-    _st[0] = *(double*)ADDR(ebx) / _st[0]; /* 0x11001490: fdivr qword ptr [ebx] */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] = *(double*)ADDR(ebx) / _st[0]; /* 0x11001490: fdivr qword ptr [ebx] */ }
     { uint32_t _aa = MEM32(esi), _ab = esi, _ac = recomp_carry(_flag_k, _flag_a, _flag_b, _cf); /* 0x11001493: adc dword ptr [esi], esi */
       MEM32(esi) = _aa + _ab + _ac;
       _flag_a = recomp_flags_adc(_aa, _ab, _ac); _flag_b = 0;
@@ -3448,7 +3450,7 @@ L_11001487:
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     edx = edx + MEM32(ecx); /* 0x1100148E: add edx, dword ptr [ecx] */
     _flag_k = FK_ADD;
-    _st[0] = *(double*)ADDR(ebx) / _st[0]; /* 0x11001490: fdivr qword ptr [ebx] */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] = *(double*)ADDR(ebx) / _st[0]; /* 0x11001490: fdivr qword ptr [ebx] */ }
     { uint32_t _aa = MEM32(esi), _ab = esi, _ac = recomp_carry(_flag_k, _flag_a, _flag_b, _cf); /* 0x11001493: adc dword ptr [esi], esi */
       MEM32(esi) = _aa + _ab + _ac;
       _flag_a = recomp_flags_adc(_aa, _ab, _ac); _flag_b = 0;
@@ -4038,7 +4040,7 @@ L_11001487:
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     edx = edx + MEM32(ecx); /* 0x1100148E: add edx, dword ptr [ecx] */
     _flag_k = FK_ADD;
-    _st[0] = *(double*)ADDR(ebx) / _st[0]; /* 0x11001490: fdivr qword ptr [ebx] */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] = *(double*)ADDR(ebx) / _st[0]; /* 0x11001490: fdivr qword ptr [ebx] */ }
     { uint32_t _aa = MEM32(esi), _ab = esi, _ac = recomp_carry(_flag_k, _flag_a, _flag_b, _cf); /* 0x11001493: adc dword ptr [esi], esi */
       MEM32(esi) = _aa + _ab + _ac;
       _flag_a = recomp_flags_adc(_aa, _ab, _ac); _flag_b = 0;
@@ -4614,7 +4616,7 @@ L_11001487:
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     edx = edx + MEM32(ecx); /* 0x1100148E: add edx, dword ptr [ecx] */
     _flag_k = FK_ADD;
-    _st[0] = *(double*)ADDR(ebx) / _st[0]; /* 0x11001490: fdivr qword ptr [ebx] */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] = *(double*)ADDR(ebx) / _st[0]; /* 0x11001490: fdivr qword ptr [ebx] */ }
     { uint32_t _aa = MEM32(esi), _ab = esi, _ac = recomp_carry(_flag_k, _flag_a, _flag_b, _cf); /* 0x11001493: adc dword ptr [esi], esi */
       MEM32(esi) = _aa + _ab + _ac;
       _flag_a = recomp_flags_adc(_aa, _ab, _ac); _flag_b = 0;
@@ -5180,7 +5182,7 @@ L_11001487:
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     edx = edx + MEM32(ecx); /* 0x1100148E: add edx, dword ptr [ecx] */
     _flag_k = FK_ADD;
-    _st[0] = *(double*)ADDR(ebx) / _st[0]; /* 0x11001490: fdivr qword ptr [ebx] */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] = *(double*)ADDR(ebx) / _st[0]; /* 0x11001490: fdivr qword ptr [ebx] */ }
     { uint32_t _aa = MEM32(esi), _ab = esi, _ac = recomp_carry(_flag_k, _flag_a, _flag_b, _cf); /* 0x11001493: adc dword ptr [esi], esi */
       MEM32(esi) = _aa + _ab + _ac;
       _flag_a = recomp_flags_adc(_aa, _ab, _ac); _flag_b = 0;
@@ -5730,7 +5732,7 @@ L_11001488:
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     edx = edx + MEM32(ecx); /* 0x1100148E: add edx, dword ptr [ecx] */
     _flag_k = FK_ADD;
-    _st[0] = *(double*)ADDR(ebx) / _st[0]; /* 0x11001490: fdivr qword ptr [ebx] */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] = *(double*)ADDR(ebx) / _st[0]; /* 0x11001490: fdivr qword ptr [ebx] */ }
     { uint32_t _aa = MEM32(esi), _ab = esi, _ac = recomp_carry(_flag_k, _flag_a, _flag_b, _cf); /* 0x11001493: adc dword ptr [esi], esi */
       MEM32(esi) = _aa + _ab + _ac;
       _flag_a = recomp_flags_adc(_aa, _ab, _ac); _flag_b = 0;
@@ -12229,10 +12231,14 @@ L_11001701:
 L_1100170C:
     if (1) goto L_11001782; /* 0x1100170C: jae 0x11001782 */
 L_1100170F:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x1100170F: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
-    if (TEST_Z(_flag_a, _flag_b)) goto L_11001779; /* 0x11001716: je 0x11001779 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x1100170F: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001779; /* 0x11001716: je 0x11001779 */
 L_11001718:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x11001718: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x11001718: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100171F; /* falls through past a gap */
 L_1100171C:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6E)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -12247,8 +12253,10 @@ L_1100171F:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001785; /* 0x11001722: jbe 0x11001785 */
 L_11001724:
     void_lift_trap(0x11001724u, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x63) * (int32_t)0x616C6C6Fu); /* 0x11001725: imul esp, dword ptr [eax + 0x63], 0x616c6c6f */
-    if (TEST_Z(_flag_a, _flag_b)) goto L_11001798; /* 0x1100172D: je 0x11001798 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x63), 4)), (uint32_t)(0x616C6C6Fu), 32, &_ov); /* 0x11001725: imul esp, dword ptr [eax + 0x63], 0x616c6c6f */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001798; /* 0x1100172D: je 0x11001798 */
 L_1100172F:
     /* outsb: no port I/O under Win32 */ /* 0x1100172F: outsb dx, byte ptr [esi] */
     _flag_a = (uint32_t)(MEM8(edi + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -12309,7 +12317,9 @@ L_11001762:
 L_11001763:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_110017D8; /* 0x11001763: jae 0x110017d8 */
 L_11001765:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001765: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001765: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100176C; /* falls through past a gap */
 L_11001766:
     /* outsd: no port I/O under Win32 */ /* 0x11001766: outsd dx, dword ptr [esi] */
@@ -12327,7 +12337,9 @@ L_1100176B:
 L_1100176C:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_110017CF; /* 0x1100176C: je 0x110017cf */
 L_1100176E:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x1100176E: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x1100176E: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001775; /* falls through past a gap */
 L_11001774:
     /* outsb: no port I/O under Win32 */ /* 0x11001774: outsb dx, byte ptr [esi] */
@@ -12342,7 +12354,9 @@ L_11001779:
     POPAD(); /* 0x11001779: popal  */
 L_1100177A:
     void_lift_trap(0x1100177Au, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x63) * (int32_t)0x61726168u); /* 0x1100177B: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x63), 4)), (uint32_t)(0x61726168u), 32, &_ov); /* 0x1100177B: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001783; /* falls through past a gap */
 L_1100177E:
     void_lift_trap(0x1100177Eu, "arpl word ptr [eax + 0x61], bp");
@@ -12452,7 +12466,9 @@ L_110017B9:
 L_110017BB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001831; /* 0x110017BB: jae 0x11001831 */
 L_110017BE:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x110017BE: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x110017BE: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110017C5; /* falls through past a gap */
 L_110017C1:
     _flag_a = (uint32_t)(MEM8(ebx + 0x6F)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -12463,7 +12479,9 @@ L_110017C1:
 L_110017C5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001828; /* 0x110017C5: je 0x11001828 */
 L_110017C7:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x110017C7: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x110017C7: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110017CE; /* falls through past a gap */
 L_110017CC:
     POPAD(); /* 0x110017CC: popal  */
@@ -12475,14 +12493,18 @@ L_110017CE:
     _flag_k = FK_NARROW(FK_TEST, 24);
     goto L_110017D1; /* falls through past a gap */
 L_110017CF:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x76) * (int32_t)0x64696C61u); /* 0x110017CF: imul ebp, dword ptr [esi + 0x76], 0x64696c61 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x76), 4)), (uint32_t)(0x64696C61u), 32, &_ov); /* 0x110017CF: imul ebp, dword ptr [esi + 0x76], 0x64696c61 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110017D6; /* falls through past a gap */
 L_110017D1:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_BE, _cf)) goto L_11001834; /* 0x110017D1: jbe 0x11001834 */
 L_110017D3:
     void_lift_trap(0x110017D3u, "insb byte ptr es:[edi], dx");
 L_110017D4:
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x65) * (int32_t)0x70616373u); /* 0x110017D4: imul esp, dword ptr [eax + 0x65], 0x70616373 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x65), 4)), (uint32_t)(0x70616373u), 32, &_ov); /* 0x110017D4: imul esp, dword ptr [eax + 0x65], 0x70616373 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110017DC; /* falls through past a gap */
 L_110017D6:
     _flag_a = (uint32_t)(MEM8(ebp + 0x73)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -12529,7 +12551,9 @@ L_110017ED:
     MEM8(edx + esi * 2 + 0x61) = (uint8_t)(MEM8(edx + esi * 2 + 0x61) & HI8(edx)); /* 0x110017EE: and byte ptr [edx + esi*2 + 0x61], dh */
     _cf = 0;
     _flag_k = FK_NARROW(FK_TEST, 24);
-    ebp = (uint32_t)((int32_t)MEM32(ecx + ebp * 2 + 0x6E) * (int32_t)0x73652067u); /* 0x110017F2: imul ebp, dword ptr [ecx + ebp*2 + 0x6e], 0x73652067 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ecx + ebp * 2 + 0x6E), 4)), (uint32_t)(0x73652067u), 32, &_ov); /* 0x110017F2: imul ebp, dword ptr [ecx + ebp*2 + 0x6e], 0x73652067 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     void_lift_trap(0x110017FAu, "arpl word ptr [ecx + 0x70], sp");
 L_110017FD:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -12569,7 +12593,9 @@ L_11001813:
     void_lift_trap(0x11001814u, "arpl word ptr [ebx + 0x72], bp");
     goto L_11001817; /* falls through past a gap */
 L_11001815:
-    esi = (uint32_t)((int32_t)MEM32(edx + 0x65) * (int32_t)0x66u); /* 0x11001815: imul esi, dword ptr [edx + 0x65], 0x66 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edx + 0x65), 4)), (uint32_t)(0x66u), 32, &_ov); /* 0x11001815: imul esi, dword ptr [edx + 0x65], 0x66 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001819; /* falls through past a gap */
 L_11001817:
     _flag_a = (uint32_t)(MEM16(GS_BASE + (edx))) << 16; _flag_b = (uint32_t)(LO16(edi)) << 16;
@@ -12595,7 +12621,9 @@ L_1100181B:
 L_11001824:
     if (1) goto L_1100189A; /* 0x11001824: jae 0x1100189a */
 L_11001827:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001827: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001827: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100182E; /* falls through past a gap */
 L_11001828:
     /* outsd: no port I/O under Win32 */ /* 0x11001828: outsd dx, dword ptr [esi] */
@@ -12609,7 +12637,9 @@ L_1100182D:
 L_1100182E:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001891; /* 0x1100182E: je 0x11001891 */
 L_11001830:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x11001830: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x11001830: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001837; /* falls through past a gap */
 L_11001831:
     /* outsb: no port I/O under Win32 */ /* 0x11001831: outsb dx, byte ptr [esi] */
@@ -12632,7 +12662,9 @@ L_11001837:
 L_1100183C:
     void_lift_trap(0x1100183Cu, "insb byte ptr es:[edi], dx");
 L_1100183D:
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x62) * (int32_t)0x206B6361u); /* 0x1100183D: imul esp, dword ptr [eax + 0x62], 0x206b6361 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x62), 4)), (uint32_t)(0x206B6361u), 32, &_ov); /* 0x1100183D: imul esp, dword ptr [eax + 0x62], 0x206b6361 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001845; /* falls through past a gap */
 L_11001842:
     void_lift_trap(0x11001842u, "arpl word ptr [ebx + 0x20], bp");
@@ -12702,14 +12734,18 @@ L_11001872:
 L_11001873:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_110018E8; /* 0x11001873: jae 0x110018e8 */
 L_11001875:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001875: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001875: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100187C; /* falls through past a gap */
 L_1100187B:
     /* outsb: no port I/O under Win32 */ /* 0x1100187B: outsb dx, byte ptr [esi] */
 L_1100187C:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_110018DF; /* 0x1100187C: je 0x110018df */
 L_1100187E:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x696D2064u); /* 0x1100187E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x696D2064u), 32, &_ov); /* 0x1100187E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001885; /* falls through past a gap */
 L_11001881:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ebp + 0x69))) << 24; _flag_b = (uint32_t)(HI8(ecx)) << 24;
@@ -12718,7 +12754,9 @@ L_11001881:
     _flag_k = FK_NARROW(FK_TEST, 24);
     goto L_11001885; /* falls through past a gap */
 L_11001884:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x6D) * (int32_t)0x68637461u); /* 0x11001884: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x6D), 4)), (uint32_t)(0x68637461u), 32, &_ov); /* 0x11001884: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100188B; /* falls through past a gap */
 L_11001885:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_110018F4; /* 0x11001885: jae 0x110018f4 */
@@ -12807,19 +12845,25 @@ L_110018B8:
 L_110018BA:
     if (1) goto L_11001930; /* 0x110018BA: jae 0x11001930 */
 L_110018BD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x110018BD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x110018BD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110018C4; /* falls through past a gap */
 L_110018C1:
     void_lift_trap(0x110018C1u, "arpl word ptr [edi + 0x6e], bp");
 L_110018C4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001927; /* 0x110018C4: je 0x11001927 */
 L_110018C6:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x696D2064u); /* 0x110018C6: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x696D2064u), 32, &_ov); /* 0x110018C6: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110018CD; /* falls through past a gap */
 L_110018CB:
     void_lift_trap(0x110018CBu, "insd dword ptr es:[edi], dx");
 L_110018CC:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x6D) * (int32_t)0x68637461u); /* 0x110018CC: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x6D), 4)), (uint32_t)(0x68637461u), 32, &_ov); /* 0x110018CC: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110018D3; /* falls through past a gap */
 L_110018CD:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_1100193C; /* 0x110018CD: jae 0x1100193c */
@@ -12929,7 +12973,9 @@ L_11001902:
 L_11001903:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001978; /* 0x11001903: jae 0x11001978 */
 L_11001905:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001905: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001905: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100190C; /* falls through past a gap */
 L_11001909:
     void_lift_trap(0x11001909u, "arpl word ptr [edi + 0x6e], bp");
@@ -12939,12 +12985,16 @@ L_1100190C:
 L_1100190D:
     POPAD(); /* 0x1100190D: popal  */
 L_1100190E:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x696D2064u); /* 0x1100190E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x696D2064u), 32, &_ov); /* 0x1100190E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001915; /* falls through past a gap */
 L_11001913:
     void_lift_trap(0x11001913u, "insd dword ptr es:[edi], dx");
 L_11001914:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x6D) * (int32_t)0x68637461u); /* 0x11001914: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x6D), 4)), (uint32_t)(0x68637461u), 32, &_ov); /* 0x11001914: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100191B; /* falls through past a gap */
 L_11001915:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001984; /* 0x11001915: jae 0x11001984 */
@@ -13048,7 +13098,9 @@ L_1100194B:
 L_1100194D:
     if (1) goto L_110019C3; /* 0x1100194D: jae 0x110019c3 */
 L_11001950:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001950: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001950: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001957; /* falls through past a gap */
 L_11001951:
     /* outsd: no port I/O under Win32 */ /* 0x11001951: outsd dx, dword ptr [esi] */
@@ -13061,7 +13113,9 @@ L_11001951:
 L_11001957:
     if (TEST_Z(_flag_a, _flag_b)) goto L_110019BA; /* 0x11001957: je 0x110019ba */
 L_11001959:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x11001959: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x11001959: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001960; /* falls through past a gap */
 L_1100195B:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ecx + 0x6E))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -13081,13 +13135,17 @@ L_11001960:
     _flag_k = FK_NARROW(FK_TEST, 24);
     goto L_11001963; /* falls through past a gap */
 L_11001961:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x76) * (int32_t)0x64696C61u); /* 0x11001961: imul ebp, dword ptr [esi + 0x76], 0x64696c61 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x76), 4)), (uint32_t)(0x64696C61u), 32, &_ov); /* 0x11001961: imul ebp, dword ptr [esi + 0x76], 0x64696c61 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001968; /* falls through past a gap */
 L_11001963:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_BE, _cf)) goto L_110019C6; /* 0x11001963: jbe 0x110019c6 */
 L_11001965:
     void_lift_trap(0x11001965u, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x72) * (int32_t)0x65676E61u); /* 0x11001966: imul esp, dword ptr [eax + 0x72], 0x65676e61 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x72), 4)), (uint32_t)(0x65676E61u), 32, &_ov); /* 0x11001966: imul esp, dword ptr [eax + 0x72], 0x65676e61 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100196E; /* falls through past a gap */
 L_11001968:
     _flag_a = (uint32_t)(MEM8(edx + 0x61)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -13107,7 +13165,9 @@ L_1100196E:
     _flag_k = FK_NARROW(FK_TEST, 24);
     goto L_11001971; /* falls through past a gap */
 L_1100196F:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x20) * (int32_t)0x207B2061u); /* 0x1100196F: imul ebp, dword ptr [esi + 0x20], 0x207b2061 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x20), 4)), (uint32_t)(0x207B2061u), 32, &_ov); /* 0x1100196F: imul ebp, dword ptr [esi + 0x20], 0x207b2061 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001976; /* falls through past a gap */
 L_11001971:
     _flag_a = (uint32_t)(MEM8(ecx + 0x20)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -13131,7 +13191,9 @@ L_1100197A:
 L_1100197B:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_110019F0; /* 0x1100197B: jae 0x110019f0 */
 L_1100197D:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x002E7D20u); /* 0x1100197D: imul ebp, dword ptr [edi + 0x6e], 0x2e7d20 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x002E7D20u), 32, &_ov); /* 0x1100197D: imul ebp, dword ptr [edi + 0x6e], 0x2e7d20 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
 L_11001984:
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
@@ -13202,10 +13264,14 @@ L_110019AA:
 L_110019AB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001A20; /* 0x110019AB: jae 0x11001a20 */
 L_110019AD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x110019AD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x110019AD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001A17; /* 0x110019B4: je 0x11001a17 */
 L_110019B6:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x110019B6: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x110019B6: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019BD; /* falls through past a gap */
 L_110019BA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6E)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -13228,7 +13294,9 @@ L_110019C0:
 L_110019C2:
     void_lift_trap(0x110019C2u, "insb byte ptr es:[edi], dx");
 L_110019C3:
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x63) * (int32_t)0x61726168u); /* 0x110019C3: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x63), 4)), (uint32_t)(0x61726168u), 32, &_ov); /* 0x110019C3: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019CB; /* falls through past a gap */
 L_110019C6:
     void_lift_trap(0x110019C6u, "arpl word ptr [eax + 0x61], bp");
@@ -13276,10 +13344,14 @@ L_110019EF:
     goto L_110019F2; /* falls through past a gap */
 L_110019F0:
     /* outsd: no port I/O under Win32 */ /* 0x110019F0: outsd dx, dword ptr [esi] */
-    ebp = (uint32_t)((int32_t)MEM32(FS_BASE + (esi + 0x67)) * (int32_t)0x72002E73u); /* 0x110019F1: imul ebp, dword ptr fs:[esi + 0x67], 0x72002e73 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(FS_BASE + (esi + 0x67)), 4)), (uint32_t)(0x72002E73u), 32, &_ov); /* 0x110019F1: imul ebp, dword ptr fs:[esi + 0x67], 0x72002e73 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019F9; /* falls through past a gap */
 L_110019F2:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x67) * (int32_t)0x72002E73u); /* 0x110019F2: imul ebp, dword ptr [esi + 0x67], 0x72002e73 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x67), 4)), (uint32_t)(0x72002E73u), 32, &_ov); /* 0x110019F2: imul ebp, dword ptr [esi + 0x67], 0x72002e73 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
 L_110019F9:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_S, _cf)) goto L_11001A5D; /* 0x110019F9: js 0x11001a5d */
     goto L_110019FE; /* falls through past a gap */
@@ -13337,10 +13409,14 @@ L_11001A18:
 L_11001A1A:
     if (1) goto L_11001A3C; /* 0x11001A1A: jae 0x11001a3c */
 L_11001A1C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001A1C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001A1C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A23; /* falls through past a gap */
 L_11001A20:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebx + 0x69) * (int32_t)0x6E65u)); /* 0x11001A20: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x69), 2)), (uint32_t)(0x6E65u), 16, &_ov); /* 0x11001A20: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A27; /* falls through past a gap */
 L_11001A23:
     void_lift_trap(0x11001A23u, "arpl word ptr [ecx + 0x65], bp");
@@ -13381,7 +13457,9 @@ L_11001A41:
 L_11001A43:
     if (1) goto L_11001AB9; /* 0x11001A43: jae 0x11001ab9 */
 L_11001A46:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x746E6920u); /* 0x11001A46: imul ebp, dword ptr [edi + 0x6e], 0x746e6920 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x746E6920u), 32, &_ov); /* 0x11001A46: imul ebp, dword ptr [edi + 0x6e], 0x746e6920 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A4D; /* falls through past a gap */
 L_11001A49:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6E)) << 24; _flag_b = (uint32_t)(HI8(ecx)) << 24;
@@ -13397,7 +13475,9 @@ L_11001A4E:
     MEM8(ecx + 0x20) = (uint8_t)(MEM8(ecx + 0x20) & HI8(eax)); /* 0x11001A4E: and byte ptr [ecx + 0x20], ah */
     _cf = 0;
     _flag_k = FK_NARROW(FK_TEST, 24);
-    SET_LO16(ebp, (uint32_t)((int32_t)MEM16(esi + 0x69) * (int32_t)0x6574u)); /* 0x11001A51: imul bp, word ptr [esi + 0x69], 0x6574 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x69), 2)), (uint32_t)(0x6574u), 16, &_ov); /* 0x11001A51: imul bp, word ptr [esi + 0x69], 0x6574 */
+      SET_LO16(ebp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(ebx + 0x74)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
     MEM8(ebx + 0x74) = (uint8_t)(MEM8(ebx + 0x74) & HI8(edx)); /* 0x11001A57: and byte ptr [ebx + 0x74], dh */
     _cf = 0;
@@ -13512,7 +13592,9 @@ L_11001AA8:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_BE, _cf)) goto L_11001B0B; /* 0x11001AA8: jbe 0x11001b0b */
 L_11001AAA:
     void_lift_trap(0x11001AAAu, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x72) * (int32_t)0x6C756765u); /* 0x11001AAB: imul esp, dword ptr [eax + 0x72], 0x6c756765 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x72), 4)), (uint32_t)(0x6C756765u), 32, &_ov); /* 0x11001AAB: imul esp, dword ptr [eax + 0x72], 0x6c756765 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001AB3; /* falls through past a gap */
 L_11001AAD:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -13549,7 +13631,9 @@ L_11001ABA:
 L_11001ABB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B30; /* 0x11001ABB: jae 0x11001b30 */
 L_11001ABD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x2Eu); /* 0x11001ABD: imul ebp, dword ptr [edi + 0x6e], 0x2e */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x2Eu), 32, &_ov); /* 0x11001ABD: imul ebp, dword ptr [edi + 0x6e], 0x2e */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001AC4; /* falls through past a gap */
 L_11001AC2:
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -13688,7 +13772,9 @@ L_11001B0B:
 L_11001B0E:
     POPAD(); /* 0x11001B0E: popal  */
 L_11001B0F:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x20612074u); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x20612074u), 32, &_ov); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B16; /* falls through past a gap */
 L_11001B15:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -13721,7 +13807,9 @@ L_11001B22:
 L_11001B23:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B98; /* 0x11001B23: jae 0x11001b98 */
 L_11001B25:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x63786520u); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x63786520u), 32, &_ov); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B2C; /* falls through past a gap */
 L_11001B29:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_S, _cf)) goto L_11001B8F; /* 0x11001B29: js 0x11001b8f */
@@ -13848,14 +13936,18 @@ L_11001B68:
 L_11001B6A:
     if (1) goto L_11001B8C; /* 0x11001B6A: jae 0x11001b8c */
 L_11001B6C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B73; /* falls through past a gap */
 L_11001B6D:
     /* outsb: no port I/O under Win32 */ /* 0x11001B6D: outsb dx, byte ptr [esi] */
 L_11001B6E:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001BE5; /* 0x11001B6E: jae 0x11001be5 */
 L_11001B70:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebx + 0x69) * (int32_t)0x6E65u)); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x69), 2)), (uint32_t)(0x6E65u), 16, &_ov); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B77; /* falls through past a gap */
 L_11001B73:
     void_lift_trap(0x11001B73u, "arpl word ptr [ecx + 0x65], bp");
@@ -13881,7 +13973,9 @@ L_11001B87:
 L_11001B88:
     void_lift_trap(0x11001B88u, "insd dword ptr es:[edi], dx");
 L_11001B89:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x65687720u); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x65687720u), 32, &_ov); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B90; /* falls through past a gap */
 L_11001B8C:
     _flag_a = (uint32_t)(MEM8(edi + 0x68)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -13942,7 +14036,9 @@ L_11001BA5:
 L_11001BA6:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001C1B; /* 0x11001BA6: jae 0x11001c1b */
 L_11001BA8:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x756F6320u); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x756F6320u), 32, &_ov); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BAF; /* falls through past a gap */
 L_11001BAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001BAD: outsd dx, dword ptr [esi] */
@@ -13984,10 +14080,14 @@ L_11001BBE:
     void_lift_trap(0x11001BBEu, "arpl word ptr gs:[ecx + 0x66], bp");
     goto L_11001BC2; /* falls through past a gap */
 L_11001BC1:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebp + 0x64) * (int32_t)0x6320u)); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 2)), (uint32_t)(0x6320u), 16, &_ov); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC7; /* falls through past a gap */
 L_11001BC2:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x61686320u); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x61686320u), 32, &_ov); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC9; /* falls through past a gap */
 L_11001BC3:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ebx + 0x68))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -15292,15 +15392,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -15315,7 +15419,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -15324,21 +15430,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -16100,10 +16212,14 @@ L_11001701:
 L_1100170C:
     if (1) goto L_11001782; /* 0x1100170C: jae 0x11001782 */
 L_1100170F:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x1100170F: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
-    if (TEST_Z(_flag_a, _flag_b)) goto L_11001779; /* 0x11001716: je 0x11001779 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x1100170F: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001779; /* 0x11001716: je 0x11001779 */
 L_11001718:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x11001718: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x11001718: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100171F; /* falls through past a gap */
 L_1100171C:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6E)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -16118,8 +16234,10 @@ L_1100171F:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001785; /* 0x11001722: jbe 0x11001785 */
 L_11001724:
     void_lift_trap(0x11001724u, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x63) * (int32_t)0x616C6C6Fu); /* 0x11001725: imul esp, dword ptr [eax + 0x63], 0x616c6c6f */
-    if (TEST_Z(_flag_a, _flag_b)) goto L_11001798; /* 0x1100172D: je 0x11001798 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x63), 4)), (uint32_t)(0x616C6C6Fu), 32, &_ov); /* 0x11001725: imul esp, dword ptr [eax + 0x63], 0x616c6c6f */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001798; /* 0x1100172D: je 0x11001798 */
 L_1100172F:
     /* outsb: no port I/O under Win32 */ /* 0x1100172F: outsb dx, byte ptr [esi] */
     _flag_a = (uint32_t)(MEM8(edi + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -16180,7 +16298,9 @@ L_11001762:
 L_11001763:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_110017D8; /* 0x11001763: jae 0x110017d8 */
 L_11001765:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001765: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001765: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100176C; /* falls through past a gap */
 L_11001766:
     /* outsd: no port I/O under Win32 */ /* 0x11001766: outsd dx, dword ptr [esi] */
@@ -16198,7 +16318,9 @@ L_1100176B:
 L_1100176C:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_110017CF; /* 0x1100176C: je 0x110017cf */
 L_1100176E:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x1100176E: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x1100176E: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001775; /* falls through past a gap */
 L_11001774:
     /* outsb: no port I/O under Win32 */ /* 0x11001774: outsb dx, byte ptr [esi] */
@@ -16213,7 +16335,9 @@ L_11001779:
     POPAD(); /* 0x11001779: popal  */
 L_1100177A:
     void_lift_trap(0x1100177Au, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x63) * (int32_t)0x61726168u); /* 0x1100177B: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x63), 4)), (uint32_t)(0x61726168u), 32, &_ov); /* 0x1100177B: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001783; /* falls through past a gap */
 L_1100177E:
     void_lift_trap(0x1100177Eu, "arpl word ptr [eax + 0x61], bp");
@@ -16323,7 +16447,9 @@ L_110017B9:
 L_110017BB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001831; /* 0x110017BB: jae 0x11001831 */
 L_110017BE:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x110017BE: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x110017BE: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110017C5; /* falls through past a gap */
 L_110017C1:
     _flag_a = (uint32_t)(MEM8(ebx + 0x6F)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -16334,7 +16460,9 @@ L_110017C1:
 L_110017C5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001828; /* 0x110017C5: je 0x11001828 */
 L_110017C7:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x110017C7: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x110017C7: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110017CE; /* falls through past a gap */
 L_110017CC:
     POPAD(); /* 0x110017CC: popal  */
@@ -16346,14 +16474,18 @@ L_110017CE:
     _flag_k = FK_NARROW(FK_TEST, 24);
     goto L_110017D1; /* falls through past a gap */
 L_110017CF:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x76) * (int32_t)0x64696C61u); /* 0x110017CF: imul ebp, dword ptr [esi + 0x76], 0x64696c61 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x76), 4)), (uint32_t)(0x64696C61u), 32, &_ov); /* 0x110017CF: imul ebp, dword ptr [esi + 0x76], 0x64696c61 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110017D6; /* falls through past a gap */
 L_110017D1:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_BE, _cf)) goto L_11001834; /* 0x110017D1: jbe 0x11001834 */
 L_110017D3:
     void_lift_trap(0x110017D3u, "insb byte ptr es:[edi], dx");
 L_110017D4:
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x65) * (int32_t)0x70616373u); /* 0x110017D4: imul esp, dword ptr [eax + 0x65], 0x70616373 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x65), 4)), (uint32_t)(0x70616373u), 32, &_ov); /* 0x110017D4: imul esp, dword ptr [eax + 0x65], 0x70616373 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110017DC; /* falls through past a gap */
 L_110017D6:
     _flag_a = (uint32_t)(MEM8(ebp + 0x73)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -16400,7 +16532,9 @@ L_110017ED:
     MEM8(edx + esi * 2 + 0x61) = (uint8_t)(MEM8(edx + esi * 2 + 0x61) & HI8(edx)); /* 0x110017EE: and byte ptr [edx + esi*2 + 0x61], dh */
     _cf = 0;
     _flag_k = FK_NARROW(FK_TEST, 24);
-    ebp = (uint32_t)((int32_t)MEM32(ecx + ebp * 2 + 0x6E) * (int32_t)0x73652067u); /* 0x110017F2: imul ebp, dword ptr [ecx + ebp*2 + 0x6e], 0x73652067 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ecx + ebp * 2 + 0x6E), 4)), (uint32_t)(0x73652067u), 32, &_ov); /* 0x110017F2: imul ebp, dword ptr [ecx + ebp*2 + 0x6e], 0x73652067 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     void_lift_trap(0x110017FAu, "arpl word ptr [ecx + 0x70], sp");
 L_110017FD:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -16440,7 +16574,9 @@ L_11001813:
     void_lift_trap(0x11001814u, "arpl word ptr [ebx + 0x72], bp");
     goto L_11001817; /* falls through past a gap */
 L_11001815:
-    esi = (uint32_t)((int32_t)MEM32(edx + 0x65) * (int32_t)0x66u); /* 0x11001815: imul esi, dword ptr [edx + 0x65], 0x66 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edx + 0x65), 4)), (uint32_t)(0x66u), 32, &_ov); /* 0x11001815: imul esi, dword ptr [edx + 0x65], 0x66 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001819; /* falls through past a gap */
 L_11001817:
     _flag_a = (uint32_t)(MEM16(GS_BASE + (edx))) << 16; _flag_b = (uint32_t)(LO16(edi)) << 16;
@@ -16466,7 +16602,9 @@ L_1100181B:
 L_11001824:
     if (1) goto L_1100189A; /* 0x11001824: jae 0x1100189a */
 L_11001827:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001827: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001827: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100182E; /* falls through past a gap */
 L_11001828:
     /* outsd: no port I/O under Win32 */ /* 0x11001828: outsd dx, dword ptr [esi] */
@@ -16480,7 +16618,9 @@ L_1100182D:
 L_1100182E:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001891; /* 0x1100182E: je 0x11001891 */
 L_11001830:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x11001830: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x11001830: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001837; /* falls through past a gap */
 L_11001831:
     /* outsb: no port I/O under Win32 */ /* 0x11001831: outsb dx, byte ptr [esi] */
@@ -16503,7 +16643,9 @@ L_11001837:
 L_1100183C:
     void_lift_trap(0x1100183Cu, "insb byte ptr es:[edi], dx");
 L_1100183D:
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x62) * (int32_t)0x206B6361u); /* 0x1100183D: imul esp, dword ptr [eax + 0x62], 0x206b6361 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x62), 4)), (uint32_t)(0x206B6361u), 32, &_ov); /* 0x1100183D: imul esp, dword ptr [eax + 0x62], 0x206b6361 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001845; /* falls through past a gap */
 L_11001842:
     void_lift_trap(0x11001842u, "arpl word ptr [ebx + 0x20], bp");
@@ -16573,14 +16715,18 @@ L_11001872:
 L_11001873:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_110018E8; /* 0x11001873: jae 0x110018e8 */
 L_11001875:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001875: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001875: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100187C; /* falls through past a gap */
 L_1100187B:
     /* outsb: no port I/O under Win32 */ /* 0x1100187B: outsb dx, byte ptr [esi] */
 L_1100187C:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_110018DF; /* 0x1100187C: je 0x110018df */
 L_1100187E:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x696D2064u); /* 0x1100187E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x696D2064u), 32, &_ov); /* 0x1100187E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001885; /* falls through past a gap */
 L_11001881:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ebp + 0x69))) << 24; _flag_b = (uint32_t)(HI8(ecx)) << 24;
@@ -16589,7 +16735,9 @@ L_11001881:
     _flag_k = FK_NARROW(FK_TEST, 24);
     goto L_11001885; /* falls through past a gap */
 L_11001884:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x6D) * (int32_t)0x68637461u); /* 0x11001884: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x6D), 4)), (uint32_t)(0x68637461u), 32, &_ov); /* 0x11001884: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100188B; /* falls through past a gap */
 L_11001885:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_110018F4; /* 0x11001885: jae 0x110018f4 */
@@ -16678,19 +16826,25 @@ L_110018B8:
 L_110018BA:
     if (1) goto L_11001930; /* 0x110018BA: jae 0x11001930 */
 L_110018BD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x110018BD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x110018BD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110018C4; /* falls through past a gap */
 L_110018C1:
     void_lift_trap(0x110018C1u, "arpl word ptr [edi + 0x6e], bp");
 L_110018C4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001927; /* 0x110018C4: je 0x11001927 */
 L_110018C6:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x696D2064u); /* 0x110018C6: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x696D2064u), 32, &_ov); /* 0x110018C6: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110018CD; /* falls through past a gap */
 L_110018CB:
     void_lift_trap(0x110018CBu, "insd dword ptr es:[edi], dx");
 L_110018CC:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x6D) * (int32_t)0x68637461u); /* 0x110018CC: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x6D), 4)), (uint32_t)(0x68637461u), 32, &_ov); /* 0x110018CC: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110018D3; /* falls through past a gap */
 L_110018CD:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_1100193C; /* 0x110018CD: jae 0x1100193c */
@@ -16800,7 +16954,9 @@ L_11001902:
 L_11001903:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001978; /* 0x11001903: jae 0x11001978 */
 L_11001905:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001905: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001905: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100190C; /* falls through past a gap */
 L_11001909:
     void_lift_trap(0x11001909u, "arpl word ptr [edi + 0x6e], bp");
@@ -16810,12 +16966,16 @@ L_1100190C:
 L_1100190D:
     POPAD(); /* 0x1100190D: popal  */
 L_1100190E:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x696D2064u); /* 0x1100190E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x696D2064u), 32, &_ov); /* 0x1100190E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001915; /* falls through past a gap */
 L_11001913:
     void_lift_trap(0x11001913u, "insd dword ptr es:[edi], dx");
 L_11001914:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x6D) * (int32_t)0x68637461u); /* 0x11001914: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x6D), 4)), (uint32_t)(0x68637461u), 32, &_ov); /* 0x11001914: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100191B; /* falls through past a gap */
 L_11001915:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001984; /* 0x11001915: jae 0x11001984 */
@@ -16919,7 +17079,9 @@ L_1100194B:
 L_1100194D:
     if (1) goto L_110019C3; /* 0x1100194D: jae 0x110019c3 */
 L_11001950:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001950: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001950: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001957; /* falls through past a gap */
 L_11001951:
     /* outsd: no port I/O under Win32 */ /* 0x11001951: outsd dx, dword ptr [esi] */
@@ -16932,7 +17094,9 @@ L_11001951:
 L_11001957:
     if (TEST_Z(_flag_a, _flag_b)) goto L_110019BA; /* 0x11001957: je 0x110019ba */
 L_11001959:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x11001959: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x11001959: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001960; /* falls through past a gap */
 L_1100195B:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ecx + 0x6E))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -16952,13 +17116,17 @@ L_11001960:
     _flag_k = FK_NARROW(FK_TEST, 24);
     goto L_11001963; /* falls through past a gap */
 L_11001961:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x76) * (int32_t)0x64696C61u); /* 0x11001961: imul ebp, dword ptr [esi + 0x76], 0x64696c61 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x76), 4)), (uint32_t)(0x64696C61u), 32, &_ov); /* 0x11001961: imul ebp, dword ptr [esi + 0x76], 0x64696c61 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001968; /* falls through past a gap */
 L_11001963:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_BE, _cf)) goto L_110019C6; /* 0x11001963: jbe 0x110019c6 */
 L_11001965:
     void_lift_trap(0x11001965u, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x72) * (int32_t)0x65676E61u); /* 0x11001966: imul esp, dword ptr [eax + 0x72], 0x65676e61 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x72), 4)), (uint32_t)(0x65676E61u), 32, &_ov); /* 0x11001966: imul esp, dword ptr [eax + 0x72], 0x65676e61 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100196E; /* falls through past a gap */
 L_11001968:
     _flag_a = (uint32_t)(MEM8(edx + 0x61)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -16978,7 +17146,9 @@ L_1100196E:
     _flag_k = FK_NARROW(FK_TEST, 24);
     goto L_11001971; /* falls through past a gap */
 L_1100196F:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x20) * (int32_t)0x207B2061u); /* 0x1100196F: imul ebp, dword ptr [esi + 0x20], 0x207b2061 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x20), 4)), (uint32_t)(0x207B2061u), 32, &_ov); /* 0x1100196F: imul ebp, dword ptr [esi + 0x20], 0x207b2061 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001976; /* falls through past a gap */
 L_11001971:
     _flag_a = (uint32_t)(MEM8(ecx + 0x20)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -17002,7 +17172,9 @@ L_1100197A:
 L_1100197B:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_110019F0; /* 0x1100197B: jae 0x110019f0 */
 L_1100197D:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x002E7D20u); /* 0x1100197D: imul ebp, dword ptr [edi + 0x6e], 0x2e7d20 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x002E7D20u), 32, &_ov); /* 0x1100197D: imul ebp, dword ptr [edi + 0x6e], 0x2e7d20 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
 L_11001984:
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
@@ -17073,10 +17245,14 @@ L_110019AA:
 L_110019AB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001A20; /* 0x110019AB: jae 0x11001a20 */
 L_110019AD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x110019AD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x110019AD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001A17; /* 0x110019B4: je 0x11001a17 */
 L_110019B6:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x110019B6: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x110019B6: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019BD; /* falls through past a gap */
 L_110019BA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6E)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -17099,7 +17275,9 @@ L_110019C0:
 L_110019C2:
     void_lift_trap(0x110019C2u, "insb byte ptr es:[edi], dx");
 L_110019C3:
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x63) * (int32_t)0x61726168u); /* 0x110019C3: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x63), 4)), (uint32_t)(0x61726168u), 32, &_ov); /* 0x110019C3: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019CB; /* falls through past a gap */
 L_110019C6:
     void_lift_trap(0x110019C6u, "arpl word ptr [eax + 0x61], bp");
@@ -17147,10 +17325,14 @@ L_110019EF:
     goto L_110019F2; /* falls through past a gap */
 L_110019F0:
     /* outsd: no port I/O under Win32 */ /* 0x110019F0: outsd dx, dword ptr [esi] */
-    ebp = (uint32_t)((int32_t)MEM32(FS_BASE + (esi + 0x67)) * (int32_t)0x72002E73u); /* 0x110019F1: imul ebp, dword ptr fs:[esi + 0x67], 0x72002e73 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(FS_BASE + (esi + 0x67)), 4)), (uint32_t)(0x72002E73u), 32, &_ov); /* 0x110019F1: imul ebp, dword ptr fs:[esi + 0x67], 0x72002e73 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019F9; /* falls through past a gap */
 L_110019F2:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x67) * (int32_t)0x72002E73u); /* 0x110019F2: imul ebp, dword ptr [esi + 0x67], 0x72002e73 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x67), 4)), (uint32_t)(0x72002E73u), 32, &_ov); /* 0x110019F2: imul ebp, dword ptr [esi + 0x67], 0x72002e73 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
 L_110019F9:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_S, _cf)) goto L_11001A5D; /* 0x110019F9: js 0x11001a5d */
     goto L_110019FE; /* falls through past a gap */
@@ -17208,10 +17390,14 @@ L_11001A18:
 L_11001A1A:
     if (1) goto L_11001A3C; /* 0x11001A1A: jae 0x11001a3c */
 L_11001A1C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001A1C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001A1C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A23; /* falls through past a gap */
 L_11001A20:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebx + 0x69) * (int32_t)0x6E65u)); /* 0x11001A20: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x69), 2)), (uint32_t)(0x6E65u), 16, &_ov); /* 0x11001A20: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A27; /* falls through past a gap */
 L_11001A23:
     void_lift_trap(0x11001A23u, "arpl word ptr [ecx + 0x65], bp");
@@ -17252,7 +17438,9 @@ L_11001A41:
 L_11001A43:
     if (1) goto L_11001AB9; /* 0x11001A43: jae 0x11001ab9 */
 L_11001A46:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x746E6920u); /* 0x11001A46: imul ebp, dword ptr [edi + 0x6e], 0x746e6920 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x746E6920u), 32, &_ov); /* 0x11001A46: imul ebp, dword ptr [edi + 0x6e], 0x746e6920 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A4D; /* falls through past a gap */
 L_11001A49:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6E)) << 24; _flag_b = (uint32_t)(HI8(ecx)) << 24;
@@ -17268,7 +17456,9 @@ L_11001A4E:
     MEM8(ecx + 0x20) = (uint8_t)(MEM8(ecx + 0x20) & HI8(eax)); /* 0x11001A4E: and byte ptr [ecx + 0x20], ah */
     _cf = 0;
     _flag_k = FK_NARROW(FK_TEST, 24);
-    SET_LO16(ebp, (uint32_t)((int32_t)MEM16(esi + 0x69) * (int32_t)0x6574u)); /* 0x11001A51: imul bp, word ptr [esi + 0x69], 0x6574 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x69), 2)), (uint32_t)(0x6574u), 16, &_ov); /* 0x11001A51: imul bp, word ptr [esi + 0x69], 0x6574 */
+      SET_LO16(ebp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(ebx + 0x74)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
     MEM8(ebx + 0x74) = (uint8_t)(MEM8(ebx + 0x74) & HI8(edx)); /* 0x11001A57: and byte ptr [ebx + 0x74], dh */
     _cf = 0;
@@ -17383,7 +17573,9 @@ L_11001AA8:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_BE, _cf)) goto L_11001B0B; /* 0x11001AA8: jbe 0x11001b0b */
 L_11001AAA:
     void_lift_trap(0x11001AAAu, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x72) * (int32_t)0x6C756765u); /* 0x11001AAB: imul esp, dword ptr [eax + 0x72], 0x6c756765 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x72), 4)), (uint32_t)(0x6C756765u), 32, &_ov); /* 0x11001AAB: imul esp, dword ptr [eax + 0x72], 0x6c756765 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001AB3; /* falls through past a gap */
 L_11001AAD:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -17420,7 +17612,9 @@ L_11001ABA:
 L_11001ABB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B30; /* 0x11001ABB: jae 0x11001b30 */
 L_11001ABD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x2Eu); /* 0x11001ABD: imul ebp, dword ptr [edi + 0x6e], 0x2e */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x2Eu), 32, &_ov); /* 0x11001ABD: imul ebp, dword ptr [edi + 0x6e], 0x2e */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001AC4; /* falls through past a gap */
 L_11001AC2:
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -17559,7 +17753,9 @@ L_11001B0B:
 L_11001B0E:
     POPAD(); /* 0x11001B0E: popal  */
 L_11001B0F:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x20612074u); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x20612074u), 32, &_ov); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B16; /* falls through past a gap */
 L_11001B15:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -17592,7 +17788,9 @@ L_11001B22:
 L_11001B23:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B98; /* 0x11001B23: jae 0x11001b98 */
 L_11001B25:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x63786520u); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x63786520u), 32, &_ov); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B2C; /* falls through past a gap */
 L_11001B29:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_S, _cf)) goto L_11001B8F; /* 0x11001B29: js 0x11001b8f */
@@ -17719,14 +17917,18 @@ L_11001B68:
 L_11001B6A:
     if (1) goto L_11001B8C; /* 0x11001B6A: jae 0x11001b8c */
 L_11001B6C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B73; /* falls through past a gap */
 L_11001B6D:
     /* outsb: no port I/O under Win32 */ /* 0x11001B6D: outsb dx, byte ptr [esi] */
 L_11001B6E:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001BE5; /* 0x11001B6E: jae 0x11001be5 */
 L_11001B70:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebx + 0x69) * (int32_t)0x6E65u)); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x69), 2)), (uint32_t)(0x6E65u), 16, &_ov); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B77; /* falls through past a gap */
 L_11001B73:
     void_lift_trap(0x11001B73u, "arpl word ptr [ecx + 0x65], bp");
@@ -17752,7 +17954,9 @@ L_11001B87:
 L_11001B88:
     void_lift_trap(0x11001B88u, "insd dword ptr es:[edi], dx");
 L_11001B89:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x65687720u); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x65687720u), 32, &_ov); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B90; /* falls through past a gap */
 L_11001B8C:
     _flag_a = (uint32_t)(MEM8(edi + 0x68)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -17813,7 +18017,9 @@ L_11001BA5:
 L_11001BA6:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001C1B; /* 0x11001BA6: jae 0x11001c1b */
 L_11001BA8:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x756F6320u); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x756F6320u), 32, &_ov); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BAF; /* falls through past a gap */
 L_11001BAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001BAD: outsd dx, dword ptr [esi] */
@@ -17855,10 +18061,14 @@ L_11001BBE:
     void_lift_trap(0x11001BBEu, "arpl word ptr gs:[ecx + 0x66], bp");
     goto L_11001BC2; /* falls through past a gap */
 L_11001BC1:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebp + 0x64) * (int32_t)0x6320u)); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 2)), (uint32_t)(0x6320u), 16, &_ov); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC7; /* falls through past a gap */
 L_11001BC2:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x61686320u); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x61686320u), 32, &_ov); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC9; /* falls through past a gap */
 L_11001BC3:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ebx + 0x68))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -19163,15 +19373,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -19186,7 +19400,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -19195,21 +19411,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -19967,10 +20189,14 @@ L_11001752:
 L_11001762:
     if (1) goto L_110017D8; /* 0x11001762: jae 0x110017d8 */
 L_11001765:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001765: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
-    if (TEST_Z(_flag_a, _flag_b)) goto L_110017CF; /* 0x1100176C: je 0x110017cf */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001765: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_110017CF; /* 0x1100176C: je 0x110017cf */
 L_1100176E:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x1100176E: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x1100176E: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001775; /* falls through past a gap */
 L_11001774:
     /* outsb: no port I/O under Win32 */ /* 0x11001774: outsb dx, byte ptr [esi] */
@@ -19982,7 +20208,9 @@ L_11001775:
     if (TEST_Z(_flag_a, _flag_b)) goto L_110017DB; /* 0x11001778: jbe 0x110017db */
 L_1100177A:
     void_lift_trap(0x1100177Au, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x63) * (int32_t)0x61726168u); /* 0x1100177B: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x63), 4)), (uint32_t)(0x61726168u), 32, &_ov); /* 0x1100177B: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     void_lift_trap(0x11001783u, "arpl word ptr [ebp + 0x72], si");
     _flag_a = (uint32_t)(MEM8(ebx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ebx + 0x6C) = (uint8_t)(MEM8(ebx + 0x6C) & HI8(eax)); /* 0x11001787: and byte ptr [ebx + 0x6c], ah */
@@ -20059,7 +20287,9 @@ L_110017B9:
 L_110017BB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001831; /* 0x110017BB: jae 0x11001831 */
 L_110017BE:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x110017BE: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x110017BE: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110017C5; /* falls through past a gap */
 L_110017C1:
     _flag_a = (uint32_t)(MEM8(ebx + 0x6F)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -20070,7 +20300,9 @@ L_110017C1:
 L_110017C5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001828; /* 0x110017C5: je 0x11001828 */
 L_110017C7:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x110017C7: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x110017C7: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110017CE; /* falls through past a gap */
 L_110017CC:
     POPAD(); /* 0x110017CC: popal  */
@@ -20082,14 +20314,18 @@ L_110017CE:
     _flag_k = FK_NARROW(FK_TEST, 24);
     goto L_110017D1; /* falls through past a gap */
 L_110017CF:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x76) * (int32_t)0x64696C61u); /* 0x110017CF: imul ebp, dword ptr [esi + 0x76], 0x64696c61 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x76), 4)), (uint32_t)(0x64696C61u), 32, &_ov); /* 0x110017CF: imul ebp, dword ptr [esi + 0x76], 0x64696c61 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110017D6; /* falls through past a gap */
 L_110017D1:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_BE, _cf)) goto L_11001834; /* 0x110017D1: jbe 0x11001834 */
 L_110017D3:
     void_lift_trap(0x110017D3u, "insb byte ptr es:[edi], dx");
 L_110017D4:
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x65) * (int32_t)0x70616373u); /* 0x110017D4: imul esp, dword ptr [eax + 0x65], 0x70616373 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x65), 4)), (uint32_t)(0x70616373u), 32, &_ov); /* 0x110017D4: imul esp, dword ptr [eax + 0x65], 0x70616373 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110017DC; /* falls through past a gap */
 L_110017D6:
     _flag_a = (uint32_t)(MEM8(ebp + 0x73)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -20136,7 +20372,9 @@ L_110017ED:
     MEM8(edx + esi * 2 + 0x61) = (uint8_t)(MEM8(edx + esi * 2 + 0x61) & HI8(edx)); /* 0x110017EE: and byte ptr [edx + esi*2 + 0x61], dh */
     _cf = 0;
     _flag_k = FK_NARROW(FK_TEST, 24);
-    ebp = (uint32_t)((int32_t)MEM32(ecx + ebp * 2 + 0x6E) * (int32_t)0x73652067u); /* 0x110017F2: imul ebp, dword ptr [ecx + ebp*2 + 0x6e], 0x73652067 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ecx + ebp * 2 + 0x6E), 4)), (uint32_t)(0x73652067u), 32, &_ov); /* 0x110017F2: imul ebp, dword ptr [ecx + ebp*2 + 0x6e], 0x73652067 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     void_lift_trap(0x110017FAu, "arpl word ptr [ecx + 0x70], sp");
 L_110017FD:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -20170,7 +20408,9 @@ L_11001813:
     void_lift_trap(0x11001814u, "arpl word ptr [ebx + 0x72], bp");
     goto L_11001817; /* falls through past a gap */
 L_11001815:
-    esi = (uint32_t)((int32_t)MEM32(edx + 0x65) * (int32_t)0x66u); /* 0x11001815: imul esi, dword ptr [edx + 0x65], 0x66 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edx + 0x65), 4)), (uint32_t)(0x66u), 32, &_ov); /* 0x11001815: imul esi, dword ptr [edx + 0x65], 0x66 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001819; /* falls through past a gap */
 L_11001817:
     _flag_a = (uint32_t)(MEM16(GS_BASE + (edx))) << 16; _flag_b = (uint32_t)(LO16(edi)) << 16;
@@ -20196,7 +20436,9 @@ L_1100181B:
 L_11001824:
     if (1) goto L_1100189A; /* 0x11001824: jae 0x1100189a */
 L_11001827:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001827: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001827: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100182E; /* falls through past a gap */
 L_11001828:
     /* outsd: no port I/O under Win32 */ /* 0x11001828: outsd dx, dword ptr [esi] */
@@ -20210,7 +20452,9 @@ L_1100182D:
 L_1100182E:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001891; /* 0x1100182E: je 0x11001891 */
 L_11001830:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x11001830: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x11001830: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001837; /* falls through past a gap */
 L_11001831:
     /* outsb: no port I/O under Win32 */ /* 0x11001831: outsb dx, byte ptr [esi] */
@@ -20233,7 +20477,9 @@ L_11001837:
 L_1100183C:
     void_lift_trap(0x1100183Cu, "insb byte ptr es:[edi], dx");
 L_1100183D:
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x62) * (int32_t)0x206B6361u); /* 0x1100183D: imul esp, dword ptr [eax + 0x62], 0x206b6361 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x62), 4)), (uint32_t)(0x206B6361u), 32, &_ov); /* 0x1100183D: imul esp, dword ptr [eax + 0x62], 0x206b6361 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001845; /* falls through past a gap */
 L_11001842:
     void_lift_trap(0x11001842u, "arpl word ptr [ebx + 0x20], bp");
@@ -20303,14 +20549,18 @@ L_11001872:
 L_11001873:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_110018E8; /* 0x11001873: jae 0x110018e8 */
 L_11001875:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001875: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001875: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100187C; /* falls through past a gap */
 L_1100187B:
     /* outsb: no port I/O under Win32 */ /* 0x1100187B: outsb dx, byte ptr [esi] */
 L_1100187C:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_110018DF; /* 0x1100187C: je 0x110018df */
 L_1100187E:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x696D2064u); /* 0x1100187E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x696D2064u), 32, &_ov); /* 0x1100187E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001885; /* falls through past a gap */
 L_11001881:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ebp + 0x69))) << 24; _flag_b = (uint32_t)(HI8(ecx)) << 24;
@@ -20319,7 +20569,9 @@ L_11001881:
     _flag_k = FK_NARROW(FK_TEST, 24);
     goto L_11001885; /* falls through past a gap */
 L_11001884:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x6D) * (int32_t)0x68637461u); /* 0x11001884: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x6D), 4)), (uint32_t)(0x68637461u), 32, &_ov); /* 0x11001884: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100188B; /* falls through past a gap */
 L_11001885:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_110018F4; /* 0x11001885: jae 0x110018f4 */
@@ -20408,19 +20660,25 @@ L_110018B8:
 L_110018BA:
     if (1) goto L_11001930; /* 0x110018BA: jae 0x11001930 */
 L_110018BD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x110018BD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x110018BD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110018C4; /* falls through past a gap */
 L_110018C1:
     void_lift_trap(0x110018C1u, "arpl word ptr [edi + 0x6e], bp");
 L_110018C4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001927; /* 0x110018C4: je 0x11001927 */
 L_110018C6:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x696D2064u); /* 0x110018C6: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x696D2064u), 32, &_ov); /* 0x110018C6: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110018CD; /* falls through past a gap */
 L_110018CB:
     void_lift_trap(0x110018CBu, "insd dword ptr es:[edi], dx");
 L_110018CC:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x6D) * (int32_t)0x68637461u); /* 0x110018CC: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x6D), 4)), (uint32_t)(0x68637461u), 32, &_ov); /* 0x110018CC: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110018D3; /* falls through past a gap */
 L_110018CD:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_1100193C; /* 0x110018CD: jae 0x1100193c */
@@ -20530,7 +20788,9 @@ L_11001902:
 L_11001903:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001978; /* 0x11001903: jae 0x11001978 */
 L_11001905:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001905: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001905: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100190C; /* falls through past a gap */
 L_11001909:
     void_lift_trap(0x11001909u, "arpl word ptr [edi + 0x6e], bp");
@@ -20540,12 +20800,16 @@ L_1100190C:
 L_1100190D:
     POPAD(); /* 0x1100190D: popal  */
 L_1100190E:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x696D2064u); /* 0x1100190E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x696D2064u), 32, &_ov); /* 0x1100190E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001915; /* falls through past a gap */
 L_11001913:
     void_lift_trap(0x11001913u, "insd dword ptr es:[edi], dx");
 L_11001914:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x6D) * (int32_t)0x68637461u); /* 0x11001914: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x6D), 4)), (uint32_t)(0x68637461u), 32, &_ov); /* 0x11001914: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100191B; /* falls through past a gap */
 L_11001915:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001984; /* 0x11001915: jae 0x11001984 */
@@ -20649,7 +20913,9 @@ L_1100194B:
 L_1100194D:
     if (1) goto L_110019C3; /* 0x1100194D: jae 0x110019c3 */
 L_11001950:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001950: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001950: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001957; /* falls through past a gap */
 L_11001951:
     /* outsd: no port I/O under Win32 */ /* 0x11001951: outsd dx, dword ptr [esi] */
@@ -20662,7 +20928,9 @@ L_11001951:
 L_11001957:
     if (TEST_Z(_flag_a, _flag_b)) goto L_110019BA; /* 0x11001957: je 0x110019ba */
 L_11001959:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x11001959: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x11001959: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001960; /* falls through past a gap */
 L_1100195B:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ecx + 0x6E))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -20682,13 +20950,17 @@ L_11001960:
     _flag_k = FK_NARROW(FK_TEST, 24);
     goto L_11001963; /* falls through past a gap */
 L_11001961:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x76) * (int32_t)0x64696C61u); /* 0x11001961: imul ebp, dword ptr [esi + 0x76], 0x64696c61 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x76), 4)), (uint32_t)(0x64696C61u), 32, &_ov); /* 0x11001961: imul ebp, dword ptr [esi + 0x76], 0x64696c61 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001968; /* falls through past a gap */
 L_11001963:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_BE, _cf)) goto L_110019C6; /* 0x11001963: jbe 0x110019c6 */
 L_11001965:
     void_lift_trap(0x11001965u, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x72) * (int32_t)0x65676E61u); /* 0x11001966: imul esp, dword ptr [eax + 0x72], 0x65676e61 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x72), 4)), (uint32_t)(0x65676E61u), 32, &_ov); /* 0x11001966: imul esp, dword ptr [eax + 0x72], 0x65676e61 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100196E; /* falls through past a gap */
 L_11001968:
     _flag_a = (uint32_t)(MEM8(edx + 0x61)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -20708,7 +20980,9 @@ L_1100196E:
     _flag_k = FK_NARROW(FK_TEST, 24);
     goto L_11001971; /* falls through past a gap */
 L_1100196F:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x20) * (int32_t)0x207B2061u); /* 0x1100196F: imul ebp, dword ptr [esi + 0x20], 0x207b2061 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x20), 4)), (uint32_t)(0x207B2061u), 32, &_ov); /* 0x1100196F: imul ebp, dword ptr [esi + 0x20], 0x207b2061 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001976; /* falls through past a gap */
 L_11001971:
     _flag_a = (uint32_t)(MEM8(ecx + 0x20)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -20732,7 +21006,9 @@ L_1100197A:
 L_1100197B:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_110019F0; /* 0x1100197B: jae 0x110019f0 */
 L_1100197D:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x002E7D20u); /* 0x1100197D: imul ebp, dword ptr [edi + 0x6e], 0x2e7d20 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x002E7D20u), 32, &_ov); /* 0x1100197D: imul ebp, dword ptr [edi + 0x6e], 0x2e7d20 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
 L_11001984:
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
@@ -20803,10 +21079,14 @@ L_110019AA:
 L_110019AB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001A20; /* 0x110019AB: jae 0x11001a20 */
 L_110019AD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x110019AD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x110019AD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001A17; /* 0x110019B4: je 0x11001a17 */
 L_110019B6:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x110019B6: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x110019B6: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019BD; /* falls through past a gap */
 L_110019BA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6E)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -20829,7 +21109,9 @@ L_110019C0:
 L_110019C2:
     void_lift_trap(0x110019C2u, "insb byte ptr es:[edi], dx");
 L_110019C3:
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x63) * (int32_t)0x61726168u); /* 0x110019C3: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x63), 4)), (uint32_t)(0x61726168u), 32, &_ov); /* 0x110019C3: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019CB; /* falls through past a gap */
 L_110019C6:
     void_lift_trap(0x110019C6u, "arpl word ptr [eax + 0x61], bp");
@@ -20877,10 +21159,14 @@ L_110019EF:
     goto L_110019F2; /* falls through past a gap */
 L_110019F0:
     /* outsd: no port I/O under Win32 */ /* 0x110019F0: outsd dx, dword ptr [esi] */
-    ebp = (uint32_t)((int32_t)MEM32(FS_BASE + (esi + 0x67)) * (int32_t)0x72002E73u); /* 0x110019F1: imul ebp, dword ptr fs:[esi + 0x67], 0x72002e73 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(FS_BASE + (esi + 0x67)), 4)), (uint32_t)(0x72002E73u), 32, &_ov); /* 0x110019F1: imul ebp, dword ptr fs:[esi + 0x67], 0x72002e73 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019F9; /* falls through past a gap */
 L_110019F2:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x67) * (int32_t)0x72002E73u); /* 0x110019F2: imul ebp, dword ptr [esi + 0x67], 0x72002e73 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x67), 4)), (uint32_t)(0x72002E73u), 32, &_ov); /* 0x110019F2: imul ebp, dword ptr [esi + 0x67], 0x72002e73 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
 L_110019F9:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_S, _cf)) goto L_11001A5D; /* 0x110019F9: js 0x11001a5d */
     goto L_110019FE; /* falls through past a gap */
@@ -20938,10 +21224,14 @@ L_11001A18:
 L_11001A1A:
     if (1) goto L_11001A3C; /* 0x11001A1A: jae 0x11001a3c */
 L_11001A1C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001A1C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001A1C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A23; /* falls through past a gap */
 L_11001A20:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebx + 0x69) * (int32_t)0x6E65u)); /* 0x11001A20: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x69), 2)), (uint32_t)(0x6E65u), 16, &_ov); /* 0x11001A20: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A27; /* falls through past a gap */
 L_11001A23:
     void_lift_trap(0x11001A23u, "arpl word ptr [ecx + 0x65], bp");
@@ -20982,7 +21272,9 @@ L_11001A41:
 L_11001A43:
     if (1) goto L_11001AB9; /* 0x11001A43: jae 0x11001ab9 */
 L_11001A46:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x746E6920u); /* 0x11001A46: imul ebp, dword ptr [edi + 0x6e], 0x746e6920 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x746E6920u), 32, &_ov); /* 0x11001A46: imul ebp, dword ptr [edi + 0x6e], 0x746e6920 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A4D; /* falls through past a gap */
 L_11001A49:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6E)) << 24; _flag_b = (uint32_t)(HI8(ecx)) << 24;
@@ -20998,7 +21290,9 @@ L_11001A4E:
     MEM8(ecx + 0x20) = (uint8_t)(MEM8(ecx + 0x20) & HI8(eax)); /* 0x11001A4E: and byte ptr [ecx + 0x20], ah */
     _cf = 0;
     _flag_k = FK_NARROW(FK_TEST, 24);
-    SET_LO16(ebp, (uint32_t)((int32_t)MEM16(esi + 0x69) * (int32_t)0x6574u)); /* 0x11001A51: imul bp, word ptr [esi + 0x69], 0x6574 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x69), 2)), (uint32_t)(0x6574u), 16, &_ov); /* 0x11001A51: imul bp, word ptr [esi + 0x69], 0x6574 */
+      SET_LO16(ebp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(ebx + 0x74)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
     MEM8(ebx + 0x74) = (uint8_t)(MEM8(ebx + 0x74) & HI8(edx)); /* 0x11001A57: and byte ptr [ebx + 0x74], dh */
     _cf = 0;
@@ -21113,7 +21407,9 @@ L_11001AA8:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_BE, _cf)) goto L_11001B0B; /* 0x11001AA8: jbe 0x11001b0b */
 L_11001AAA:
     void_lift_trap(0x11001AAAu, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x72) * (int32_t)0x6C756765u); /* 0x11001AAB: imul esp, dword ptr [eax + 0x72], 0x6c756765 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x72), 4)), (uint32_t)(0x6C756765u), 32, &_ov); /* 0x11001AAB: imul esp, dword ptr [eax + 0x72], 0x6c756765 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001AB3; /* falls through past a gap */
 L_11001AAD:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -21150,7 +21446,9 @@ L_11001ABA:
 L_11001ABB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B30; /* 0x11001ABB: jae 0x11001b30 */
 L_11001ABD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x2Eu); /* 0x11001ABD: imul ebp, dword ptr [edi + 0x6e], 0x2e */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x2Eu), 32, &_ov); /* 0x11001ABD: imul ebp, dword ptr [edi + 0x6e], 0x2e */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001AC4; /* falls through past a gap */
 L_11001AC2:
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -21289,7 +21587,9 @@ L_11001B0B:
 L_11001B0E:
     POPAD(); /* 0x11001B0E: popal  */
 L_11001B0F:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x20612074u); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x20612074u), 32, &_ov); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B16; /* falls through past a gap */
 L_11001B15:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -21322,7 +21622,9 @@ L_11001B22:
 L_11001B23:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B98; /* 0x11001B23: jae 0x11001b98 */
 L_11001B25:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x63786520u); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x63786520u), 32, &_ov); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B2C; /* falls through past a gap */
 L_11001B29:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_S, _cf)) goto L_11001B8F; /* 0x11001B29: js 0x11001b8f */
@@ -21449,14 +21751,18 @@ L_11001B68:
 L_11001B6A:
     if (1) goto L_11001B8C; /* 0x11001B6A: jae 0x11001b8c */
 L_11001B6C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B73; /* falls through past a gap */
 L_11001B6D:
     /* outsb: no port I/O under Win32 */ /* 0x11001B6D: outsb dx, byte ptr [esi] */
 L_11001B6E:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001BE5; /* 0x11001B6E: jae 0x11001be5 */
 L_11001B70:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebx + 0x69) * (int32_t)0x6E65u)); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x69), 2)), (uint32_t)(0x6E65u), 16, &_ov); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B77; /* falls through past a gap */
 L_11001B73:
     void_lift_trap(0x11001B73u, "arpl word ptr [ecx + 0x65], bp");
@@ -21482,7 +21788,9 @@ L_11001B87:
 L_11001B88:
     void_lift_trap(0x11001B88u, "insd dword ptr es:[edi], dx");
 L_11001B89:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x65687720u); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x65687720u), 32, &_ov); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B90; /* falls through past a gap */
 L_11001B8C:
     _flag_a = (uint32_t)(MEM8(edi + 0x68)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -21543,7 +21851,9 @@ L_11001BA5:
 L_11001BA6:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001C1B; /* 0x11001BA6: jae 0x11001c1b */
 L_11001BA8:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x756F6320u); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x756F6320u), 32, &_ov); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BAF; /* falls through past a gap */
 L_11001BAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001BAD: outsd dx, dword ptr [esi] */
@@ -21585,10 +21895,14 @@ L_11001BBE:
     void_lift_trap(0x11001BBEu, "arpl word ptr gs:[ecx + 0x66], bp");
     goto L_11001BC2; /* falls through past a gap */
 L_11001BC1:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebp + 0x64) * (int32_t)0x6320u)); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 2)), (uint32_t)(0x6320u), 16, &_ov); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC7; /* falls through past a gap */
 L_11001BC2:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x61686320u); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x61686320u), 32, &_ov); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC9; /* falls through past a gap */
 L_11001BC3:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ebx + 0x68))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -22893,15 +23207,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -22916,7 +23234,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -22925,21 +23245,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -23701,10 +24027,14 @@ L_110017B0:
 L_110017BB:
     if (1) goto L_11001831; /* 0x110017BB: jae 0x11001831 */
 L_110017BE:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x110017BE: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
-    if (TEST_Z(_flag_a, _flag_b)) goto L_11001828; /* 0x110017C5: je 0x11001828 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x110017BE: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001828; /* 0x110017C5: je 0x11001828 */
 L_110017C7:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x110017C7: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x110017C7: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110017CE; /* falls through past a gap */
 L_110017CC:
     POPAD(); /* 0x110017CC: popal  */
@@ -23717,7 +24047,9 @@ L_110017CE:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001834; /* 0x110017D1: jbe 0x11001834 */
 L_110017D3:
     void_lift_trap(0x110017D3u, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x65) * (int32_t)0x70616373u); /* 0x110017D4: imul esp, dword ptr [eax + 0x65], 0x70616373 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x65), 4)), (uint32_t)(0x70616373u), 32, &_ov); /* 0x110017D4: imul esp, dword ptr [eax + 0x65], 0x70616373 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ebx + 0x68))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(FS_BASE + (ebx + 0x68)) = (uint8_t)(MEM8(FS_BASE + (ebx + 0x68)) & HI8(eax)); /* 0x110017DC: and byte ptr fs:[ebx + 0x68], ah */
     _cf = 0;
@@ -23738,7 +24070,9 @@ L_110017ED:
     MEM8(edx + esi * 2 + 0x61) = (uint8_t)(MEM8(edx + esi * 2 + 0x61) & HI8(edx)); /* 0x110017EE: and byte ptr [edx + esi*2 + 0x61], dh */
     _cf = 0;
     _flag_k = FK_NARROW(FK_TEST, 24);
-    ebp = (uint32_t)((int32_t)MEM32(ecx + ebp * 2 + 0x6E) * (int32_t)0x73652067u); /* 0x110017F2: imul ebp, dword ptr [ecx + ebp*2 + 0x6e], 0x73652067 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ecx + ebp * 2 + 0x6E), 4)), (uint32_t)(0x73652067u), 32, &_ov); /* 0x110017F2: imul ebp, dword ptr [ecx + ebp*2 + 0x6e], 0x73652067 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     void_lift_trap(0x110017FAu, "arpl word ptr [ecx + 0x70], sp");
 L_110017FD:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -23775,7 +24109,9 @@ L_11001813:
     void_lift_trap(0x11001814u, "arpl word ptr [ebx + 0x72], bp");
     goto L_11001817; /* falls through past a gap */
 L_11001815:
-    esi = (uint32_t)((int32_t)MEM32(edx + 0x65) * (int32_t)0x66u); /* 0x11001815: imul esi, dword ptr [edx + 0x65], 0x66 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edx + 0x65), 4)), (uint32_t)(0x66u), 32, &_ov); /* 0x11001815: imul esi, dword ptr [edx + 0x65], 0x66 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001819; /* falls through past a gap */
 L_11001817:
     _flag_a = (uint32_t)(MEM16(GS_BASE + (edx))) << 16; _flag_b = (uint32_t)(LO16(edi)) << 16;
@@ -23801,7 +24137,9 @@ L_1100181B:
 L_11001824:
     if (1) goto L_1100189A; /* 0x11001824: jae 0x1100189a */
 L_11001827:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001827: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001827: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100182E; /* falls through past a gap */
 L_11001828:
     /* outsd: no port I/O under Win32 */ /* 0x11001828: outsd dx, dword ptr [esi] */
@@ -23815,7 +24153,9 @@ L_1100182D:
 L_1100182E:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001891; /* 0x1100182E: je 0x11001891 */
 L_11001830:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x11001830: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x11001830: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001837; /* falls through past a gap */
 L_11001831:
     /* outsb: no port I/O under Win32 */ /* 0x11001831: outsb dx, byte ptr [esi] */
@@ -23837,7 +24177,9 @@ L_11001837:
     if (TEST_Z(_flag_a, _flag_b)) goto L_1100189D; /* 0x1100183A: jbe 0x1100189d */
 L_1100183C:
     void_lift_trap(0x1100183Cu, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x62) * (int32_t)0x206B6361u); /* 0x1100183D: imul esp, dword ptr [eax + 0x62], 0x206b6361 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x62), 4)), (uint32_t)(0x206B6361u), 32, &_ov); /* 0x1100183D: imul esp, dword ptr [eax + 0x62], 0x206b6361 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
 L_11001845:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_110018AC; /* 0x11001845: jb 0x110018ac */
 L_11001847:
@@ -23881,14 +24223,18 @@ L_11001872:
 L_11001873:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_110018E8; /* 0x11001873: jae 0x110018e8 */
 L_11001875:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001875: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001875: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100187C; /* falls through past a gap */
 L_1100187B:
     /* outsb: no port I/O under Win32 */ /* 0x1100187B: outsb dx, byte ptr [esi] */
 L_1100187C:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_110018DF; /* 0x1100187C: je 0x110018df */
 L_1100187E:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x696D2064u); /* 0x1100187E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x696D2064u), 32, &_ov); /* 0x1100187E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001885; /* falls through past a gap */
 L_11001881:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ebp + 0x69))) << 24; _flag_b = (uint32_t)(HI8(ecx)) << 24;
@@ -23897,7 +24243,9 @@ L_11001881:
     _flag_k = FK_NARROW(FK_TEST, 24);
     goto L_11001885; /* falls through past a gap */
 L_11001884:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x6D) * (int32_t)0x68637461u); /* 0x11001884: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x6D), 4)), (uint32_t)(0x68637461u), 32, &_ov); /* 0x11001884: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100188B; /* falls through past a gap */
 L_11001885:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_110018F4; /* 0x11001885: jae 0x110018f4 */
@@ -23986,19 +24334,25 @@ L_110018B8:
 L_110018BA:
     if (1) goto L_11001930; /* 0x110018BA: jae 0x11001930 */
 L_110018BD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x110018BD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x110018BD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110018C4; /* falls through past a gap */
 L_110018C1:
     void_lift_trap(0x110018C1u, "arpl word ptr [edi + 0x6e], bp");
 L_110018C4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001927; /* 0x110018C4: je 0x11001927 */
 L_110018C6:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x696D2064u); /* 0x110018C6: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x696D2064u), 32, &_ov); /* 0x110018C6: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110018CD; /* falls through past a gap */
 L_110018CB:
     void_lift_trap(0x110018CBu, "insd dword ptr es:[edi], dx");
 L_110018CC:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x6D) * (int32_t)0x68637461u); /* 0x110018CC: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x6D), 4)), (uint32_t)(0x68637461u), 32, &_ov); /* 0x110018CC: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110018D3; /* falls through past a gap */
 L_110018CD:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_1100193C; /* 0x110018CD: jae 0x1100193c */
@@ -24108,7 +24462,9 @@ L_11001902:
 L_11001903:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001978; /* 0x11001903: jae 0x11001978 */
 L_11001905:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001905: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001905: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100190C; /* falls through past a gap */
 L_11001909:
     void_lift_trap(0x11001909u, "arpl word ptr [edi + 0x6e], bp");
@@ -24118,12 +24474,16 @@ L_1100190C:
 L_1100190D:
     POPAD(); /* 0x1100190D: popal  */
 L_1100190E:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x696D2064u); /* 0x1100190E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x696D2064u), 32, &_ov); /* 0x1100190E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001915; /* falls through past a gap */
 L_11001913:
     void_lift_trap(0x11001913u, "insd dword ptr es:[edi], dx");
 L_11001914:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x6D) * (int32_t)0x68637461u); /* 0x11001914: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x6D), 4)), (uint32_t)(0x68637461u), 32, &_ov); /* 0x11001914: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100191B; /* falls through past a gap */
 L_11001915:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001984; /* 0x11001915: jae 0x11001984 */
@@ -24227,7 +24587,9 @@ L_1100194B:
 L_1100194D:
     if (1) goto L_110019C3; /* 0x1100194D: jae 0x110019c3 */
 L_11001950:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001950: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001950: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001957; /* falls through past a gap */
 L_11001951:
     /* outsd: no port I/O under Win32 */ /* 0x11001951: outsd dx, dword ptr [esi] */
@@ -24240,7 +24602,9 @@ L_11001951:
 L_11001957:
     if (TEST_Z(_flag_a, _flag_b)) goto L_110019BA; /* 0x11001957: je 0x110019ba */
 L_11001959:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x11001959: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x11001959: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001960; /* falls through past a gap */
 L_1100195B:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ecx + 0x6E))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -24260,13 +24624,17 @@ L_11001960:
     _flag_k = FK_NARROW(FK_TEST, 24);
     goto L_11001963; /* falls through past a gap */
 L_11001961:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x76) * (int32_t)0x64696C61u); /* 0x11001961: imul ebp, dword ptr [esi + 0x76], 0x64696c61 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x76), 4)), (uint32_t)(0x64696C61u), 32, &_ov); /* 0x11001961: imul ebp, dword ptr [esi + 0x76], 0x64696c61 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001968; /* falls through past a gap */
 L_11001963:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_BE, _cf)) goto L_110019C6; /* 0x11001963: jbe 0x110019c6 */
 L_11001965:
     void_lift_trap(0x11001965u, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x72) * (int32_t)0x65676E61u); /* 0x11001966: imul esp, dword ptr [eax + 0x72], 0x65676e61 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x72), 4)), (uint32_t)(0x65676E61u), 32, &_ov); /* 0x11001966: imul esp, dword ptr [eax + 0x72], 0x65676e61 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100196E; /* falls through past a gap */
 L_11001968:
     _flag_a = (uint32_t)(MEM8(edx + 0x61)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -24286,7 +24654,9 @@ L_1100196E:
     _flag_k = FK_NARROW(FK_TEST, 24);
     goto L_11001971; /* falls through past a gap */
 L_1100196F:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x20) * (int32_t)0x207B2061u); /* 0x1100196F: imul ebp, dword ptr [esi + 0x20], 0x207b2061 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x20), 4)), (uint32_t)(0x207B2061u), 32, &_ov); /* 0x1100196F: imul ebp, dword ptr [esi + 0x20], 0x207b2061 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001976; /* falls through past a gap */
 L_11001971:
     _flag_a = (uint32_t)(MEM8(ecx + 0x20)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -24310,7 +24680,9 @@ L_1100197A:
 L_1100197B:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_110019F0; /* 0x1100197B: jae 0x110019f0 */
 L_1100197D:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x002E7D20u); /* 0x1100197D: imul ebp, dword ptr [edi + 0x6e], 0x2e7d20 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x002E7D20u), 32, &_ov); /* 0x1100197D: imul ebp, dword ptr [edi + 0x6e], 0x2e7d20 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
 L_11001984:
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
@@ -24381,10 +24753,14 @@ L_110019AA:
 L_110019AB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001A20; /* 0x110019AB: jae 0x11001a20 */
 L_110019AD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x110019AD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x110019AD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001A17; /* 0x110019B4: je 0x11001a17 */
 L_110019B6:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x110019B6: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x110019B6: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019BD; /* falls through past a gap */
 L_110019BA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6E)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -24407,7 +24783,9 @@ L_110019C0:
 L_110019C2:
     void_lift_trap(0x110019C2u, "insb byte ptr es:[edi], dx");
 L_110019C3:
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x63) * (int32_t)0x61726168u); /* 0x110019C3: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x63), 4)), (uint32_t)(0x61726168u), 32, &_ov); /* 0x110019C3: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019CB; /* falls through past a gap */
 L_110019C6:
     void_lift_trap(0x110019C6u, "arpl word ptr [eax + 0x61], bp");
@@ -24455,10 +24833,14 @@ L_110019EF:
     goto L_110019F2; /* falls through past a gap */
 L_110019F0:
     /* outsd: no port I/O under Win32 */ /* 0x110019F0: outsd dx, dword ptr [esi] */
-    ebp = (uint32_t)((int32_t)MEM32(FS_BASE + (esi + 0x67)) * (int32_t)0x72002E73u); /* 0x110019F1: imul ebp, dword ptr fs:[esi + 0x67], 0x72002e73 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(FS_BASE + (esi + 0x67)), 4)), (uint32_t)(0x72002E73u), 32, &_ov); /* 0x110019F1: imul ebp, dword ptr fs:[esi + 0x67], 0x72002e73 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019F9; /* falls through past a gap */
 L_110019F2:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x67) * (int32_t)0x72002E73u); /* 0x110019F2: imul ebp, dword ptr [esi + 0x67], 0x72002e73 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x67), 4)), (uint32_t)(0x72002E73u), 32, &_ov); /* 0x110019F2: imul ebp, dword ptr [esi + 0x67], 0x72002e73 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
 L_110019F9:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_S, _cf)) goto L_11001A5D; /* 0x110019F9: js 0x11001a5d */
     goto L_110019FE; /* falls through past a gap */
@@ -24516,10 +24898,14 @@ L_11001A18:
 L_11001A1A:
     if (1) goto L_11001A3C; /* 0x11001A1A: jae 0x11001a3c */
 L_11001A1C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001A1C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001A1C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A23; /* falls through past a gap */
 L_11001A20:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebx + 0x69) * (int32_t)0x6E65u)); /* 0x11001A20: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x69), 2)), (uint32_t)(0x6E65u), 16, &_ov); /* 0x11001A20: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A27; /* falls through past a gap */
 L_11001A23:
     void_lift_trap(0x11001A23u, "arpl word ptr [ecx + 0x65], bp");
@@ -24560,7 +24946,9 @@ L_11001A41:
 L_11001A43:
     if (1) goto L_11001AB9; /* 0x11001A43: jae 0x11001ab9 */
 L_11001A46:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x746E6920u); /* 0x11001A46: imul ebp, dword ptr [edi + 0x6e], 0x746e6920 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x746E6920u), 32, &_ov); /* 0x11001A46: imul ebp, dword ptr [edi + 0x6e], 0x746e6920 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A4D; /* falls through past a gap */
 L_11001A49:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6E)) << 24; _flag_b = (uint32_t)(HI8(ecx)) << 24;
@@ -24576,7 +24964,9 @@ L_11001A4E:
     MEM8(ecx + 0x20) = (uint8_t)(MEM8(ecx + 0x20) & HI8(eax)); /* 0x11001A4E: and byte ptr [ecx + 0x20], ah */
     _cf = 0;
     _flag_k = FK_NARROW(FK_TEST, 24);
-    SET_LO16(ebp, (uint32_t)((int32_t)MEM16(esi + 0x69) * (int32_t)0x6574u)); /* 0x11001A51: imul bp, word ptr [esi + 0x69], 0x6574 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x69), 2)), (uint32_t)(0x6574u), 16, &_ov); /* 0x11001A51: imul bp, word ptr [esi + 0x69], 0x6574 */
+      SET_LO16(ebp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(ebx + 0x74)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
     MEM8(ebx + 0x74) = (uint8_t)(MEM8(ebx + 0x74) & HI8(edx)); /* 0x11001A57: and byte ptr [ebx + 0x74], dh */
     _cf = 0;
@@ -24691,7 +25081,9 @@ L_11001AA8:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_BE, _cf)) goto L_11001B0B; /* 0x11001AA8: jbe 0x11001b0b */
 L_11001AAA:
     void_lift_trap(0x11001AAAu, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x72) * (int32_t)0x6C756765u); /* 0x11001AAB: imul esp, dword ptr [eax + 0x72], 0x6c756765 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x72), 4)), (uint32_t)(0x6C756765u), 32, &_ov); /* 0x11001AAB: imul esp, dword ptr [eax + 0x72], 0x6c756765 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001AB3; /* falls through past a gap */
 L_11001AAD:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -24728,7 +25120,9 @@ L_11001ABA:
 L_11001ABB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B30; /* 0x11001ABB: jae 0x11001b30 */
 L_11001ABD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x2Eu); /* 0x11001ABD: imul ebp, dword ptr [edi + 0x6e], 0x2e */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x2Eu), 32, &_ov); /* 0x11001ABD: imul ebp, dword ptr [edi + 0x6e], 0x2e */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001AC4; /* falls through past a gap */
 L_11001AC2:
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -24867,7 +25261,9 @@ L_11001B0B:
 L_11001B0E:
     POPAD(); /* 0x11001B0E: popal  */
 L_11001B0F:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x20612074u); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x20612074u), 32, &_ov); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B16; /* falls through past a gap */
 L_11001B15:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -24900,7 +25296,9 @@ L_11001B22:
 L_11001B23:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B98; /* 0x11001B23: jae 0x11001b98 */
 L_11001B25:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x63786520u); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x63786520u), 32, &_ov); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B2C; /* falls through past a gap */
 L_11001B29:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_S, _cf)) goto L_11001B8F; /* 0x11001B29: js 0x11001b8f */
@@ -25027,14 +25425,18 @@ L_11001B68:
 L_11001B6A:
     if (1) goto L_11001B8C; /* 0x11001B6A: jae 0x11001b8c */
 L_11001B6C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B73; /* falls through past a gap */
 L_11001B6D:
     /* outsb: no port I/O under Win32 */ /* 0x11001B6D: outsb dx, byte ptr [esi] */
 L_11001B6E:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001BE5; /* 0x11001B6E: jae 0x11001be5 */
 L_11001B70:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebx + 0x69) * (int32_t)0x6E65u)); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x69), 2)), (uint32_t)(0x6E65u), 16, &_ov); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B77; /* falls through past a gap */
 L_11001B73:
     void_lift_trap(0x11001B73u, "arpl word ptr [ecx + 0x65], bp");
@@ -25060,7 +25462,9 @@ L_11001B87:
 L_11001B88:
     void_lift_trap(0x11001B88u, "insd dword ptr es:[edi], dx");
 L_11001B89:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x65687720u); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x65687720u), 32, &_ov); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B90; /* falls through past a gap */
 L_11001B8C:
     _flag_a = (uint32_t)(MEM8(edi + 0x68)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -25121,7 +25525,9 @@ L_11001BA5:
 L_11001BA6:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001C1B; /* 0x11001BA6: jae 0x11001c1b */
 L_11001BA8:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x756F6320u); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x756F6320u), 32, &_ov); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BAF; /* falls through past a gap */
 L_11001BAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001BAD: outsd dx, dword ptr [esi] */
@@ -25163,10 +25569,14 @@ L_11001BBE:
     void_lift_trap(0x11001BBEu, "arpl word ptr gs:[ecx + 0x66], bp");
     goto L_11001BC2; /* falls through past a gap */
 L_11001BC1:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebp + 0x64) * (int32_t)0x6320u)); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 2)), (uint32_t)(0x6320u), 16, &_ov); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC7; /* falls through past a gap */
 L_11001BC2:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x61686320u); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x61686320u), 32, &_ov); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC9; /* falls through past a gap */
 L_11001BC3:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ebx + 0x68))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -26471,15 +26881,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -26494,7 +26908,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -26503,21 +26919,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -27259,7 +27681,9 @@ L_1100180F:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001871; /* 0x11001810: jb 0x11001871 */
 L_11001812:
     void_lift_trap(0x11001812u, "bound esp, qword ptr [ecx + 0x63]");
-    esi = (uint32_t)((int32_t)MEM32(edx + 0x65) * (int32_t)0x66u); /* 0x11001815: imul esi, dword ptr [edx + 0x65], 0x66 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edx + 0x65), 4)), (uint32_t)(0x66u), 32, &_ov); /* 0x11001815: imul esi, dword ptr [edx + 0x65], 0x66 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM32(edx)); _flag_b = (uint32_t)(edi);
     _cf = (uint32_t)CMP_B(_flag_a, _flag_b);
     MEM32(edx) = MEM32(edx) - edi; /* 0x11001819: sub dword ptr [edx], edi */
@@ -27276,10 +27700,14 @@ L_11001812:
 L_11001824:
     if (1) goto L_1100189A; /* 0x11001824: jae 0x1100189a */
 L_11001827:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001827: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
-    if (TEST_Z(_flag_a, _flag_b)) goto L_11001891; /* 0x1100182E: je 0x11001891 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001827: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001891; /* 0x1100182E: je 0x11001891 */
 L_11001830:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x11001830: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x11001830: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001837; /* falls through past a gap */
 L_11001834:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6E)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -27294,10 +27722,12 @@ L_11001837:
     if (TEST_Z(_flag_a, _flag_b)) goto L_1100189D; /* 0x1100183A: jbe 0x1100189d */
 L_1100183C:
     void_lift_trap(0x1100183Cu, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x62) * (int32_t)0x206B6361u); /* 0x1100183D: imul esp, dword ptr [eax + 0x62], 0x206b6361 */
-    if (0) goto L_110018AC; /* 0x11001845: jb 0x110018ac */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x62), 4)), (uint32_t)(0x206B6361u), 32, &_ov); /* 0x1100183D: imul esp, dword ptr [eax + 0x62], 0x206b6361 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_110018AC; /* 0x11001845: jb 0x110018ac */
 L_11001847:
-    if (0) goto L_110018B0; /* 0x11001847: jb 0x110018b0 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_110018B0; /* 0x11001847: jb 0x110018b0 */
 L_1100184B:
     /* outsb: no port I/O under Win32 */ /* 0x1100184B: outsb dx, byte ptr [esi] */
     void_lift_trap(0x1100184Cu, "arpl word ptr [ebp + 0x2e], sp");
@@ -27360,14 +27790,18 @@ L_11001872:
 L_11001873:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_110018E8; /* 0x11001873: jae 0x110018e8 */
 L_11001875:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001875: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001875: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100187C; /* falls through past a gap */
 L_1100187B:
     /* outsb: no port I/O under Win32 */ /* 0x1100187B: outsb dx, byte ptr [esi] */
 L_1100187C:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_110018DF; /* 0x1100187C: je 0x110018df */
 L_1100187E:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x696D2064u); /* 0x1100187E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x696D2064u), 32, &_ov); /* 0x1100187E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001885; /* falls through past a gap */
 L_11001881:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ebp + 0x69))) << 24; _flag_b = (uint32_t)(HI8(ecx)) << 24;
@@ -27376,7 +27810,9 @@ L_11001881:
     _flag_k = FK_NARROW(FK_TEST, 24);
     goto L_11001885; /* falls through past a gap */
 L_11001884:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x6D) * (int32_t)0x68637461u); /* 0x11001884: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x6D), 4)), (uint32_t)(0x68637461u), 32, &_ov); /* 0x11001884: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100188B; /* falls through past a gap */
 L_11001885:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_110018F4; /* 0x11001885: jae 0x110018f4 */
@@ -27465,19 +27901,25 @@ L_110018B8:
 L_110018BA:
     if (1) goto L_11001930; /* 0x110018BA: jae 0x11001930 */
 L_110018BD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x110018BD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x110018BD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110018C4; /* falls through past a gap */
 L_110018C1:
     void_lift_trap(0x110018C1u, "arpl word ptr [edi + 0x6e], bp");
 L_110018C4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001927; /* 0x110018C4: je 0x11001927 */
 L_110018C6:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x696D2064u); /* 0x110018C6: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x696D2064u), 32, &_ov); /* 0x110018C6: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110018CD; /* falls through past a gap */
 L_110018CB:
     void_lift_trap(0x110018CBu, "insd dword ptr es:[edi], dx");
 L_110018CC:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x6D) * (int32_t)0x68637461u); /* 0x110018CC: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x6D), 4)), (uint32_t)(0x68637461u), 32, &_ov); /* 0x110018CC: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110018D3; /* falls through past a gap */
 L_110018CD:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_1100193C; /* 0x110018CD: jae 0x1100193c */
@@ -27587,7 +28029,9 @@ L_11001902:
 L_11001903:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001978; /* 0x11001903: jae 0x11001978 */
 L_11001905:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001905: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001905: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100190C; /* falls through past a gap */
 L_11001909:
     void_lift_trap(0x11001909u, "arpl word ptr [edi + 0x6e], bp");
@@ -27597,12 +28041,16 @@ L_1100190C:
 L_1100190D:
     POPAD(); /* 0x1100190D: popal  */
 L_1100190E:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x696D2064u); /* 0x1100190E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x696D2064u), 32, &_ov); /* 0x1100190E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001915; /* falls through past a gap */
 L_11001913:
     void_lift_trap(0x11001913u, "insd dword ptr es:[edi], dx");
 L_11001914:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x6D) * (int32_t)0x68637461u); /* 0x11001914: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x6D), 4)), (uint32_t)(0x68637461u), 32, &_ov); /* 0x11001914: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100191B; /* falls through past a gap */
 L_11001915:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001984; /* 0x11001915: jae 0x11001984 */
@@ -27706,7 +28154,9 @@ L_1100194B:
 L_1100194D:
     if (1) goto L_110019C3; /* 0x1100194D: jae 0x110019c3 */
 L_11001950:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001950: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001950: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001957; /* falls through past a gap */
 L_11001951:
     /* outsd: no port I/O under Win32 */ /* 0x11001951: outsd dx, dword ptr [esi] */
@@ -27719,7 +28169,9 @@ L_11001951:
 L_11001957:
     if (TEST_Z(_flag_a, _flag_b)) goto L_110019BA; /* 0x11001957: je 0x110019ba */
 L_11001959:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x11001959: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x11001959: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001960; /* falls through past a gap */
 L_1100195B:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ecx + 0x6E))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -27739,13 +28191,17 @@ L_11001960:
     _flag_k = FK_NARROW(FK_TEST, 24);
     goto L_11001963; /* falls through past a gap */
 L_11001961:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x76) * (int32_t)0x64696C61u); /* 0x11001961: imul ebp, dword ptr [esi + 0x76], 0x64696c61 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x76), 4)), (uint32_t)(0x64696C61u), 32, &_ov); /* 0x11001961: imul ebp, dword ptr [esi + 0x76], 0x64696c61 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001968; /* falls through past a gap */
 L_11001963:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_BE, _cf)) goto L_110019C6; /* 0x11001963: jbe 0x110019c6 */
 L_11001965:
     void_lift_trap(0x11001965u, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x72) * (int32_t)0x65676E61u); /* 0x11001966: imul esp, dword ptr [eax + 0x72], 0x65676e61 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x72), 4)), (uint32_t)(0x65676E61u), 32, &_ov); /* 0x11001966: imul esp, dword ptr [eax + 0x72], 0x65676e61 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100196E; /* falls through past a gap */
 L_11001968:
     _flag_a = (uint32_t)(MEM8(edx + 0x61)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -27765,7 +28221,9 @@ L_1100196E:
     _flag_k = FK_NARROW(FK_TEST, 24);
     goto L_11001971; /* falls through past a gap */
 L_1100196F:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x20) * (int32_t)0x207B2061u); /* 0x1100196F: imul ebp, dword ptr [esi + 0x20], 0x207b2061 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x20), 4)), (uint32_t)(0x207B2061u), 32, &_ov); /* 0x1100196F: imul ebp, dword ptr [esi + 0x20], 0x207b2061 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001976; /* falls through past a gap */
 L_11001971:
     _flag_a = (uint32_t)(MEM8(ecx + 0x20)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -27789,7 +28247,9 @@ L_1100197A:
 L_1100197B:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_110019F0; /* 0x1100197B: jae 0x110019f0 */
 L_1100197D:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x002E7D20u); /* 0x1100197D: imul ebp, dword ptr [edi + 0x6e], 0x2e7d20 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x002E7D20u), 32, &_ov); /* 0x1100197D: imul ebp, dword ptr [edi + 0x6e], 0x2e7d20 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
 L_11001984:
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
@@ -27860,10 +28320,14 @@ L_110019AA:
 L_110019AB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001A20; /* 0x110019AB: jae 0x11001a20 */
 L_110019AD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x110019AD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x110019AD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001A17; /* 0x110019B4: je 0x11001a17 */
 L_110019B6:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x110019B6: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x110019B6: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019BD; /* falls through past a gap */
 L_110019BA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6E)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -27886,7 +28350,9 @@ L_110019C0:
 L_110019C2:
     void_lift_trap(0x110019C2u, "insb byte ptr es:[edi], dx");
 L_110019C3:
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x63) * (int32_t)0x61726168u); /* 0x110019C3: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x63), 4)), (uint32_t)(0x61726168u), 32, &_ov); /* 0x110019C3: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019CB; /* falls through past a gap */
 L_110019C6:
     void_lift_trap(0x110019C6u, "arpl word ptr [eax + 0x61], bp");
@@ -27934,10 +28400,14 @@ L_110019EF:
     goto L_110019F2; /* falls through past a gap */
 L_110019F0:
     /* outsd: no port I/O under Win32 */ /* 0x110019F0: outsd dx, dword ptr [esi] */
-    ebp = (uint32_t)((int32_t)MEM32(FS_BASE + (esi + 0x67)) * (int32_t)0x72002E73u); /* 0x110019F1: imul ebp, dword ptr fs:[esi + 0x67], 0x72002e73 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(FS_BASE + (esi + 0x67)), 4)), (uint32_t)(0x72002E73u), 32, &_ov); /* 0x110019F1: imul ebp, dword ptr fs:[esi + 0x67], 0x72002e73 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019F9; /* falls through past a gap */
 L_110019F2:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x67) * (int32_t)0x72002E73u); /* 0x110019F2: imul ebp, dword ptr [esi + 0x67], 0x72002e73 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x67), 4)), (uint32_t)(0x72002E73u), 32, &_ov); /* 0x110019F2: imul ebp, dword ptr [esi + 0x67], 0x72002e73 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
 L_110019F9:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_S, _cf)) goto L_11001A5D; /* 0x110019F9: js 0x11001a5d */
     goto L_110019FE; /* falls through past a gap */
@@ -27995,10 +28465,14 @@ L_11001A18:
 L_11001A1A:
     if (1) goto L_11001A3C; /* 0x11001A1A: jae 0x11001a3c */
 L_11001A1C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001A1C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001A1C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A23; /* falls through past a gap */
 L_11001A20:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebx + 0x69) * (int32_t)0x6E65u)); /* 0x11001A20: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x69), 2)), (uint32_t)(0x6E65u), 16, &_ov); /* 0x11001A20: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A27; /* falls through past a gap */
 L_11001A23:
     void_lift_trap(0x11001A23u, "arpl word ptr [ecx + 0x65], bp");
@@ -28039,7 +28513,9 @@ L_11001A41:
 L_11001A43:
     if (1) goto L_11001AB9; /* 0x11001A43: jae 0x11001ab9 */
 L_11001A46:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x746E6920u); /* 0x11001A46: imul ebp, dword ptr [edi + 0x6e], 0x746e6920 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x746E6920u), 32, &_ov); /* 0x11001A46: imul ebp, dword ptr [edi + 0x6e], 0x746e6920 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A4D; /* falls through past a gap */
 L_11001A49:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6E)) << 24; _flag_b = (uint32_t)(HI8(ecx)) << 24;
@@ -28055,7 +28531,9 @@ L_11001A4E:
     MEM8(ecx + 0x20) = (uint8_t)(MEM8(ecx + 0x20) & HI8(eax)); /* 0x11001A4E: and byte ptr [ecx + 0x20], ah */
     _cf = 0;
     _flag_k = FK_NARROW(FK_TEST, 24);
-    SET_LO16(ebp, (uint32_t)((int32_t)MEM16(esi + 0x69) * (int32_t)0x6574u)); /* 0x11001A51: imul bp, word ptr [esi + 0x69], 0x6574 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x69), 2)), (uint32_t)(0x6574u), 16, &_ov); /* 0x11001A51: imul bp, word ptr [esi + 0x69], 0x6574 */
+      SET_LO16(ebp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(ebx + 0x74)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
     MEM8(ebx + 0x74) = (uint8_t)(MEM8(ebx + 0x74) & HI8(edx)); /* 0x11001A57: and byte ptr [ebx + 0x74], dh */
     _cf = 0;
@@ -28170,7 +28648,9 @@ L_11001AA8:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_BE, _cf)) goto L_11001B0B; /* 0x11001AA8: jbe 0x11001b0b */
 L_11001AAA:
     void_lift_trap(0x11001AAAu, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x72) * (int32_t)0x6C756765u); /* 0x11001AAB: imul esp, dword ptr [eax + 0x72], 0x6c756765 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x72), 4)), (uint32_t)(0x6C756765u), 32, &_ov); /* 0x11001AAB: imul esp, dword ptr [eax + 0x72], 0x6c756765 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001AB3; /* falls through past a gap */
 L_11001AAD:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -28207,7 +28687,9 @@ L_11001ABA:
 L_11001ABB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B30; /* 0x11001ABB: jae 0x11001b30 */
 L_11001ABD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x2Eu); /* 0x11001ABD: imul ebp, dword ptr [edi + 0x6e], 0x2e */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x2Eu), 32, &_ov); /* 0x11001ABD: imul ebp, dword ptr [edi + 0x6e], 0x2e */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001AC4; /* falls through past a gap */
 L_11001AC2:
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -28346,7 +28828,9 @@ L_11001B0B:
 L_11001B0E:
     POPAD(); /* 0x11001B0E: popal  */
 L_11001B0F:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x20612074u); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x20612074u), 32, &_ov); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B16; /* falls through past a gap */
 L_11001B15:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -28379,7 +28863,9 @@ L_11001B22:
 L_11001B23:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B98; /* 0x11001B23: jae 0x11001b98 */
 L_11001B25:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x63786520u); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x63786520u), 32, &_ov); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B2C; /* falls through past a gap */
 L_11001B29:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_S, _cf)) goto L_11001B8F; /* 0x11001B29: js 0x11001b8f */
@@ -28506,14 +28992,18 @@ L_11001B68:
 L_11001B6A:
     if (1) goto L_11001B8C; /* 0x11001B6A: jae 0x11001b8c */
 L_11001B6C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B73; /* falls through past a gap */
 L_11001B6D:
     /* outsb: no port I/O under Win32 */ /* 0x11001B6D: outsb dx, byte ptr [esi] */
 L_11001B6E:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001BE5; /* 0x11001B6E: jae 0x11001be5 */
 L_11001B70:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebx + 0x69) * (int32_t)0x6E65u)); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x69), 2)), (uint32_t)(0x6E65u), 16, &_ov); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B77; /* falls through past a gap */
 L_11001B73:
     void_lift_trap(0x11001B73u, "arpl word ptr [ecx + 0x65], bp");
@@ -28539,7 +29029,9 @@ L_11001B87:
 L_11001B88:
     void_lift_trap(0x11001B88u, "insd dword ptr es:[edi], dx");
 L_11001B89:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x65687720u); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x65687720u), 32, &_ov); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B90; /* falls through past a gap */
 L_11001B8C:
     _flag_a = (uint32_t)(MEM8(edi + 0x68)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -28600,7 +29092,9 @@ L_11001BA5:
 L_11001BA6:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001C1B; /* 0x11001BA6: jae 0x11001c1b */
 L_11001BA8:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x756F6320u); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x756F6320u), 32, &_ov); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BAF; /* falls through past a gap */
 L_11001BAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001BAD: outsd dx, dword ptr [esi] */
@@ -28642,10 +29136,14 @@ L_11001BBE:
     void_lift_trap(0x11001BBEu, "arpl word ptr gs:[ecx + 0x66], bp");
     goto L_11001BC2; /* falls through past a gap */
 L_11001BC1:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebp + 0x64) * (int32_t)0x6320u)); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 2)), (uint32_t)(0x6320u), 16, &_ov); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC7; /* falls through past a gap */
 L_11001BC2:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x61686320u); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x61686320u), 32, &_ov); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC9; /* falls through past a gap */
 L_11001BC3:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ebx + 0x68))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -29950,15 +30448,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -29973,7 +30475,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -29982,21 +30486,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -30749,13 +31259,19 @@ L_11001862:
 L_11001872:
     if (CMP_AE(_flag_a, _flag_b)) goto L_110018E8; /* 0x11001872: jae 0x110018e8 */
 L_11001875:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001875: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
-    if (CMP_EQ(_flag_a, _flag_b)) goto L_110018DF; /* 0x1100187C: je 0x110018df */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001875: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_110018DF; /* 0x1100187C: je 0x110018df */
 L_1100187E:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x696D2064u); /* 0x1100187E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x696D2064u), 32, &_ov); /* 0x1100187E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001885; /* falls through past a gap */
 L_11001884:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x6D) * (int32_t)0x68637461u); /* 0x11001884: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x6D), 4)), (uint32_t)(0x68637461u), 32, &_ov); /* 0x11001884: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100188B; /* falls through past a gap */
 L_11001885:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_110018F4; /* 0x11001885: jae 0x110018f4 */
@@ -30837,19 +31353,25 @@ L_110018BA:
 L_110018BB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001930; /* 0x110018BB: jae 0x11001930 */
 L_110018BD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x110018BD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x110018BD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110018C4; /* falls through past a gap */
 L_110018C1:
     void_lift_trap(0x110018C1u, "arpl word ptr [edi + 0x6e], bp");
 L_110018C4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001927; /* 0x110018C4: je 0x11001927 */
 L_110018C6:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x696D2064u); /* 0x110018C6: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x696D2064u), 32, &_ov); /* 0x110018C6: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110018CD; /* falls through past a gap */
 L_110018CB:
     void_lift_trap(0x110018CBu, "insd dword ptr es:[edi], dx");
 L_110018CC:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x6D) * (int32_t)0x68637461u); /* 0x110018CC: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x6D), 4)), (uint32_t)(0x68637461u), 32, &_ov); /* 0x110018CC: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110018D3; /* falls through past a gap */
 L_110018CD:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_1100193C; /* 0x110018CD: jae 0x1100193c */
@@ -30954,7 +31476,9 @@ L_11001902:
 L_11001903:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001978; /* 0x11001903: jae 0x11001978 */
 L_11001905:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001905: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001905: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100190C; /* falls through past a gap */
 L_11001909:
     void_lift_trap(0x11001909u, "arpl word ptr [edi + 0x6e], bp");
@@ -30964,12 +31488,16 @@ L_1100190C:
 L_1100190D:
     POPAD(); /* 0x1100190D: popal  */
 L_1100190E:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x696D2064u); /* 0x1100190E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x696D2064u), 32, &_ov); /* 0x1100190E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001915; /* falls through past a gap */
 L_11001913:
     void_lift_trap(0x11001913u, "insd dword ptr es:[edi], dx");
 L_11001914:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x6D) * (int32_t)0x68637461u); /* 0x11001914: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x6D), 4)), (uint32_t)(0x68637461u), 32, &_ov); /* 0x11001914: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100191B; /* falls through past a gap */
 L_11001915:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001984; /* 0x11001915: jae 0x11001984 */
@@ -31077,7 +31605,9 @@ L_1100194B:
 L_1100194D:
     if (1) goto L_110019C3; /* 0x1100194D: jae 0x110019c3 */
 L_11001950:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001950: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001950: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001957; /* falls through past a gap */
 L_11001951:
     /* outsd: no port I/O under Win32 */ /* 0x11001951: outsd dx, dword ptr [esi] */
@@ -31090,7 +31620,9 @@ L_11001951:
 L_11001957:
     if (TEST_Z(_flag_a, _flag_b)) goto L_110019BA; /* 0x11001957: je 0x110019ba */
 L_11001959:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x11001959: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x11001959: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001960; /* falls through past a gap */
 L_1100195B:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ecx + 0x6E))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -31110,13 +31642,17 @@ L_11001960:
     _flag_k = FK_NARROW(FK_TEST, 24);
     goto L_11001963; /* falls through past a gap */
 L_11001961:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x76) * (int32_t)0x64696C61u); /* 0x11001961: imul ebp, dword ptr [esi + 0x76], 0x64696c61 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x76), 4)), (uint32_t)(0x64696C61u), 32, &_ov); /* 0x11001961: imul ebp, dword ptr [esi + 0x76], 0x64696c61 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001968; /* falls through past a gap */
 L_11001963:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_BE, _cf)) goto L_110019C6; /* 0x11001963: jbe 0x110019c6 */
 L_11001965:
     void_lift_trap(0x11001965u, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x72) * (int32_t)0x65676E61u); /* 0x11001966: imul esp, dword ptr [eax + 0x72], 0x65676e61 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x72), 4)), (uint32_t)(0x65676E61u), 32, &_ov); /* 0x11001966: imul esp, dword ptr [eax + 0x72], 0x65676e61 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100196E; /* falls through past a gap */
 L_11001968:
     _flag_a = (uint32_t)(MEM8(edx + 0x61)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -31136,7 +31672,9 @@ L_1100196E:
     _flag_k = FK_NARROW(FK_TEST, 24);
     goto L_11001971; /* falls through past a gap */
 L_1100196F:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x20) * (int32_t)0x207B2061u); /* 0x1100196F: imul ebp, dword ptr [esi + 0x20], 0x207b2061 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x20), 4)), (uint32_t)(0x207B2061u), 32, &_ov); /* 0x1100196F: imul ebp, dword ptr [esi + 0x20], 0x207b2061 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001976; /* falls through past a gap */
 L_11001971:
     _flag_a = (uint32_t)(MEM8(ecx + 0x20)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -31160,7 +31698,9 @@ L_1100197A:
 L_1100197B:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_110019F0; /* 0x1100197B: jae 0x110019f0 */
 L_1100197D:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x002E7D20u); /* 0x1100197D: imul ebp, dword ptr [edi + 0x6e], 0x2e7d20 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x002E7D20u), 32, &_ov); /* 0x1100197D: imul ebp, dword ptr [edi + 0x6e], 0x2e7d20 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
 L_11001984:
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
@@ -31231,10 +31771,14 @@ L_110019AA:
 L_110019AB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001A20; /* 0x110019AB: jae 0x11001a20 */
 L_110019AD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x110019AD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x110019AD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001A17; /* 0x110019B4: je 0x11001a17 */
 L_110019B6:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x110019B6: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x110019B6: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019BD; /* falls through past a gap */
 L_110019BA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6E)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -31257,7 +31801,9 @@ L_110019C0:
 L_110019C2:
     void_lift_trap(0x110019C2u, "insb byte ptr es:[edi], dx");
 L_110019C3:
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x63) * (int32_t)0x61726168u); /* 0x110019C3: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x63), 4)), (uint32_t)(0x61726168u), 32, &_ov); /* 0x110019C3: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019CB; /* falls through past a gap */
 L_110019C6:
     void_lift_trap(0x110019C6u, "arpl word ptr [eax + 0x61], bp");
@@ -31305,10 +31851,14 @@ L_110019EF:
     goto L_110019F2; /* falls through past a gap */
 L_110019F0:
     /* outsd: no port I/O under Win32 */ /* 0x110019F0: outsd dx, dword ptr [esi] */
-    ebp = (uint32_t)((int32_t)MEM32(FS_BASE + (esi + 0x67)) * (int32_t)0x72002E73u); /* 0x110019F1: imul ebp, dword ptr fs:[esi + 0x67], 0x72002e73 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(FS_BASE + (esi + 0x67)), 4)), (uint32_t)(0x72002E73u), 32, &_ov); /* 0x110019F1: imul ebp, dword ptr fs:[esi + 0x67], 0x72002e73 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019F9; /* falls through past a gap */
 L_110019F2:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x67) * (int32_t)0x72002E73u); /* 0x110019F2: imul ebp, dword ptr [esi + 0x67], 0x72002e73 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x67), 4)), (uint32_t)(0x72002E73u), 32, &_ov); /* 0x110019F2: imul ebp, dword ptr [esi + 0x67], 0x72002e73 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
 L_110019F9:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_S, _cf)) goto L_11001A5D; /* 0x110019F9: js 0x11001a5d */
     goto L_110019FE; /* falls through past a gap */
@@ -31366,10 +31916,14 @@ L_11001A18:
 L_11001A1A:
     if (1) goto L_11001A3C; /* 0x11001A1A: jae 0x11001a3c */
 L_11001A1C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001A1C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001A1C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A23; /* falls through past a gap */
 L_11001A20:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebx + 0x69) * (int32_t)0x6E65u)); /* 0x11001A20: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x69), 2)), (uint32_t)(0x6E65u), 16, &_ov); /* 0x11001A20: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A27; /* falls through past a gap */
 L_11001A23:
     void_lift_trap(0x11001A23u, "arpl word ptr [ecx + 0x65], bp");
@@ -31410,7 +31964,9 @@ L_11001A41:
 L_11001A43:
     if (1) goto L_11001AB9; /* 0x11001A43: jae 0x11001ab9 */
 L_11001A46:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x746E6920u); /* 0x11001A46: imul ebp, dword ptr [edi + 0x6e], 0x746e6920 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x746E6920u), 32, &_ov); /* 0x11001A46: imul ebp, dword ptr [edi + 0x6e], 0x746e6920 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A4D; /* falls through past a gap */
 L_11001A49:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6E)) << 24; _flag_b = (uint32_t)(HI8(ecx)) << 24;
@@ -31426,7 +31982,9 @@ L_11001A4E:
     MEM8(ecx + 0x20) = (uint8_t)(MEM8(ecx + 0x20) & HI8(eax)); /* 0x11001A4E: and byte ptr [ecx + 0x20], ah */
     _cf = 0;
     _flag_k = FK_NARROW(FK_TEST, 24);
-    SET_LO16(ebp, (uint32_t)((int32_t)MEM16(esi + 0x69) * (int32_t)0x6574u)); /* 0x11001A51: imul bp, word ptr [esi + 0x69], 0x6574 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x69), 2)), (uint32_t)(0x6574u), 16, &_ov); /* 0x11001A51: imul bp, word ptr [esi + 0x69], 0x6574 */
+      SET_LO16(ebp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(ebx + 0x74)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
     MEM8(ebx + 0x74) = (uint8_t)(MEM8(ebx + 0x74) & HI8(edx)); /* 0x11001A57: and byte ptr [ebx + 0x74], dh */
     _cf = 0;
@@ -31541,7 +32099,9 @@ L_11001AA8:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_BE, _cf)) goto L_11001B0B; /* 0x11001AA8: jbe 0x11001b0b */
 L_11001AAA:
     void_lift_trap(0x11001AAAu, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x72) * (int32_t)0x6C756765u); /* 0x11001AAB: imul esp, dword ptr [eax + 0x72], 0x6c756765 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x72), 4)), (uint32_t)(0x6C756765u), 32, &_ov); /* 0x11001AAB: imul esp, dword ptr [eax + 0x72], 0x6c756765 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001AB3; /* falls through past a gap */
 L_11001AAD:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -31578,7 +32138,9 @@ L_11001ABA:
 L_11001ABB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B30; /* 0x11001ABB: jae 0x11001b30 */
 L_11001ABD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x2Eu); /* 0x11001ABD: imul ebp, dword ptr [edi + 0x6e], 0x2e */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x2Eu), 32, &_ov); /* 0x11001ABD: imul ebp, dword ptr [edi + 0x6e], 0x2e */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001AC4; /* falls through past a gap */
 L_11001AC2:
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -31717,7 +32279,9 @@ L_11001B0B:
 L_11001B0E:
     POPAD(); /* 0x11001B0E: popal  */
 L_11001B0F:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x20612074u); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x20612074u), 32, &_ov); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B16; /* falls through past a gap */
 L_11001B15:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -31750,7 +32314,9 @@ L_11001B22:
 L_11001B23:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B98; /* 0x11001B23: jae 0x11001b98 */
 L_11001B25:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x63786520u); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x63786520u), 32, &_ov); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B2C; /* falls through past a gap */
 L_11001B29:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_S, _cf)) goto L_11001B8F; /* 0x11001B29: js 0x11001b8f */
@@ -31877,14 +32443,18 @@ L_11001B68:
 L_11001B6A:
     if (1) goto L_11001B8C; /* 0x11001B6A: jae 0x11001b8c */
 L_11001B6C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B73; /* falls through past a gap */
 L_11001B6D:
     /* outsb: no port I/O under Win32 */ /* 0x11001B6D: outsb dx, byte ptr [esi] */
 L_11001B6E:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001BE5; /* 0x11001B6E: jae 0x11001be5 */
 L_11001B70:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebx + 0x69) * (int32_t)0x6E65u)); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x69), 2)), (uint32_t)(0x6E65u), 16, &_ov); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B77; /* falls through past a gap */
 L_11001B73:
     void_lift_trap(0x11001B73u, "arpl word ptr [ecx + 0x65], bp");
@@ -31910,7 +32480,9 @@ L_11001B87:
 L_11001B88:
     void_lift_trap(0x11001B88u, "insd dword ptr es:[edi], dx");
 L_11001B89:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x65687720u); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x65687720u), 32, &_ov); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B90; /* falls through past a gap */
 L_11001B8C:
     _flag_a = (uint32_t)(MEM8(edi + 0x68)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -31971,7 +32543,9 @@ L_11001BA5:
 L_11001BA6:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001C1B; /* 0x11001BA6: jae 0x11001c1b */
 L_11001BA8:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x756F6320u); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x756F6320u), 32, &_ov); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BAF; /* falls through past a gap */
 L_11001BAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001BAD: outsd dx, dword ptr [esi] */
@@ -32013,10 +32587,14 @@ L_11001BBE:
     void_lift_trap(0x11001BBEu, "arpl word ptr gs:[ecx + 0x66], bp");
     goto L_11001BC2; /* falls through past a gap */
 L_11001BC1:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebp + 0x64) * (int32_t)0x6320u)); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 2)), (uint32_t)(0x6320u), 16, &_ov); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC7; /* falls through past a gap */
 L_11001BC2:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x61686320u); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x61686320u), 32, &_ov); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC9; /* falls through past a gap */
 L_11001BC3:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ebx + 0x68))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -33321,15 +33899,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -33344,7 +33926,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -33353,21 +33937,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -34129,13 +34719,19 @@ L_110018AE:
 L_110018BA:
     if (1) goto L_11001930; /* 0x110018BA: jae 0x11001930 */
 L_110018BD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x110018BD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
-    if (TEST_Z(_flag_a, _flag_b)) goto L_11001927; /* 0x110018C4: je 0x11001927 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x110018BD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001927; /* 0x110018C4: je 0x11001927 */
 L_110018C6:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x696D2064u); /* 0x110018C6: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x696D2064u), 32, &_ov); /* 0x110018C6: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110018CD; /* falls through past a gap */
 L_110018CC:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x6D) * (int32_t)0x68637461u); /* 0x110018CC: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x6D), 4)), (uint32_t)(0x68637461u), 32, &_ov); /* 0x110018CC: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110018D3; /* falls through past a gap */
 L_110018CD:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_1100193C; /* 0x110018CD: jae 0x1100193c */
@@ -34207,7 +34803,9 @@ L_11001902:
 L_11001903:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001978; /* 0x11001903: jae 0x11001978 */
 L_11001905:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001905: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001905: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100190C; /* falls through past a gap */
 L_11001909:
     void_lift_trap(0x11001909u, "arpl word ptr [edi + 0x6e], bp");
@@ -34217,12 +34815,16 @@ L_1100190C:
 L_1100190D:
     POPAD(); /* 0x1100190D: popal  */
 L_1100190E:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x696D2064u); /* 0x1100190E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x696D2064u), 32, &_ov); /* 0x1100190E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001915; /* falls through past a gap */
 L_11001913:
     void_lift_trap(0x11001913u, "insd dword ptr es:[edi], dx");
 L_11001914:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x6D) * (int32_t)0x68637461u); /* 0x11001914: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x6D), 4)), (uint32_t)(0x68637461u), 32, &_ov); /* 0x11001914: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100191B; /* falls through past a gap */
 L_11001915:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001984; /* 0x11001915: jae 0x11001984 */
@@ -34326,7 +34928,9 @@ L_1100194B:
 L_1100194D:
     if (1) goto L_110019C3; /* 0x1100194D: jae 0x110019c3 */
 L_11001950:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001950: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001950: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001957; /* falls through past a gap */
 L_11001951:
     /* outsd: no port I/O under Win32 */ /* 0x11001951: outsd dx, dword ptr [esi] */
@@ -34339,7 +34943,9 @@ L_11001951:
 L_11001957:
     if (TEST_Z(_flag_a, _flag_b)) goto L_110019BA; /* 0x11001957: je 0x110019ba */
 L_11001959:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x11001959: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x11001959: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001960; /* falls through past a gap */
 L_1100195B:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ecx + 0x6E))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -34359,13 +34965,17 @@ L_11001960:
     _flag_k = FK_NARROW(FK_TEST, 24);
     goto L_11001963; /* falls through past a gap */
 L_11001961:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x76) * (int32_t)0x64696C61u); /* 0x11001961: imul ebp, dword ptr [esi + 0x76], 0x64696c61 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x76), 4)), (uint32_t)(0x64696C61u), 32, &_ov); /* 0x11001961: imul ebp, dword ptr [esi + 0x76], 0x64696c61 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001968; /* falls through past a gap */
 L_11001963:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_BE, _cf)) goto L_110019C6; /* 0x11001963: jbe 0x110019c6 */
 L_11001965:
     void_lift_trap(0x11001965u, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x72) * (int32_t)0x65676E61u); /* 0x11001966: imul esp, dword ptr [eax + 0x72], 0x65676e61 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x72), 4)), (uint32_t)(0x65676E61u), 32, &_ov); /* 0x11001966: imul esp, dword ptr [eax + 0x72], 0x65676e61 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100196E; /* falls through past a gap */
 L_11001968:
     _flag_a = (uint32_t)(MEM8(edx + 0x61)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -34385,7 +34995,9 @@ L_1100196E:
     _flag_k = FK_NARROW(FK_TEST, 24);
     goto L_11001971; /* falls through past a gap */
 L_1100196F:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x20) * (int32_t)0x207B2061u); /* 0x1100196F: imul ebp, dword ptr [esi + 0x20], 0x207b2061 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x20), 4)), (uint32_t)(0x207B2061u), 32, &_ov); /* 0x1100196F: imul ebp, dword ptr [esi + 0x20], 0x207b2061 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001976; /* falls through past a gap */
 L_11001971:
     _flag_a = (uint32_t)(MEM8(ecx + 0x20)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -34409,7 +35021,9 @@ L_1100197A:
 L_1100197B:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_110019F0; /* 0x1100197B: jae 0x110019f0 */
 L_1100197D:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x002E7D20u); /* 0x1100197D: imul ebp, dword ptr [edi + 0x6e], 0x2e7d20 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x002E7D20u), 32, &_ov); /* 0x1100197D: imul ebp, dword ptr [edi + 0x6e], 0x2e7d20 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
 L_11001984:
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
@@ -34480,10 +35094,14 @@ L_110019AA:
 L_110019AB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001A20; /* 0x110019AB: jae 0x11001a20 */
 L_110019AD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x110019AD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x110019AD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001A17; /* 0x110019B4: je 0x11001a17 */
 L_110019B6:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x110019B6: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x110019B6: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019BD; /* falls through past a gap */
 L_110019BA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6E)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -34506,7 +35124,9 @@ L_110019C0:
 L_110019C2:
     void_lift_trap(0x110019C2u, "insb byte ptr es:[edi], dx");
 L_110019C3:
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x63) * (int32_t)0x61726168u); /* 0x110019C3: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x63), 4)), (uint32_t)(0x61726168u), 32, &_ov); /* 0x110019C3: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019CB; /* falls through past a gap */
 L_110019C6:
     void_lift_trap(0x110019C6u, "arpl word ptr [eax + 0x61], bp");
@@ -34554,10 +35174,14 @@ L_110019EF:
     goto L_110019F2; /* falls through past a gap */
 L_110019F0:
     /* outsd: no port I/O under Win32 */ /* 0x110019F0: outsd dx, dword ptr [esi] */
-    ebp = (uint32_t)((int32_t)MEM32(FS_BASE + (esi + 0x67)) * (int32_t)0x72002E73u); /* 0x110019F1: imul ebp, dword ptr fs:[esi + 0x67], 0x72002e73 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(FS_BASE + (esi + 0x67)), 4)), (uint32_t)(0x72002E73u), 32, &_ov); /* 0x110019F1: imul ebp, dword ptr fs:[esi + 0x67], 0x72002e73 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019F9; /* falls through past a gap */
 L_110019F2:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x67) * (int32_t)0x72002E73u); /* 0x110019F2: imul ebp, dword ptr [esi + 0x67], 0x72002e73 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x67), 4)), (uint32_t)(0x72002E73u), 32, &_ov); /* 0x110019F2: imul ebp, dword ptr [esi + 0x67], 0x72002e73 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
 L_110019F9:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_S, _cf)) goto L_11001A5D; /* 0x110019F9: js 0x11001a5d */
     goto L_110019FE; /* falls through past a gap */
@@ -34615,10 +35239,14 @@ L_11001A18:
 L_11001A1A:
     if (1) goto L_11001A3C; /* 0x11001A1A: jae 0x11001a3c */
 L_11001A1C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001A1C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001A1C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A23; /* falls through past a gap */
 L_11001A20:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebx + 0x69) * (int32_t)0x6E65u)); /* 0x11001A20: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x69), 2)), (uint32_t)(0x6E65u), 16, &_ov); /* 0x11001A20: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A27; /* falls through past a gap */
 L_11001A23:
     void_lift_trap(0x11001A23u, "arpl word ptr [ecx + 0x65], bp");
@@ -34659,7 +35287,9 @@ L_11001A41:
 L_11001A43:
     if (1) goto L_11001AB9; /* 0x11001A43: jae 0x11001ab9 */
 L_11001A46:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x746E6920u); /* 0x11001A46: imul ebp, dword ptr [edi + 0x6e], 0x746e6920 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x746E6920u), 32, &_ov); /* 0x11001A46: imul ebp, dword ptr [edi + 0x6e], 0x746e6920 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A4D; /* falls through past a gap */
 L_11001A49:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6E)) << 24; _flag_b = (uint32_t)(HI8(ecx)) << 24;
@@ -34675,7 +35305,9 @@ L_11001A4E:
     MEM8(ecx + 0x20) = (uint8_t)(MEM8(ecx + 0x20) & HI8(eax)); /* 0x11001A4E: and byte ptr [ecx + 0x20], ah */
     _cf = 0;
     _flag_k = FK_NARROW(FK_TEST, 24);
-    SET_LO16(ebp, (uint32_t)((int32_t)MEM16(esi + 0x69) * (int32_t)0x6574u)); /* 0x11001A51: imul bp, word ptr [esi + 0x69], 0x6574 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x69), 2)), (uint32_t)(0x6574u), 16, &_ov); /* 0x11001A51: imul bp, word ptr [esi + 0x69], 0x6574 */
+      SET_LO16(ebp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(ebx + 0x74)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
     MEM8(ebx + 0x74) = (uint8_t)(MEM8(ebx + 0x74) & HI8(edx)); /* 0x11001A57: and byte ptr [ebx + 0x74], dh */
     _cf = 0;
@@ -34790,7 +35422,9 @@ L_11001AA8:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_BE, _cf)) goto L_11001B0B; /* 0x11001AA8: jbe 0x11001b0b */
 L_11001AAA:
     void_lift_trap(0x11001AAAu, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x72) * (int32_t)0x6C756765u); /* 0x11001AAB: imul esp, dword ptr [eax + 0x72], 0x6c756765 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x72), 4)), (uint32_t)(0x6C756765u), 32, &_ov); /* 0x11001AAB: imul esp, dword ptr [eax + 0x72], 0x6c756765 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001AB3; /* falls through past a gap */
 L_11001AAD:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -34827,7 +35461,9 @@ L_11001ABA:
 L_11001ABB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B30; /* 0x11001ABB: jae 0x11001b30 */
 L_11001ABD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x2Eu); /* 0x11001ABD: imul ebp, dword ptr [edi + 0x6e], 0x2e */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x2Eu), 32, &_ov); /* 0x11001ABD: imul ebp, dword ptr [edi + 0x6e], 0x2e */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001AC4; /* falls through past a gap */
 L_11001AC2:
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -34966,7 +35602,9 @@ L_11001B0B:
 L_11001B0E:
     POPAD(); /* 0x11001B0E: popal  */
 L_11001B0F:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x20612074u); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x20612074u), 32, &_ov); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B16; /* falls through past a gap */
 L_11001B15:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -34999,7 +35637,9 @@ L_11001B22:
 L_11001B23:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B98; /* 0x11001B23: jae 0x11001b98 */
 L_11001B25:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x63786520u); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x63786520u), 32, &_ov); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B2C; /* falls through past a gap */
 L_11001B29:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_S, _cf)) goto L_11001B8F; /* 0x11001B29: js 0x11001b8f */
@@ -35126,14 +35766,18 @@ L_11001B68:
 L_11001B6A:
     if (1) goto L_11001B8C; /* 0x11001B6A: jae 0x11001b8c */
 L_11001B6C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B73; /* falls through past a gap */
 L_11001B6D:
     /* outsb: no port I/O under Win32 */ /* 0x11001B6D: outsb dx, byte ptr [esi] */
 L_11001B6E:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001BE5; /* 0x11001B6E: jae 0x11001be5 */
 L_11001B70:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebx + 0x69) * (int32_t)0x6E65u)); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x69), 2)), (uint32_t)(0x6E65u), 16, &_ov); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B77; /* falls through past a gap */
 L_11001B73:
     void_lift_trap(0x11001B73u, "arpl word ptr [ecx + 0x65], bp");
@@ -35159,7 +35803,9 @@ L_11001B87:
 L_11001B88:
     void_lift_trap(0x11001B88u, "insd dword ptr es:[edi], dx");
 L_11001B89:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x65687720u); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x65687720u), 32, &_ov); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B90; /* falls through past a gap */
 L_11001B8C:
     _flag_a = (uint32_t)(MEM8(edi + 0x68)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -35220,7 +35866,9 @@ L_11001BA5:
 L_11001BA6:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001C1B; /* 0x11001BA6: jae 0x11001c1b */
 L_11001BA8:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x756F6320u); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x756F6320u), 32, &_ov); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BAF; /* falls through past a gap */
 L_11001BAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001BAD: outsd dx, dword ptr [esi] */
@@ -35262,10 +35910,14 @@ L_11001BBE:
     void_lift_trap(0x11001BBEu, "arpl word ptr gs:[ecx + 0x66], bp");
     goto L_11001BC2; /* falls through past a gap */
 L_11001BC1:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebp + 0x64) * (int32_t)0x6320u)); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 2)), (uint32_t)(0x6320u), 16, &_ov); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC7; /* falls through past a gap */
 L_11001BC2:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x61686320u); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x61686320u), 32, &_ov); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC9; /* falls through past a gap */
 L_11001BC3:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ebx + 0x68))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -36570,15 +37222,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -36593,7 +37249,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -36602,21 +37260,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -37369,13 +38033,19 @@ L_110018F2:
 L_11001902:
     if (CMP_AE(_flag_a, _flag_b)) goto L_11001978; /* 0x11001902: jae 0x11001978 */
 L_11001905:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001905: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
-    if (CMP_EQ(_flag_a, _flag_b)) goto L_1100196F; /* 0x1100190C: je 0x1100196f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001905: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_1100196F; /* 0x1100190C: je 0x1100196f */
 L_1100190E:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x696D2064u); /* 0x1100190E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x696D2064u), 32, &_ov); /* 0x1100190E: imul ebp, dword ptr [esi + 0x65], 0x696d2064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001915; /* falls through past a gap */
 L_11001914:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x6D) * (int32_t)0x68637461u); /* 0x11001914: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x6D), 4)), (uint32_t)(0x68637461u), 32, &_ov); /* 0x11001914: imul esi, dword ptr [ebx + 0x6d], 0x68637461 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100191B; /* falls through past a gap */
 L_11001915:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001984; /* 0x11001915: jae 0x11001984 */
@@ -37444,7 +38114,9 @@ L_1100194B:
 L_1100194D:
     if (1) goto L_110019C3; /* 0x1100194D: jae 0x110019c3 */
 L_11001950:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001950: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001950: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001957; /* falls through past a gap */
 L_11001951:
     /* outsd: no port I/O under Win32 */ /* 0x11001951: outsd dx, dword ptr [esi] */
@@ -37457,7 +38129,9 @@ L_11001951:
 L_11001957:
     if (TEST_Z(_flag_a, _flag_b)) goto L_110019BA; /* 0x11001957: je 0x110019ba */
 L_11001959:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x11001959: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x11001959: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001960; /* falls through past a gap */
 L_1100195B:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ecx + 0x6E))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -37477,13 +38151,17 @@ L_11001960:
     _flag_k = FK_NARROW(FK_TEST, 24);
     goto L_11001963; /* falls through past a gap */
 L_11001961:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x76) * (int32_t)0x64696C61u); /* 0x11001961: imul ebp, dword ptr [esi + 0x76], 0x64696c61 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x76), 4)), (uint32_t)(0x64696C61u), 32, &_ov); /* 0x11001961: imul ebp, dword ptr [esi + 0x76], 0x64696c61 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001968; /* falls through past a gap */
 L_11001963:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_BE, _cf)) goto L_110019C6; /* 0x11001963: jbe 0x110019c6 */
 L_11001965:
     void_lift_trap(0x11001965u, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x72) * (int32_t)0x65676E61u); /* 0x11001966: imul esp, dword ptr [eax + 0x72], 0x65676e61 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x72), 4)), (uint32_t)(0x65676E61u), 32, &_ov); /* 0x11001966: imul esp, dword ptr [eax + 0x72], 0x65676e61 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_1100196E; /* falls through past a gap */
 L_11001968:
     _flag_a = (uint32_t)(MEM8(edx + 0x61)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -37503,7 +38181,9 @@ L_1100196E:
     _flag_k = FK_NARROW(FK_TEST, 24);
     goto L_11001971; /* falls through past a gap */
 L_1100196F:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x20) * (int32_t)0x207B2061u); /* 0x1100196F: imul ebp, dword ptr [esi + 0x20], 0x207b2061 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x20), 4)), (uint32_t)(0x207B2061u), 32, &_ov); /* 0x1100196F: imul ebp, dword ptr [esi + 0x20], 0x207b2061 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001976; /* falls through past a gap */
 L_11001971:
     _flag_a = (uint32_t)(MEM8(ecx + 0x20)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -37527,7 +38207,9 @@ L_1100197A:
 L_1100197B:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_110019F0; /* 0x1100197B: jae 0x110019f0 */
 L_1100197D:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x002E7D20u); /* 0x1100197D: imul ebp, dword ptr [edi + 0x6e], 0x2e7d20 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x002E7D20u), 32, &_ov); /* 0x1100197D: imul ebp, dword ptr [edi + 0x6e], 0x2e7d20 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
 L_11001984:
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
@@ -37597,10 +38279,14 @@ L_110019AA:
 L_110019AB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001A20; /* 0x110019AB: jae 0x11001a20 */
 L_110019AD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x110019AD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x110019AD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001A17; /* 0x110019B4: je 0x11001a17 */
 L_110019B6:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x110019B6: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x110019B6: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019BD; /* falls through past a gap */
 L_110019BA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6E)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -37623,7 +38309,9 @@ L_110019C0:
 L_110019C2:
     void_lift_trap(0x110019C2u, "insb byte ptr es:[edi], dx");
 L_110019C3:
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x63) * (int32_t)0x61726168u); /* 0x110019C3: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x63), 4)), (uint32_t)(0x61726168u), 32, &_ov); /* 0x110019C3: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019CB; /* falls through past a gap */
 L_110019C6:
     void_lift_trap(0x110019C6u, "arpl word ptr [eax + 0x61], bp");
@@ -37671,10 +38359,14 @@ L_110019EF:
     goto L_110019F2; /* falls through past a gap */
 L_110019F0:
     /* outsd: no port I/O under Win32 */ /* 0x110019F0: outsd dx, dword ptr [esi] */
-    ebp = (uint32_t)((int32_t)MEM32(FS_BASE + (esi + 0x67)) * (int32_t)0x72002E73u); /* 0x110019F1: imul ebp, dword ptr fs:[esi + 0x67], 0x72002e73 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(FS_BASE + (esi + 0x67)), 4)), (uint32_t)(0x72002E73u), 32, &_ov); /* 0x110019F1: imul ebp, dword ptr fs:[esi + 0x67], 0x72002e73 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019F9; /* falls through past a gap */
 L_110019F2:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x67) * (int32_t)0x72002E73u); /* 0x110019F2: imul ebp, dword ptr [esi + 0x67], 0x72002e73 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x67), 4)), (uint32_t)(0x72002E73u), 32, &_ov); /* 0x110019F2: imul ebp, dword ptr [esi + 0x67], 0x72002e73 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
 L_110019F9:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_S, _cf)) goto L_11001A5D; /* 0x110019F9: js 0x11001a5d */
     goto L_110019FE; /* falls through past a gap */
@@ -37732,10 +38424,14 @@ L_11001A18:
 L_11001A1A:
     if (1) goto L_11001A3C; /* 0x11001A1A: jae 0x11001a3c */
 L_11001A1C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001A1C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001A1C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A23; /* falls through past a gap */
 L_11001A20:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebx + 0x69) * (int32_t)0x6E65u)); /* 0x11001A20: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x69), 2)), (uint32_t)(0x6E65u), 16, &_ov); /* 0x11001A20: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A27; /* falls through past a gap */
 L_11001A23:
     void_lift_trap(0x11001A23u, "arpl word ptr [ecx + 0x65], bp");
@@ -37776,7 +38472,9 @@ L_11001A41:
 L_11001A43:
     if (1) goto L_11001AB9; /* 0x11001A43: jae 0x11001ab9 */
 L_11001A46:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x746E6920u); /* 0x11001A46: imul ebp, dword ptr [edi + 0x6e], 0x746e6920 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x746E6920u), 32, &_ov); /* 0x11001A46: imul ebp, dword ptr [edi + 0x6e], 0x746e6920 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A4D; /* falls through past a gap */
 L_11001A49:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6E)) << 24; _flag_b = (uint32_t)(HI8(ecx)) << 24;
@@ -37792,7 +38490,9 @@ L_11001A4E:
     MEM8(ecx + 0x20) = (uint8_t)(MEM8(ecx + 0x20) & HI8(eax)); /* 0x11001A4E: and byte ptr [ecx + 0x20], ah */
     _cf = 0;
     _flag_k = FK_NARROW(FK_TEST, 24);
-    SET_LO16(ebp, (uint32_t)((int32_t)MEM16(esi + 0x69) * (int32_t)0x6574u)); /* 0x11001A51: imul bp, word ptr [esi + 0x69], 0x6574 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x69), 2)), (uint32_t)(0x6574u), 16, &_ov); /* 0x11001A51: imul bp, word ptr [esi + 0x69], 0x6574 */
+      SET_LO16(ebp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(ebx + 0x74)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
     MEM8(ebx + 0x74) = (uint8_t)(MEM8(ebx + 0x74) & HI8(edx)); /* 0x11001A57: and byte ptr [ebx + 0x74], dh */
     _cf = 0;
@@ -37907,7 +38607,9 @@ L_11001AA8:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_BE, _cf)) goto L_11001B0B; /* 0x11001AA8: jbe 0x11001b0b */
 L_11001AAA:
     void_lift_trap(0x11001AAAu, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x72) * (int32_t)0x6C756765u); /* 0x11001AAB: imul esp, dword ptr [eax + 0x72], 0x6c756765 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x72), 4)), (uint32_t)(0x6C756765u), 32, &_ov); /* 0x11001AAB: imul esp, dword ptr [eax + 0x72], 0x6c756765 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001AB3; /* falls through past a gap */
 L_11001AAD:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -37944,7 +38646,9 @@ L_11001ABA:
 L_11001ABB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B30; /* 0x11001ABB: jae 0x11001b30 */
 L_11001ABD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x2Eu); /* 0x11001ABD: imul ebp, dword ptr [edi + 0x6e], 0x2e */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x2Eu), 32, &_ov); /* 0x11001ABD: imul ebp, dword ptr [edi + 0x6e], 0x2e */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001AC4; /* falls through past a gap */
 L_11001AC2:
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -38083,7 +38787,9 @@ L_11001B0B:
 L_11001B0E:
     POPAD(); /* 0x11001B0E: popal  */
 L_11001B0F:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x20612074u); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x20612074u), 32, &_ov); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B16; /* falls through past a gap */
 L_11001B15:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -38116,7 +38822,9 @@ L_11001B22:
 L_11001B23:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B98; /* 0x11001B23: jae 0x11001b98 */
 L_11001B25:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x63786520u); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x63786520u), 32, &_ov); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B2C; /* falls through past a gap */
 L_11001B29:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_S, _cf)) goto L_11001B8F; /* 0x11001B29: js 0x11001b8f */
@@ -38243,14 +38951,18 @@ L_11001B68:
 L_11001B6A:
     if (1) goto L_11001B8C; /* 0x11001B6A: jae 0x11001b8c */
 L_11001B6C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B73; /* falls through past a gap */
 L_11001B6D:
     /* outsb: no port I/O under Win32 */ /* 0x11001B6D: outsb dx, byte ptr [esi] */
 L_11001B6E:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001BE5; /* 0x11001B6E: jae 0x11001be5 */
 L_11001B70:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebx + 0x69) * (int32_t)0x6E65u)); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x69), 2)), (uint32_t)(0x6E65u), 16, &_ov); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B77; /* falls through past a gap */
 L_11001B73:
     void_lift_trap(0x11001B73u, "arpl word ptr [ecx + 0x65], bp");
@@ -38276,7 +38988,9 @@ L_11001B87:
 L_11001B88:
     void_lift_trap(0x11001B88u, "insd dword ptr es:[edi], dx");
 L_11001B89:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x65687720u); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x65687720u), 32, &_ov); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B90; /* falls through past a gap */
 L_11001B8C:
     _flag_a = (uint32_t)(MEM8(edi + 0x68)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -38337,7 +39051,9 @@ L_11001BA5:
 L_11001BA6:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001C1B; /* 0x11001BA6: jae 0x11001c1b */
 L_11001BA8:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x756F6320u); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x756F6320u), 32, &_ov); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BAF; /* falls through past a gap */
 L_11001BAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001BAD: outsd dx, dword ptr [esi] */
@@ -38379,10 +39095,14 @@ L_11001BBE:
     void_lift_trap(0x11001BBEu, "arpl word ptr gs:[ecx + 0x66], bp");
     goto L_11001BC2; /* falls through past a gap */
 L_11001BC1:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebp + 0x64) * (int32_t)0x6320u)); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 2)), (uint32_t)(0x6320u), 16, &_ov); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC7; /* falls through past a gap */
 L_11001BC2:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x61686320u); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x61686320u), 32, &_ov); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC9; /* falls through past a gap */
 L_11001BC3:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ebx + 0x68))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -39687,15 +40407,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -39710,7 +40434,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -39719,21 +40445,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -40487,10 +41219,14 @@ L_1100193A:
 L_1100194D:
     if (CMP_AE(_flag_a, _flag_b)) goto L_110019C3; /* 0x1100194D: jae 0x110019c3 */
 L_11001950:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x11001950: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
-    if (CMP_EQ(_flag_a, _flag_b)) goto L_110019BA; /* 0x11001957: je 0x110019ba */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x11001950: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_110019BA; /* 0x11001957: je 0x110019ba */
 L_11001959:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x11001959: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x11001959: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001960; /* falls through past a gap */
 L_1100195C:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ecx + 0x6E))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -40505,7 +41241,9 @@ L_11001960:
     if (TEST_Z(_flag_a, _flag_b)) goto L_110019C6; /* 0x11001963: jbe 0x110019c6 */
 L_11001965:
     void_lift_trap(0x11001965u, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x72) * (int32_t)0x65676E61u); /* 0x11001966: imul esp, dword ptr [eax + 0x72], 0x65676e61 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x72), 4)), (uint32_t)(0x65676E61u), 32, &_ov); /* 0x11001966: imul esp, dword ptr [eax + 0x72], 0x65676e61 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(ecx + 0x6E)) << 24; _flag_b = (uint32_t)(HI8(ecx)) << 24;
     MEM8(ecx + 0x6E) = (uint8_t)(MEM8(ecx + 0x6E) & HI8(ecx)); /* 0x1100196E: and byte ptr [ecx + 0x6e], ch */
     _cf = 0;
@@ -40522,7 +41260,9 @@ L_11001979:
 L_1100197B:
     if (1) goto L_110019F0; /* 0x1100197B: jae 0x110019f0 */
 L_1100197D:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x002E7D20u); /* 0x1100197D: imul ebp, dword ptr [edi + 0x6e], 0x2e7d20 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x002E7D20u), 32, &_ov); /* 0x1100197D: imul ebp, dword ptr [edi + 0x6e], 0x2e7d20 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001984: add byte ptr [eax], al */
@@ -40591,10 +41331,14 @@ L_110019AA:
 L_110019AB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001A20; /* 0x110019AB: jae 0x11001a20 */
 L_110019AD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x110019AD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x110019AD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001A17; /* 0x110019B4: je 0x11001a17 */
 L_110019B6:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x110019B6: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x110019B6: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019BD; /* falls through past a gap */
 L_110019BA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6E)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -40617,7 +41361,9 @@ L_110019C0:
 L_110019C2:
     void_lift_trap(0x110019C2u, "insb byte ptr es:[edi], dx");
 L_110019C3:
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x63) * (int32_t)0x61726168u); /* 0x110019C3: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x63), 4)), (uint32_t)(0x61726168u), 32, &_ov); /* 0x110019C3: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019CB; /* falls through past a gap */
 L_110019C6:
     void_lift_trap(0x110019C6u, "arpl word ptr [eax + 0x61], bp");
@@ -40665,10 +41411,14 @@ L_110019EF:
     goto L_110019F2; /* falls through past a gap */
 L_110019F0:
     /* outsd: no port I/O under Win32 */ /* 0x110019F0: outsd dx, dword ptr [esi] */
-    ebp = (uint32_t)((int32_t)MEM32(FS_BASE + (esi + 0x67)) * (int32_t)0x72002E73u); /* 0x110019F1: imul ebp, dword ptr fs:[esi + 0x67], 0x72002e73 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(FS_BASE + (esi + 0x67)), 4)), (uint32_t)(0x72002E73u), 32, &_ov); /* 0x110019F1: imul ebp, dword ptr fs:[esi + 0x67], 0x72002e73 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019F9; /* falls through past a gap */
 L_110019F2:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x67) * (int32_t)0x72002E73u); /* 0x110019F2: imul ebp, dword ptr [esi + 0x67], 0x72002e73 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x67), 4)), (uint32_t)(0x72002E73u), 32, &_ov); /* 0x110019F2: imul ebp, dword ptr [esi + 0x67], 0x72002e73 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
 L_110019F9:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_S, _cf)) goto L_11001A5D; /* 0x110019F9: js 0x11001a5d */
     goto L_110019FE; /* falls through past a gap */
@@ -40726,10 +41476,14 @@ L_11001A18:
 L_11001A1A:
     if (1) goto L_11001A3C; /* 0x11001A1A: jae 0x11001a3c */
 L_11001A1C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001A1C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001A1C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A23; /* falls through past a gap */
 L_11001A20:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebx + 0x69) * (int32_t)0x6E65u)); /* 0x11001A20: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x69), 2)), (uint32_t)(0x6E65u), 16, &_ov); /* 0x11001A20: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A27; /* falls through past a gap */
 L_11001A23:
     void_lift_trap(0x11001A23u, "arpl word ptr [ecx + 0x65], bp");
@@ -40770,7 +41524,9 @@ L_11001A41:
 L_11001A43:
     if (1) goto L_11001AB9; /* 0x11001A43: jae 0x11001ab9 */
 L_11001A46:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x746E6920u); /* 0x11001A46: imul ebp, dword ptr [edi + 0x6e], 0x746e6920 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x746E6920u), 32, &_ov); /* 0x11001A46: imul ebp, dword ptr [edi + 0x6e], 0x746e6920 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A4D; /* falls through past a gap */
 L_11001A49:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6E)) << 24; _flag_b = (uint32_t)(HI8(ecx)) << 24;
@@ -40786,7 +41542,9 @@ L_11001A4E:
     MEM8(ecx + 0x20) = (uint8_t)(MEM8(ecx + 0x20) & HI8(eax)); /* 0x11001A4E: and byte ptr [ecx + 0x20], ah */
     _cf = 0;
     _flag_k = FK_NARROW(FK_TEST, 24);
-    SET_LO16(ebp, (uint32_t)((int32_t)MEM16(esi + 0x69) * (int32_t)0x6574u)); /* 0x11001A51: imul bp, word ptr [esi + 0x69], 0x6574 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x69), 2)), (uint32_t)(0x6574u), 16, &_ov); /* 0x11001A51: imul bp, word ptr [esi + 0x69], 0x6574 */
+      SET_LO16(ebp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(ebx + 0x74)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
     MEM8(ebx + 0x74) = (uint8_t)(MEM8(ebx + 0x74) & HI8(edx)); /* 0x11001A57: and byte ptr [ebx + 0x74], dh */
     _cf = 0;
@@ -40901,7 +41659,9 @@ L_11001AA8:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_BE, _cf)) goto L_11001B0B; /* 0x11001AA8: jbe 0x11001b0b */
 L_11001AAA:
     void_lift_trap(0x11001AAAu, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x72) * (int32_t)0x6C756765u); /* 0x11001AAB: imul esp, dword ptr [eax + 0x72], 0x6c756765 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x72), 4)), (uint32_t)(0x6C756765u), 32, &_ov); /* 0x11001AAB: imul esp, dword ptr [eax + 0x72], 0x6c756765 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001AB3; /* falls through past a gap */
 L_11001AAD:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -40938,7 +41698,9 @@ L_11001ABA:
 L_11001ABB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B30; /* 0x11001ABB: jae 0x11001b30 */
 L_11001ABD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x2Eu); /* 0x11001ABD: imul ebp, dword ptr [edi + 0x6e], 0x2e */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x2Eu), 32, &_ov); /* 0x11001ABD: imul ebp, dword ptr [edi + 0x6e], 0x2e */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001AC4; /* falls through past a gap */
 L_11001AC2:
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -41077,7 +41839,9 @@ L_11001B0B:
 L_11001B0E:
     POPAD(); /* 0x11001B0E: popal  */
 L_11001B0F:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x20612074u); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x20612074u), 32, &_ov); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B16; /* falls through past a gap */
 L_11001B15:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -41110,7 +41874,9 @@ L_11001B22:
 L_11001B23:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B98; /* 0x11001B23: jae 0x11001b98 */
 L_11001B25:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x63786520u); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x63786520u), 32, &_ov); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B2C; /* falls through past a gap */
 L_11001B29:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_S, _cf)) goto L_11001B8F; /* 0x11001B29: js 0x11001b8f */
@@ -41237,14 +42003,18 @@ L_11001B68:
 L_11001B6A:
     if (1) goto L_11001B8C; /* 0x11001B6A: jae 0x11001b8c */
 L_11001B6C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B73; /* falls through past a gap */
 L_11001B6D:
     /* outsb: no port I/O under Win32 */ /* 0x11001B6D: outsb dx, byte ptr [esi] */
 L_11001B6E:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001BE5; /* 0x11001B6E: jae 0x11001be5 */
 L_11001B70:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebx + 0x69) * (int32_t)0x6E65u)); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x69), 2)), (uint32_t)(0x6E65u), 16, &_ov); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B77; /* falls through past a gap */
 L_11001B73:
     void_lift_trap(0x11001B73u, "arpl word ptr [ecx + 0x65], bp");
@@ -41270,7 +42040,9 @@ L_11001B87:
 L_11001B88:
     void_lift_trap(0x11001B88u, "insd dword ptr es:[edi], dx");
 L_11001B89:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x65687720u); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x65687720u), 32, &_ov); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B90; /* falls through past a gap */
 L_11001B8C:
     _flag_a = (uint32_t)(MEM8(edi + 0x68)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -41331,7 +42103,9 @@ L_11001BA5:
 L_11001BA6:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001C1B; /* 0x11001BA6: jae 0x11001c1b */
 L_11001BA8:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x756F6320u); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x756F6320u), 32, &_ov); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BAF; /* falls through past a gap */
 L_11001BAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001BAD: outsd dx, dword ptr [esi] */
@@ -41373,10 +42147,14 @@ L_11001BBE:
     void_lift_trap(0x11001BBEu, "arpl word ptr gs:[ecx + 0x66], bp");
     goto L_11001BC2; /* falls through past a gap */
 L_11001BC1:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebp + 0x64) * (int32_t)0x6320u)); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 2)), (uint32_t)(0x6320u), 16, &_ov); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC7; /* falls through past a gap */
 L_11001BC2:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x61686320u); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x61686320u), 32, &_ov); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC9; /* falls through past a gap */
 L_11001BC3:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ebx + 0x68))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -42681,15 +43459,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -42704,7 +43486,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -42713,21 +43497,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -43487,10 +44277,14 @@ L_1100199C:
 L_110019AA:
     if (1) goto L_11001A20; /* 0x110019AA: jae 0x11001a20 */
 L_110019AD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x6E6F6320u); /* 0x110019AD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
-    if (TEST_Z(_flag_a, _flag_b)) goto L_11001A17; /* 0x110019B4: je 0x11001a17 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x6E6F6320u), 32, &_ov); /* 0x110019AD: imul ebp, dword ptr [edi + 0x6e], 0x6e6f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001A17; /* 0x110019B4: je 0x11001a17 */
 L_110019B6:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x6E612064u); /* 0x110019B6: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x6E612064u), 32, &_ov); /* 0x110019B6: imul ebp, dword ptr [esi + 0x65], 0x6e612064 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_110019BD; /* falls through past a gap */
 L_110019BC:
     /* outsb: no port I/O under Win32 */ /* 0x110019BC: outsb dx, byte ptr [esi] */
@@ -43502,7 +44296,9 @@ L_110019BD:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001A23; /* 0x110019C0: jbe 0x11001a23 */
 L_110019C2:
     void_lift_trap(0x110019C2u, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x63) * (int32_t)0x61726168u); /* 0x110019C3: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x63), 4)), (uint32_t)(0x61726168u), 32, &_ov); /* 0x110019C3: imul esp, dword ptr [eax + 0x63], 0x61726168 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     void_lift_trap(0x110019CBu, "arpl word ptr [ebp + 0x72], si");
     _flag_a = (uint32_t)(MEM8(edx + 0x61)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
     MEM8(edx + 0x61) = (uint8_t)(MEM8(edx + 0x61) & HI8(edx)); /* 0x110019CF: and byte ptr [edx + 0x61], dh */
@@ -43537,7 +44333,9 @@ L_110019ED:
     /* outsb: no port I/O under Win32 */ /* 0x110019ED: outsb dx, byte ptr gs:[esi] */
 L_110019EF:
     void_lift_trap(0x110019EFu, "arpl word ptr [edi + 0x64], bp");
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x67) * (int32_t)0x72002E73u); /* 0x110019F2: imul ebp, dword ptr [esi + 0x67], 0x72002e73 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x67), 4)), (uint32_t)(0x72002E73u), 32, &_ov); /* 0x110019F2: imul ebp, dword ptr [esi + 0x67], 0x72002e73 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
 L_110019F9:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_S, _cf)) goto L_11001A5D; /* 0x110019F9: js 0x11001a5d */
     goto L_110019FE; /* falls through past a gap */
@@ -43594,10 +44392,14 @@ L_11001A18:
 L_11001A1A:
     if (1) goto L_11001A3C; /* 0x11001A1A: jae 0x11001a3c */
 L_11001A1C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001A1C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001A1C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A23; /* falls through past a gap */
 L_11001A20:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebx + 0x69) * (int32_t)0x6E65u)); /* 0x11001A20: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x69), 2)), (uint32_t)(0x6E65u), 16, &_ov); /* 0x11001A20: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A27; /* falls through past a gap */
 L_11001A23:
     void_lift_trap(0x11001A23u, "arpl word ptr [ecx + 0x65], bp");
@@ -43638,7 +44440,9 @@ L_11001A41:
 L_11001A43:
     if (1) goto L_11001AB9; /* 0x11001A43: jae 0x11001ab9 */
 L_11001A46:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x746E6920u); /* 0x11001A46: imul ebp, dword ptr [edi + 0x6e], 0x746e6920 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x746E6920u), 32, &_ov); /* 0x11001A46: imul ebp, dword ptr [edi + 0x6e], 0x746e6920 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A4D; /* falls through past a gap */
 L_11001A49:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6E)) << 24; _flag_b = (uint32_t)(HI8(ecx)) << 24;
@@ -43654,7 +44458,9 @@ L_11001A4E:
     MEM8(ecx + 0x20) = (uint8_t)(MEM8(ecx + 0x20) & HI8(eax)); /* 0x11001A4E: and byte ptr [ecx + 0x20], ah */
     _cf = 0;
     _flag_k = FK_NARROW(FK_TEST, 24);
-    SET_LO16(ebp, (uint32_t)((int32_t)MEM16(esi + 0x69) * (int32_t)0x6574u)); /* 0x11001A51: imul bp, word ptr [esi + 0x69], 0x6574 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x69), 2)), (uint32_t)(0x6574u), 16, &_ov); /* 0x11001A51: imul bp, word ptr [esi + 0x69], 0x6574 */
+      SET_LO16(ebp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(ebx + 0x74)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
     MEM8(ebx + 0x74) = (uint8_t)(MEM8(ebx + 0x74) & HI8(edx)); /* 0x11001A57: and byte ptr [ebx + 0x74], dh */
     _cf = 0;
@@ -43769,7 +44575,9 @@ L_11001AA8:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_BE, _cf)) goto L_11001B0B; /* 0x11001AA8: jbe 0x11001b0b */
 L_11001AAA:
     void_lift_trap(0x11001AAAu, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x72) * (int32_t)0x6C756765u); /* 0x11001AAB: imul esp, dword ptr [eax + 0x72], 0x6c756765 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x72), 4)), (uint32_t)(0x6C756765u), 32, &_ov); /* 0x11001AAB: imul esp, dword ptr [eax + 0x72], 0x6c756765 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001AB3; /* falls through past a gap */
 L_11001AAD:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -43806,7 +44614,9 @@ L_11001ABA:
 L_11001ABB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B30; /* 0x11001ABB: jae 0x11001b30 */
 L_11001ABD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x2Eu); /* 0x11001ABD: imul ebp, dword ptr [edi + 0x6e], 0x2e */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x2Eu), 32, &_ov); /* 0x11001ABD: imul ebp, dword ptr [edi + 0x6e], 0x2e */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001AC4; /* falls through past a gap */
 L_11001AC2:
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -43945,7 +44755,9 @@ L_11001B0B:
 L_11001B0E:
     POPAD(); /* 0x11001B0E: popal  */
 L_11001B0F:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x20612074u); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x20612074u), 32, &_ov); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B16; /* falls through past a gap */
 L_11001B15:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -43978,7 +44790,9 @@ L_11001B22:
 L_11001B23:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B98; /* 0x11001B23: jae 0x11001b98 */
 L_11001B25:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x63786520u); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x63786520u), 32, &_ov); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B2C; /* falls through past a gap */
 L_11001B29:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_S, _cf)) goto L_11001B8F; /* 0x11001B29: js 0x11001b8f */
@@ -44105,14 +44919,18 @@ L_11001B68:
 L_11001B6A:
     if (1) goto L_11001B8C; /* 0x11001B6A: jae 0x11001b8c */
 L_11001B6C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B73; /* falls through past a gap */
 L_11001B6D:
     /* outsb: no port I/O under Win32 */ /* 0x11001B6D: outsb dx, byte ptr [esi] */
 L_11001B6E:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001BE5; /* 0x11001B6E: jae 0x11001be5 */
 L_11001B70:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebx + 0x69) * (int32_t)0x6E65u)); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x69), 2)), (uint32_t)(0x6E65u), 16, &_ov); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B77; /* falls through past a gap */
 L_11001B73:
     void_lift_trap(0x11001B73u, "arpl word ptr [ecx + 0x65], bp");
@@ -44138,7 +44956,9 @@ L_11001B87:
 L_11001B88:
     void_lift_trap(0x11001B88u, "insd dword ptr es:[edi], dx");
 L_11001B89:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x65687720u); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x65687720u), 32, &_ov); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B90; /* falls through past a gap */
 L_11001B8C:
     _flag_a = (uint32_t)(MEM8(edi + 0x68)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -44199,7 +45019,9 @@ L_11001BA5:
 L_11001BA6:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001C1B; /* 0x11001BA6: jae 0x11001c1b */
 L_11001BA8:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x756F6320u); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x756F6320u), 32, &_ov); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BAF; /* falls through past a gap */
 L_11001BAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001BAD: outsd dx, dword ptr [esi] */
@@ -44241,10 +45063,14 @@ L_11001BBE:
     void_lift_trap(0x11001BBEu, "arpl word ptr gs:[ecx + 0x66], bp");
     goto L_11001BC2; /* falls through past a gap */
 L_11001BC1:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebp + 0x64) * (int32_t)0x6320u)); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 2)), (uint32_t)(0x6320u), 16, &_ov); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC7; /* falls through past a gap */
 L_11001BC2:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x61686320u); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x61686320u), 32, &_ov); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC9; /* falls through past a gap */
 L_11001BC3:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ebx + 0x68))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -45549,15 +46375,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -45572,7 +46402,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -45581,21 +46413,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -46350,10 +47188,12 @@ L_11001A0C:
 L_11001A1A:
     if (CMP_AE(_flag_a, _flag_b)) goto L_11001A3C; /* 0x11001A1A: jae 0x11001a3c */
 L_11001A1C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001A1C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001A1C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     void_lift_trap(0x11001A23u, "arpl word ptr [ecx + 0x65], bp");
     /* outsb: no port I/O under Win32 */ /* 0x11001A26: outsb dx, byte ptr [esi] */
-    if (CMP_EQ(_flag_a, _flag_b)) goto L_11001A49; /* 0x11001A27: je 0x11001a49 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001A49; /* 0x11001A27: je 0x11001a49 */
 L_11001A29:
     void_lift_trap(0x11001A29u, "insd dword ptr es:[edi], dx");
     void_lift_trap(0x11001A2Au, "insd dword ptr es:[edi], dx");
@@ -46388,7 +47228,9 @@ L_11001A41:
 L_11001A43:
     if (1) goto L_11001AB9; /* 0x11001A43: jae 0x11001ab9 */
 L_11001A46:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x746E6920u); /* 0x11001A46: imul ebp, dword ptr [edi + 0x6e], 0x746e6920 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x746E6920u), 32, &_ov); /* 0x11001A46: imul ebp, dword ptr [edi + 0x6e], 0x746e6920 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001A4D; /* falls through past a gap */
 L_11001A49:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6E)) << 24; _flag_b = (uint32_t)(HI8(ecx)) << 24;
@@ -46404,7 +47246,9 @@ L_11001A4E:
     MEM8(ecx + 0x20) = (uint8_t)(MEM8(ecx + 0x20) & HI8(eax)); /* 0x11001A4E: and byte ptr [ecx + 0x20], ah */
     _cf = 0;
     _flag_k = FK_NARROW(FK_TEST, 24);
-    SET_LO16(ebp, (uint32_t)((int32_t)MEM16(esi + 0x69) * (int32_t)0x6574u)); /* 0x11001A51: imul bp, word ptr [esi + 0x69], 0x6574 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x69), 2)), (uint32_t)(0x6574u), 16, &_ov); /* 0x11001A51: imul bp, word ptr [esi + 0x69], 0x6574 */
+      SET_LO16(ebp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(ebx + 0x74)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
     MEM8(ebx + 0x74) = (uint8_t)(MEM8(ebx + 0x74) & HI8(edx)); /* 0x11001A57: and byte ptr [ebx + 0x74], dh */
     _cf = 0;
@@ -46522,7 +47366,9 @@ L_11001AA8:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_BE, _cf)) goto L_11001B0B; /* 0x11001AA8: jbe 0x11001b0b */
 L_11001AAA:
     void_lift_trap(0x11001AAAu, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x72) * (int32_t)0x6C756765u); /* 0x11001AAB: imul esp, dword ptr [eax + 0x72], 0x6c756765 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x72), 4)), (uint32_t)(0x6C756765u), 32, &_ov); /* 0x11001AAB: imul esp, dword ptr [eax + 0x72], 0x6c756765 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001AB3; /* falls through past a gap */
 L_11001AAD:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -46559,7 +47405,9 @@ L_11001ABA:
 L_11001ABB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B30; /* 0x11001ABB: jae 0x11001b30 */
 L_11001ABD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x2Eu); /* 0x11001ABD: imul ebp, dword ptr [edi + 0x6e], 0x2e */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x2Eu), 32, &_ov); /* 0x11001ABD: imul ebp, dword ptr [edi + 0x6e], 0x2e */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001AC4; /* falls through past a gap */
 L_11001AC2:
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -46698,7 +47546,9 @@ L_11001B0B:
 L_11001B0E:
     POPAD(); /* 0x11001B0E: popal  */
 L_11001B0F:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x20612074u); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x20612074u), 32, &_ov); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B16; /* falls through past a gap */
 L_11001B15:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -46731,7 +47581,9 @@ L_11001B22:
 L_11001B23:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B98; /* 0x11001B23: jae 0x11001b98 */
 L_11001B25:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x63786520u); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x63786520u), 32, &_ov); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B2C; /* falls through past a gap */
 L_11001B29:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_S, _cf)) goto L_11001B8F; /* 0x11001B29: js 0x11001b8f */
@@ -46858,14 +47710,18 @@ L_11001B68:
 L_11001B6A:
     if (1) goto L_11001B8C; /* 0x11001B6A: jae 0x11001b8c */
 L_11001B6C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B73; /* falls through past a gap */
 L_11001B6D:
     /* outsb: no port I/O under Win32 */ /* 0x11001B6D: outsb dx, byte ptr [esi] */
 L_11001B6E:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001BE5; /* 0x11001B6E: jae 0x11001be5 */
 L_11001B70:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebx + 0x69) * (int32_t)0x6E65u)); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x69), 2)), (uint32_t)(0x6E65u), 16, &_ov); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B77; /* falls through past a gap */
 L_11001B73:
     void_lift_trap(0x11001B73u, "arpl word ptr [ecx + 0x65], bp");
@@ -46891,7 +47747,9 @@ L_11001B87:
 L_11001B88:
     void_lift_trap(0x11001B88u, "insd dword ptr es:[edi], dx");
 L_11001B89:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x65687720u); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x65687720u), 32, &_ov); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B90; /* falls through past a gap */
 L_11001B8C:
     _flag_a = (uint32_t)(MEM8(edi + 0x68)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -46952,7 +47810,9 @@ L_11001BA5:
 L_11001BA6:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001C1B; /* 0x11001BA6: jae 0x11001c1b */
 L_11001BA8:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x756F6320u); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x756F6320u), 32, &_ov); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BAF; /* falls through past a gap */
 L_11001BAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001BAD: outsd dx, dword ptr [esi] */
@@ -46994,10 +47854,14 @@ L_11001BBE:
     void_lift_trap(0x11001BBEu, "arpl word ptr gs:[ecx + 0x66], bp");
     goto L_11001BC2; /* falls through past a gap */
 L_11001BC1:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebp + 0x64) * (int32_t)0x6320u)); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 2)), (uint32_t)(0x6320u), 16, &_ov); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC7; /* falls through past a gap */
 L_11001BC2:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x61686320u); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x61686320u), 32, &_ov); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC9; /* falls through past a gap */
 L_11001BC3:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ebx + 0x68))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -48302,15 +49166,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -48325,7 +49193,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -48334,21 +49204,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -49140,7 +50016,9 @@ L_11001A9C:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001B0B; /* 0x11001AA8: jbe 0x11001b0b */
 L_11001AAA:
     void_lift_trap(0x11001AAAu, "insb byte ptr es:[edi], dx");
-    esp = (uint32_t)((int32_t)MEM32(eax + 0x72) * (int32_t)0x6C756765u); /* 0x11001AAB: imul esp, dword ptr [eax + 0x72], 0x6c756765 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(eax + 0x72), 4)), (uint32_t)(0x6C756765u), 32, &_ov); /* 0x11001AAB: imul esp, dword ptr [eax + 0x72], 0x6c756765 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001AB3; /* falls through past a gap */
 L_11001AAD:
     _flag_a = (uint32_t)(MEM8(edx + 0x65)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -49162,7 +50040,9 @@ L_11001ABA:
 L_11001ABB:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B30; /* 0x11001ABB: jae 0x11001b30 */
 L_11001ABD:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x2Eu); /* 0x11001ABD: imul ebp, dword ptr [edi + 0x6e], 0x2e */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x2Eu), 32, &_ov); /* 0x11001ABD: imul ebp, dword ptr [edi + 0x6e], 0x2e */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001AC4: add byte ptr [eax], al */
@@ -49294,7 +50174,9 @@ L_11001B0B:
 L_11001B0E:
     POPAD(); /* 0x11001B0E: popal  */
 L_11001B0F:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x20612074u); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x20612074u), 32, &_ov); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001B7D; /* 0x11001B16: jb 0x11001b7d */
 L_11001B18:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NE, _cf)) goto L_11001B87; /* 0x11001B18: jne 0x11001b87 */
@@ -49319,7 +50201,9 @@ L_11001B22:
 L_11001B23:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B98; /* 0x11001B23: jae 0x11001b98 */
 L_11001B25:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x63786520u); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x63786520u), 32, &_ov); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B2C; /* falls through past a gap */
 L_11001B29:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_S, _cf)) goto L_11001B8F; /* 0x11001B29: js 0x11001b8f */
@@ -49446,14 +50330,18 @@ L_11001B68:
 L_11001B6A:
     if (1) goto L_11001B8C; /* 0x11001B6A: jae 0x11001b8c */
 L_11001B6C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B73; /* falls through past a gap */
 L_11001B6D:
     /* outsb: no port I/O under Win32 */ /* 0x11001B6D: outsb dx, byte ptr [esi] */
 L_11001B6E:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001BE5; /* 0x11001B6E: jae 0x11001be5 */
 L_11001B70:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebx + 0x69) * (int32_t)0x6E65u)); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x69), 2)), (uint32_t)(0x6E65u), 16, &_ov); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B77; /* falls through past a gap */
 L_11001B73:
     void_lift_trap(0x11001B73u, "arpl word ptr [ecx + 0x65], bp");
@@ -49479,7 +50367,9 @@ L_11001B87:
 L_11001B88:
     void_lift_trap(0x11001B88u, "insd dword ptr es:[edi], dx");
 L_11001B89:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x65687720u); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x65687720u), 32, &_ov); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B90; /* falls through past a gap */
 L_11001B8C:
     _flag_a = (uint32_t)(MEM8(edi + 0x68)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -49540,7 +50430,9 @@ L_11001BA5:
 L_11001BA6:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001C1B; /* 0x11001BA6: jae 0x11001c1b */
 L_11001BA8:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x756F6320u); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x756F6320u), 32, &_ov); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BAF; /* falls through past a gap */
 L_11001BAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001BAD: outsd dx, dword ptr [esi] */
@@ -49582,10 +50474,14 @@ L_11001BBE:
     void_lift_trap(0x11001BBEu, "arpl word ptr gs:[ecx + 0x66], bp");
     goto L_11001BC2; /* falls through past a gap */
 L_11001BC1:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebp + 0x64) * (int32_t)0x6320u)); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 2)), (uint32_t)(0x6320u), 16, &_ov); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC7; /* falls through past a gap */
 L_11001BC2:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x61686320u); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x61686320u), 32, &_ov); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC9; /* falls through past a gap */
 L_11001BC3:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ebx + 0x68))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -50890,15 +51786,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -50913,7 +51813,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -50922,21 +51824,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -51738,21 +52646,25 @@ L_11001B03:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001B6D; /* 0x11001B08: je 0x11001b6d */
 L_11001B0A:
     PUSH32(esp, 0x61676120u); /* 0x11001B0A: push 0x61676120 */
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x20612074u); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
-    if (0) goto L_11001B7D; /* 0x11001B16: jb 0x11001b7d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x20612074u), 32, &_ov); /* 0x11001B0F: imul ebp, dword ptr [esi + 0x73], 0x20612074 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001B7D; /* 0x11001B16: jb 0x11001b7d */
 L_11001B18:
-    if (TEST_NZ(_flag_a, _flag_b)) goto L_11001B87; /* 0x11001B18: jne 0x11001b87 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NE, _cf)) goto L_11001B87; /* 0x11001B18: jne 0x11001b87 */
 L_11001B1B:
     POPAD(); /* 0x11001B1B: popal  */
-    if (0) goto L_11001B3E; /* 0x11001B1C: jb 0x11001b3e */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001B3E; /* 0x11001B1C: jb 0x11001b3e */
 L_11001B1E:
-    if (((((uint32_t)(_flag_a) & (uint32_t)(_flag_b)) & 0x80000000u) != 0u)) goto L_11001B91; /* 0x11001B1E: js 0x11001b91 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_S, _cf)) goto L_11001B91; /* 0x11001B1E: js 0x11001b91 */
 L_11001B21:
-    if (0) goto L_11001B88; /* 0x11001B21: jb 0x11001b88 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001B88; /* 0x11001B21: jb 0x11001b88 */
 L_11001B23:
-    if (1) goto L_11001B98; /* 0x11001B23: jae 0x11001b98 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001B98; /* 0x11001B23: jae 0x11001b98 */
 L_11001B25:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x63786520u); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x63786520u), 32, &_ov); /* 0x11001B25: imul ebp, dword ptr [edi + 0x6e], 0x63786520 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ecx + 0x20))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(FS_BASE + (ecx + 0x20)) = (uint8_t)(MEM8(FS_BASE + (ecx + 0x20)) & HI8(eax)); /* 0x11001B2C: and byte ptr fs:[ecx + 0x20], ah */
     _cf = 0;
@@ -51869,14 +52781,18 @@ L_11001B68:
 L_11001B6A:
     if (1) goto L_11001B8C; /* 0x11001B6A: jae 0x11001b8c */
 L_11001B6C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B73; /* falls through past a gap */
 L_11001B6D:
     /* outsb: no port I/O under Win32 */ /* 0x11001B6D: outsb dx, byte ptr [esi] */
 L_11001B6E:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001BE5; /* 0x11001B6E: jae 0x11001be5 */
 L_11001B70:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebx + 0x69) * (int32_t)0x6E65u)); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x69), 2)), (uint32_t)(0x6E65u), 16, &_ov); /* 0x11001B70: imul sp, word ptr [ebx + 0x69], 0x6e65 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B77; /* falls through past a gap */
 L_11001B73:
     void_lift_trap(0x11001B73u, "arpl word ptr [ecx + 0x65], bp");
@@ -51902,7 +52818,9 @@ L_11001B87:
 L_11001B88:
     void_lift_trap(0x11001B88u, "insd dword ptr es:[edi], dx");
 L_11001B89:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x65687720u); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x65687720u), 32, &_ov); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B90; /* falls through past a gap */
 L_11001B8C:
     _flag_a = (uint32_t)(MEM8(edi + 0x68)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -51955,7 +52873,9 @@ L_11001BA5:
 L_11001BA6:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001C1B; /* 0x11001BA6: jae 0x11001c1b */
 L_11001BA8:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x756F6320u); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x756F6320u), 32, &_ov); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BAF; /* falls through past a gap */
 L_11001BAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001BAD: outsd dx, dword ptr [esi] */
@@ -51997,10 +52917,14 @@ L_11001BBE:
     void_lift_trap(0x11001BBEu, "arpl word ptr gs:[ecx + 0x66], bp");
     goto L_11001BC2; /* falls through past a gap */
 L_11001BC1:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebp + 0x64) * (int32_t)0x6320u)); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 2)), (uint32_t)(0x6320u), 16, &_ov); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC7; /* falls through past a gap */
 L_11001BC2:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x61686320u); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x61686320u), 32, &_ov); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC9; /* falls through past a gap */
 L_11001BC3:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ebx + 0x68))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -53305,15 +54229,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -53328,7 +54256,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -53337,21 +54267,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -54106,10 +55042,12 @@ L_11001B5C:
 L_11001B6A:
     if (CMP_AE(_flag_a, _flag_b)) goto L_11001B8C; /* 0x11001B6A: jae 0x11001b8c */
 L_11001B6C:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x73) * (int32_t)0x69666675u); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x73), 4)), (uint32_t)(0x69666675u), 32, &_ov); /* 0x11001B6C: imul ebp, dword ptr [esi + 0x73], 0x69666675 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     void_lift_trap(0x11001B73u, "arpl word ptr [ecx + 0x65], bp");
     /* outsb: no port I/O under Win32 */ /* 0x11001B76: outsb dx, byte ptr [esi] */
-    if (CMP_EQ(_flag_a, _flag_b)) goto L_11001B99; /* 0x11001B77: je 0x11001b99 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001B99; /* 0x11001B77: je 0x11001b99 */
 L_11001B79:
     void_lift_trap(0x11001B79u, "insd dword ptr es:[edi], dx");
     void_lift_trap(0x11001B7Au, "insd dword ptr es:[edi], dx");
@@ -54125,7 +55063,9 @@ L_11001B7F:
 L_11001B87:
     if (0) goto L_11001BF6; /* 0x11001B87: jb 0x11001bf6 */
 L_11001B89:
-    ebp = (uint32_t)((int32_t)MEM32(esi + 0x65) * (int32_t)0x65687720u); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(esi + 0x65), 4)), (uint32_t)(0x65687720u), 32, &_ov); /* 0x11001B89: imul ebp, dword ptr [esi + 0x65], 0x65687720 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001B90; /* falls through past a gap */
 L_11001B8C:
     _flag_a = (uint32_t)(MEM8(edi + 0x68)) << 24; _flag_b = (uint32_t)(HI8(edx)) << 24;
@@ -54160,7 +55100,9 @@ L_11001BA4:
 L_11001BA6:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001C1B; /* 0x11001BA6: jae 0x11001c1b */
 L_11001BA8:
-    ebp = (uint32_t)((int32_t)MEM32(edi + 0x6E) * (int32_t)0x756F6320u); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(edi + 0x6E), 4)), (uint32_t)(0x756F6320u), 32, &_ov); /* 0x11001BA8: imul ebp, dword ptr [edi + 0x6e], 0x756f6320 */
+      ebp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BAF; /* falls through past a gap */
 L_11001BAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001BAD: outsd dx, dword ptr [esi] */
@@ -54202,10 +55144,14 @@ L_11001BBE:
     void_lift_trap(0x11001BBEu, "arpl word ptr gs:[ecx + 0x66], bp");
     goto L_11001BC2; /* falls through past a gap */
 L_11001BC1:
-    SET_LO16(esp, (uint32_t)((int32_t)MEM16(ebp + 0x64) * (int32_t)0x6320u)); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 2)), (uint32_t)(0x6320u), 16, &_ov); /* 0x11001BC1: imul sp, word ptr [ebp + 0x64], 0x6320 */
+      SET_LO16(esp, (uint32_t)_r);
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC7; /* falls through past a gap */
 L_11001BC2:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x61686320u); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x61686320u), 32, &_ov); /* 0x11001BC2: imul esp, dword ptr [ebp + 0x64], 0x61686320 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001BC9; /* falls through past a gap */
 L_11001BC3:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (ebx + 0x68))) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
@@ -55510,15 +56456,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -55533,7 +56483,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -55542,21 +56494,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -57475,15 +58433,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -57498,7 +58460,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -57507,21 +58471,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -59353,15 +60323,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -59376,7 +60350,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -59385,21 +60361,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -61051,15 +62033,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -61074,7 +62060,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -61083,21 +62071,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -62753,15 +63747,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -62776,7 +63774,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -62785,21 +63785,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -64417,15 +65423,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -64440,7 +65450,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -64449,21 +65461,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -66057,15 +67075,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -66080,7 +67102,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -66089,21 +67113,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -67597,15 +68627,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -67620,7 +68654,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -67629,21 +68665,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -69069,15 +70111,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -69092,7 +70138,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -69101,21 +70149,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -70533,15 +71587,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -70556,7 +71614,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -70565,21 +71625,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -71902,15 +72968,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -71925,7 +72995,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -71934,21 +73006,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -73265,15 +74343,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -73288,7 +74370,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -73297,21 +74381,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -74622,15 +75712,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -74645,7 +75739,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -74654,21 +75750,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -75972,15 +77074,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -75995,7 +77101,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -76004,21 +77112,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -77312,15 +78426,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -77335,7 +78453,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -77344,21 +78464,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -78656,15 +79782,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -78679,7 +79809,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -78688,21 +79820,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -79986,15 +81124,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -80009,7 +81151,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -80018,21 +81162,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -81301,15 +82451,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -81324,7 +82478,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -81333,21 +82489,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -82626,15 +83788,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -82649,7 +83815,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -82658,21 +83826,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -83931,15 +85105,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -83954,7 +85132,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -83963,21 +85143,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -85232,15 +86418,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -85255,7 +86445,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -85264,21 +86456,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -86445,15 +87643,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -86468,7 +87670,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -86477,21 +87681,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -87652,15 +88862,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -87675,7 +88889,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -87684,21 +88900,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -88852,15 +90074,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -88875,7 +90101,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -88884,21 +90112,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -90041,15 +91275,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -90064,7 +91302,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -90073,21 +91313,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -91219,15 +92465,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -91242,7 +92492,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -91251,21 +92503,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -92384,15 +93642,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -92407,7 +93669,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -92416,21 +93680,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -93535,15 +94805,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -93558,7 +94832,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -93567,21 +94843,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -94672,15 +95954,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -94695,7 +95981,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -94704,21 +95992,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -95794,15 +97088,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -95817,7 +97115,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -95826,21 +97126,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -96905,15 +98211,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -96928,7 +98238,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -96937,21 +98249,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -98005,15 +99323,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -98028,7 +99350,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -98037,21 +99361,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -98850,15 +100180,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -98873,7 +100207,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -98882,21 +100218,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -99682,15 +101024,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -99705,7 +101051,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -99714,21 +101062,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -100495,15 +101849,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -100518,7 +101876,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -100527,21 +101887,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -101277,15 +102643,19 @@ L_11001EA1:
     MEM8(GS_BASE + (eax)) = (uint8_t)(MEM8(GS_BASE + (eax)) + LO8(eax)); /* 0x11001EA1: add byte ptr gs:[eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_O)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_B)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
 L_11001EBA:
     _flag_a = (uint32_t)(MEM8(ecx + 0x6C)) << 24; _flag_b = (uint32_t)(HI8(eax)) << 24;
     MEM8(ecx + 0x6C) = (uint8_t)(MEM8(ecx + 0x6C) & HI8(eax)); /* 0x11001EBA: and byte ptr [ecx + 0x6c], ah */
@@ -101300,7 +102670,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -101309,21 +102681,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -102051,12 +103429,16 @@ void sub_11001EA4(void) {
 
 L_11001EA4:
     void_lift_trap(0x11001EA4u, "bound esi, qword ptr [edx + 0x6f]");
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x6E) * (int32_t)0x20u); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x6E), 4)), (uint32_t)(0x20u), 32, &_ov); /* 0x11001EA7: imul esp, dword ptr [ebp + 0x6e], 0x20 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_O, _cf)) goto L_11001F1F; /* 0x11001EAB: jo 0x11001f1f */
 L_11001EAD:
     /* outsd: no port I/O under Win32 */ /* 0x11001EAD: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001EAEu, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x75660000u); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x75660000u), 32, &_ov); /* 0x11001EAF: imul esi, dword ptr [ebx + 0x65], 0x75660000 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F2D; /* 0x11001EB6: je 0x11001f2d */
 L_11001EB8:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_B, _cf)) goto L_11001F1F; /* 0x11001EB8: jb 0x11001f1f */
@@ -102074,7 +103456,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -102083,21 +103467,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -102819,7 +104209,9 @@ L_11001EC3:
 L_11001EC5:
     if (TEST_Z(_flag_a, _flag_b)) goto L_11001F39; /* 0x11001EC5: je 0x11001f39 */
 L_11001EC7:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x76) * (int32_t)0x6465u); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x76), 4)), (uint32_t)(0x6465u), 32, &_ov); /* 0x11001EC7: imul esp, dword ptr [ebp + 0x76], 0x6465 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(MEM8(eax)) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x11001ECE: add byte ptr [eax], al */
@@ -102828,21 +104220,27 @@ L_11001EC7:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_NS)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_AE)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F43; /* 0x11001EE0: jae 0x11001f43 */
 L_11001EE2:
-    if (/* add result */ recomp_cond(_flag_k, _flag_a, _flag_b, CC_E)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
+    if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_E, _cf)) goto L_11001F4D; /* 0x11001EE2: je 0x11001f4d */
     goto L_11001EE4; /* falls through past a gap */
 L_11001EE3:
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x66) * (int32_t)0x00646569u); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x66), 4)), (uint32_t)(0x00646569u), 32, &_ov); /* 0x11001EE3: imul esi, dword ptr [ebx + 0x66], 0x646569 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EEA; /* falls through past a gap */
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE7:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;
@@ -103553,7 +104951,9 @@ L_11001ED0:
 L_11001ED2:
     /* outsd: no port I/O under Win32 */ /* 0x11001ED2: outsd dx, dword ptr [esi] */
     void_lift_trap(0x11001ED3u, "insd dword ptr es:[edi], dx");
-    esi = (uint32_t)((int32_t)MEM32(ebx + 0x65) * (int32_t)0x726C6120u); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebx + 0x65), 4)), (uint32_t)(0x726C6120u), 32, &_ov); /* 0x11001ED4: imul esi, dword ptr [ebx + 0x65], 0x726c6120 */
+      esi = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     POPAD(); /* 0x11001EDB: popal  */
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_NS, _cf)) goto L_11001F00; /* 0x11001EDD: jns 0x11001f00 */
 L_11001EE0:
@@ -103563,7 +104963,9 @@ L_11001EE2:
 L_11001EE4:
     if (recomp_cond_cf(_flag_k, _flag_a, _flag_b, CC_AE, _cf)) goto L_11001F4C; /* 0x11001EE4: jae 0x11001f4c */
 L_11001EE6:
-    esp = (uint32_t)((int32_t)MEM32(ebp + 0x64) * (int32_t)0x6E000000u); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(lift32_read(ADDR(ebp + 0x64), 4)), (uint32_t)(0x6E000000u), 32, &_ov); /* 0x11001EE6: imul esp, dword ptr [ebp + 0x64], 0x6e000000 */
+      esp = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     goto L_11001EED; /* falls through past a gap */
 L_11001EE8:
     _flag_a = (uint32_t)(MEM8(FS_BASE + (eax))) << 24; _flag_b = (uint32_t)(LO8(eax)) << 24;

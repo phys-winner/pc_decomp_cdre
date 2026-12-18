@@ -10,7 +10,7 @@ from capstone import Cs, CS_ARCH_X86, CS_MODE_32
 from unicorn import Uc, UC_ARCH_X86, UC_MODE_32
 from unicorn.x86_const import UC_X86_REG_EFLAGS
 
-from test_fsincos import ROOT, CheckedLifter, CLANG, host_environment, inline_function
+from test_fsincos import ROOT, CheckedLifter, CLANG, host_environment, x87_helpers
 
 
 def lifted_instruction(module, address, opcode):
@@ -25,14 +25,13 @@ def lifted_instruction(module, address, opcode):
 
 def compile_lift(name, lifted, values, setup, output):
     header = (ROOT / "android/runtime/recomp_types.h").read_text(encoding="utf-8")
-    helpers = inline_function(header, "static inline void fp_push_impl(")
-    helpers += "\n" + inline_function(header, "static inline double fp_pop_impl(")
+    helpers = x87_helpers(header, "static inline double fp_pop_impl(")
     out = ROOT / "build/x87-oracle"
     out.mkdir(parents=True, exist_ok=True)
     source = out / f"{name}.c"
     source.write_text(
         "#include <assert.h>\n#include <math.h>\n#include <stdio.h>\n#include <stdint.h>\n"
-        "int64_t g_st_i64[8];\n" + helpers + "\n"
+        "int64_t g_st_i64[8];static int void_fpu_cmp;\n" + helpers +
         "#define fp_push(v) fp_push_impl(_st,&_fp_top,(v))\n"
         "#define fp_pop() fp_pop_impl(_st,&_fp_top)\n"
         "int main(void){\n" + values + "\n" + setup + "\n" + lifted + "\n" + output + "\nreturn 0;}\n",
@@ -61,8 +60,8 @@ class X87StackTest(unittest.TestCase):
             "fptan", lifted,
             "double angles[]={" + ",".join(repr(angle) for angle in angles) + "};\n"
             "for(unsigned i=0;i<sizeof angles/sizeof *angles;++i){",
-            "double _st[8]={angles[i],9.125};int _fp_top=1;int _fpu_cmp=0;",
-            "assert(_fp_top==2 && _st[2]==9.125);printf(\"%.17g %.17g\\n\",_st[0],_st[1]);}")
+            "double _st[8]={angles[i],9.125};int _fp_top=x87_enter(2,2);int _fpu_cmp=0;",
+            "assert(_fp_top==3 && x87_live()==3 && _st[2]==9.125);printf(\"%.17g %.17g\\n\",_st[0],_st[1]);}")
         for angle, pair in zip(angles, actual, strict=True):
             uc = Uc(UC_ARCH_X86, UC_MODE_32)
             uc.mem_map(0x10000, 4096)
@@ -89,8 +88,8 @@ class X87StackTest(unittest.TestCase):
             "fpatan", lifted,
             "double points[][2]={" + ",".join("{" + repr(x) + "," + repr(y) + "}" for x, y in pairs) + "};\n"
             "for(unsigned i=0;i<sizeof points/sizeof *points;++i){",
-            "double _st[8]={points[i][0],points[i][1],9.125};int _fp_top=2;int _fpu_cmp=0;",
-            "assert(_fp_top==1 && _st[1]==9.125);printf(\"%.17g\\n\",_st[0]);}")
+            "double _st[8]={points[i][0],points[i][1],9.125};int _fp_top=x87_enter(3,3);int _fpu_cmp=0;",
+            "assert(_fp_top==2 && x87_live()==2 && _st[1]==9.125);printf(\"%.17g\\n\",_st[0]);}")
         for (x, y), (result,) in zip(pairs, actual, strict=True):
             uc = Uc(UC_ARCH_X86, UC_MODE_32)
             uc.mem_map(0x10000, 4096)

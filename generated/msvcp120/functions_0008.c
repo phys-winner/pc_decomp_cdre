@@ -1380,7 +1380,9 @@ L_1102FED5:
     _flag_k = FK_CMP;
     if (CMP_GE(_flag_a, _flag_b)) goto L_1102FEE9; /* 0x1102FED8: jge 0x1102fee9 */
 L_1102FEDA:
-    eax = (uint32_t)((int32_t)eax * (int32_t)0x18u); /* 0x1102FEDA: imul eax, eax, 0x18 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(eax), (uint32_t)(0x18u), 32, &_ov); /* 0x1102FEDA: imul eax, eax, 0x18 */
+      eax = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(eax); _flag_b = (uint32_t)(0x11068A08u);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     eax = eax + 0x11068A08u; /* 0x1102FEDD: add eax, 0x11068a08 */

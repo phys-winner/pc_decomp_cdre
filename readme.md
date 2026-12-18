@@ -5,7 +5,7 @@ static recompilation of the original 32-bit Windows program and its runtime
 dependencies. The translated code runs natively on ARM64; the port supplies the
 Windows interfaces, Direct3D 9 renderer, audio, storage and Android integration.
 
-**Port version: `0.4.1-dev` · Android package: `org.crashday.port` · version code: `9`.**
+**Port version: `1.0-release` · Android package: `org.crashday.port` · version code: `10`.**
 
 Project: [phys-winner/pc_decomp_cdre](https://github.com/phys-winner/pc_decomp_cdre).
 APK releases belong on the project's
@@ -56,11 +56,11 @@ alpha. Drivers with ATC can still use it for eligible DXT3 and DXT5 textures.
 The launcher shows which original formats the selected renderer decodes or
 transcodes and offers conversion when the driver lacks an original format.
 
-The API 26 minimum applies to this build and the previous `0.3-dev` build.
+The API 26 minimum applies to this build and every build since `0.3-dev`.
 The existing public `0.2-dev` APK retains its original Android 11/API 30 minimum.
 
-1. Install the APK. This build uses version code `9` and can update public `0.1-dev`
-   (code `1`), `0.1.1-dev` (code `4`), `0.2-dev` (code `5`) and earlier local builds (codes `2` or `3`).
+1. Install the APK. This build uses version code `10` and can update public `0.1-dev`
+   (code `1`), `0.1.1-dev` (code `4`), `0.2-dev` (code `5`), `0.4-dev` (code `8`), `0.4.1-dev` (code `9`) and earlier local builds (codes `2` or `3`).
    Updates must retain the signing certificate to preserve the installed app's data.
 2. Open Crashday. If game files are missing, press **Import from a ZIP…** on the
    main game card, select the archive, review the destination and free space,
@@ -382,21 +382,21 @@ profiles.
 ## Local release files
 
 `pub/` is ignored by Git. Local release APKs follow the Heroes V convention:
-`crashday-0.4.1-dev-<first-eight-SHA256-characters>.apk`, accompanied by a `.sha256`
+`crashday-1.0-release-<first-eight-SHA256-characters>.apk`, accompanied by a `.sha256`
 file containing the full checksum and APK basename. For example, after packaging:
 
 ```powershell
 New-Item -ItemType Directory -Force pub
 $apkSource = "build/apk/Crashday.apk"
 $apkHash = (Get-FileHash -Algorithm SHA256 -LiteralPath $apkSource).Hash.ToLowerInvariant()
-$releaseName = "crashday-0.4.1-dev-$($apkHash.Substring(0, 8)).apk"
+$releaseName = "crashday-1.0-release-$($apkHash.Substring(0, 8)).apk"
 Copy-Item -LiteralPath $apkSource -Destination (Join-Path pub $releaseName)
 "$apkHash  $releaseName" | Set-Content -Encoding ascii -LiteralPath (Join-Path pub ($releaseName -replace '\.apk$', '.sha256'))
 ```
 
 The version is stored in `android/app/AndroidManifest.xml`. This build uses
-`0.4.1-dev` / code `9`, above public `0.1-dev` / code `1`, `0.1.1-dev` / code `4`, `0.2-dev` / code `5`
-and earlier local codes `2` and `3`, plus the previous `0.3-dev` / code `6`. Increase `versionCode` for each later
+`1.0-release` / code `10`, above public `0.1-dev` / code `1`, `0.1.1-dev` / code `4`, `0.2-dev` / code `5`
+and earlier local codes `2` and `3`, plus `0.3-dev` / code `6`, `0.4-dev` / code `8` and the previous `0.4.1-dev` / code `9`. Increase `versionCode` for each later
 release and retain the same APK signing key.
 Preparing these local files does not publish a GitHub release or create a tag.
 
@@ -484,7 +484,7 @@ device or every game mode.
   apply to their exact earlier APKs; the publication APK needs its own runtime
   acceptance on such a device.
 - The newest countdown pause-region guide still needs a physical edge-tap check.
-- This is a debuggable development APK. A newly packaged APK still needs its own
+- This is a non-debuggable release APK. A newly packaged APK still needs its own
   device smoke test; earlier installed APKs do not establish its acceptance.
 
 ## License and credits

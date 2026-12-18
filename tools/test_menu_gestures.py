@@ -221,7 +221,7 @@ public final class MenuSyncProbe {
     static int nativeRaceWeapons(){return 0x0300;}
     static boolean nativeRaceCountdown(){return countdown;}
     void pollRefreshRate(){}
-    void offerTouchVisibility(){}
+    void offerTouchVisibility(){}void offerPlayerName(){}
     static int nativeReplayState(){return 0;}
     /* SYNC */
     /* PROGRESS */

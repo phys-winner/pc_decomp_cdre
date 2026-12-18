@@ -1086,7 +1086,9 @@ L_1100A296:
     esi = ecx; /* 0x1100A297: mov esi, ecx */
     PUSH32(esp, 0); /* 0x1100A299: push 0 */
     eax = MEM32(esi + 0xC); /* 0x1100A29B: mov eax, dword ptr [esi + 0xc] */
-    eax = (uint32_t)((int32_t)eax * (int32_t)MEM32(esi + 0x8)); /* 0x1100A29E: imul eax, dword ptr [esi + 8] */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(eax), (uint32_t)(lift32_read(ADDR(esi + 0x8), 4)), 32, &_ov); /* 0x1100A29E: imul eax, dword ptr [esi + 8] */
+      eax = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _flag_a = (uint32_t)(eax); _flag_b = (uint32_t)(8);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     eax = eax + 8; /* 0x1100A2A2: add eax, 8 */

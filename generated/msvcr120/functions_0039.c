@@ -255,7 +255,7 @@ L_100DB47C:
     _flag_a = (uint32_t)(edx); _flag_b = (uint32_t)(1);
     edx = edx - 1; /* 0x100DB4C9: dec edx */
     _flag_k = FK_DEC;
-    _st[0] /= *(double*)ADDR(ebx); /* 0x100DB4CA: fdiv qword ptr [ebx] */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] /= *(double*)ADDR(ebx); /* 0x100DB4CA: fdiv qword ptr [ebx] */ }
     PUSH32(esp, ebp); ebp = esp; esp -= 0xFFFFF4E8u; /* 0x100DB4CC: enter -0xb18, 0x42 */
     RECOMP_ITAIL(0x100DB4D0u); { RECOMP_REGS_OUT(); return; } /* falls through */
     RECOMP_REGS_OUT();
@@ -4841,12 +4841,10 @@ L_100DBFB8:
     _cf = (uint32_t)CMP_B(_flag_a, _flag_b);
     _flag_k = FK_NARROW(FK_CMP, 24);
     esi = POP32_VAL(esp); /* 0x100DBFE3: pop esi */
-    { int64_t _dividend = ((int64_t)(int32_t)edx << 32) | eax; int32_t _dv = (int32_t)eax; /* 0x100DBFE4: idiv eax */
-      if (_dv && !(_dv == -1 && _dividend == INT64_MIN)) { eax = (uint32_t)((int32_t)(_dividend / _dv)); edx = (uint32_t)((int32_t)(_dividend % _dv)); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(eax), 4, 1, 0x100DBFE4u); /* 0x100DBFE4: idiv eax */
     RECOMP_ICALL(MEM32(eax + (-0x1))); /* 0x100DBFE6: call dword ptr [eax - 1] */
     RECOMP_FLAGS_IN();
-    _st[0] = *(double*)ADDR(edi + 0x548B100D) / _st[0]; /* 0x100DBFEC: fdivr qword ptr [edi + 0x548b100d] */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] = *(double*)ADDR(edi + 0x548B100D) / _st[0]; /* 0x100DBFEC: fdivr qword ptr [edi + 0x548b100d] */ }
     _flag_a = (uint32_t)(LO8(eax)) << 24; _flag_b = (uint32_t)(8) << 24;
     SET_LO8(eax, LO8(eax) & 8); /* 0x100DBFF2: and al, 8 */
     _cf = 0;
@@ -5022,7 +5020,7 @@ L_100DC00C:
     MEM8(ebp + 0x4A8B0C42) = (uint8_t)(MEM8(ebp + 0x4A8B0C42) | LO8(ecx)); /* 0x100DC047: or byte ptr [ebp + 0x4a8b0c42], cl */
     _cf = 0;
     _flag_k = FK_NARROW(FK_TEST, 24);
-    _st[0] /= *(double*)ADDR(ebx); /* 0x100DC04D: fdiv qword ptr [ebx] */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] /= *(double*)ADDR(ebx); /* 0x100DC04D: fdiv qword ptr [ebx] */ }
     PUSH32(esp, ebp); ebp = esp; esp -= 0x71E8u; /* 0x100DC04F: enter 0x71e8, 0x37 */
     RECOMP_ITAIL(0x100DC053u); { RECOMP_REGS_OUT(); return; } /* falls through */
     RECOMP_REGS_OUT();
@@ -5317,7 +5315,7 @@ L_100DC0BC:
     _flag_a = (uint32_t)(edx); _flag_b = (uint32_t)(1);
     edx = edx - 1; /* 0x100DC0E8: dec edx */
     _flag_k = FK_DEC;
-    _st[0] /= *(double*)ADDR(ebx); /* 0x100DC0E9: fdiv qword ptr [ebx] */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] /= *(double*)ADDR(ebx); /* 0x100DC0E9: fdiv qword ptr [ebx] */ }
     PUSH32(esp, ebp); ebp = esp; esp -= 0xFFFFD5E8u; /* 0x100DC0EB: enter -0x2a18, 0x36 */
     RECOMP_ITAIL(0x100DC0EFu); { RECOMP_REGS_OUT(); return; } /* falls through */
     RECOMP_REGS_OUT();
@@ -5529,7 +5527,7 @@ L_100DC111:
     _flag_a = (uint32_t)(edx); _flag_b = (uint32_t)(1);
     edx = edx - 1; /* 0x100DC128: dec edx */
     _flag_k = FK_DEC;
-    _st[0] /= *(double*)ADDR(ebx); /* 0x100DC129: fdiv qword ptr [ebx] */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] /= *(double*)ADDR(ebx); /* 0x100DC129: fdiv qword ptr [ebx] */ }
     PUSH32(esp, ebp); ebp = esp; esp -= 0xFFFF95E8u; /* 0x100DC12B: enter -0x6a18, 0x36 */
     RECOMP_ITAIL(0x100DC12Fu); { RECOMP_REGS_OUT(); return; } /* falls through past a gap */
 L_100DC13C:
@@ -6146,7 +6144,7 @@ L_100DC2D4:
     _flag_a = (uint32_t)(edx); _flag_b = (uint32_t)(1);
     edx = edx - 1; /* 0x100DC310: dec edx */
     _flag_k = FK_DEC;
-    _st[0] /= *(double*)ADDR(ebx); /* 0x100DC311: fdiv qword ptr [ebx] */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] /= *(double*)ADDR(ebx); /* 0x100DC311: fdiv qword ptr [ebx] */ }
     PUSH32(esp, ebp); ebp = esp; esp -= 0xFFFFADE8u; /* 0x100DC313: enter -0x5218, 0x34 */
     RECOMP_ITAIL(0x100DC317u); { RECOMP_REGS_OUT(); return; } /* falls through */
     RECOMP_REGS_OUT();
@@ -6625,7 +6623,7 @@ L_100DC3CC:
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(ebp + (-0x65161FB3)) = (uint8_t)(MEM8(ebp + (-0x65161FB3)) + LO8(ecx)); /* 0x100DC3EF: add byte ptr [ebp - 0x65161fb3], cl */
     _flag_k = FK_NARROW(FK_ADD, 24);
-    _st[1] /= _st[0]; /* 0x100DC3F5: fdiv st(1), st(0) */
+    { g_st_i64[1] = 0; /* invalidate FILD shadow */ _st[1] /= _st[0]; /* 0x100DC3F5: fdiv st(1), st(0) */ }
     RECOMP_ITAIL(0x100DC3F7u); { RECOMP_REGS_OUT(); return; } /* falls through */
     RECOMP_REGS_OUT();
 }

@@ -2587,7 +2587,7 @@ L_141EDF64:
     _flag_a = (uint32_t)(esp); _flag_b = (uint32_t)(1);
     esp = esp + 1; /* 0x141EDF6C: inc esp */
     _flag_k = FK_INC;
-    MEM16(esi) = (int16_t)fp_to_int(fp_pop()); /* 0x141EDF6D: fistp word ptr [esi] */
+    { uint64_t _q = lift32_fist_status(_st[0], g_st_i64[0], 16, _fpu_cw, 0); lift32_write(ADDR(esi), _q, 2); (void)fp_pop(); } /* 0x141EDF6D: fistp word ptr [esi] */
     { uint32_t _aa = LO8(eax), _ab = 0, _ac = recomp_carry(_flag_k, _flag_a, _flag_b, _cf); /* 0x141EDF6F: adc al, 0 */
       SET_LO8(eax, _aa + _ab + _ac);
       _flag_a = recomp_flags_adc(_aa, _ab, _ac); _flag_b = 0;
@@ -2739,7 +2739,7 @@ L_141EDFFC:
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x141EE002: add byte ptr [eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
     void_lift_trap(0x141EE004u, "hlt ");
-    MEM16(esi) = (int16_t)fp_to_int(fp_pop()); /* 0x141EE005: fistp word ptr [esi] */
+    { uint64_t _q = lift32_fist_status(_st[0], g_st_i64[0], 16, _fpu_cw, 0); lift32_write(ADDR(esi), _q, 2); (void)fp_pop(); } /* 0x141EE005: fistp word ptr [esi] */
     { uint32_t _aa = LO8(eax), _ab = 0, _ac = recomp_carry(_flag_k, _flag_a, _flag_b, _cf); /* 0x141EE007: adc al, 0 */
       SET_LO8(eax, _aa + _ab + _ac);
       _flag_a = recomp_flags_adc(_aa, _ab, _ac); _flag_b = 0;
@@ -3534,7 +3534,7 @@ L_141EE40C:
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x141EE412: add byte ptr [eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
-    _st[0] -= _st[3]; /* 0x141EE414: fsub st(3) */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] -= _st[3]; /* 0x141EE414: fsub st(3) */ }
     PUSH32(esp, _seg_ds); /* 0x141EE416: push ds */
     { uint32_t _aa = LO8(eax), _ab = 1, _ac = recomp_carry(_flag_k, _flag_a, _flag_b, _cf); /* 0x141EE417: adc al, 1 */
       SET_LO8(eax, _aa + _ab + _ac);

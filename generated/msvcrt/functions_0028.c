@@ -2294,7 +2294,7 @@ L_150B01EC:
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
     MEM8(eax) = (uint8_t)(MEM8(eax) + LO8(eax)); /* 0x150B01F2: add byte ptr [eax], al */
     _flag_k = FK_NARROW(FK_ADD, 24);
-    _st[0] += *(double*)ADDR(ecx); /* 0x150B01F4: fadd qword ptr [ecx] */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] += *(double*)ADDR(ecx); /* 0x150B01F4: fadd qword ptr [ecx] */ }
     _flag_a = (uint32_t)((edx | MEM32(0))); _flag_b = (uint32_t)((edx | MEM32(0)));
     edx = edx | MEM32(0); /* 0x150B01F6: or edx, dword ptr [0] */
     _cf = 0;
@@ -2558,7 +2558,7 @@ L_150B02AC:
     edx = edx | MEM32(0x2); /* 0x150B02CE: or edx, dword ptr [2] */
     _cf = 0;
     _flag_k = FK_TEST;
-    _st[0] += *(double*)ADDR(edx); /* 0x150B02D4: fadd qword ptr [edx] */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] += *(double*)ADDR(edx); /* 0x150B02D4: fadd qword ptr [edx] */ }
     _flag_a = (uint32_t)((edx | MEM32(0x150AFD54))); _flag_b = (uint32_t)((edx | MEM32(0x150AFD54)));
     edx = edx | MEM32(0x150AFD54); /* 0x150B02D6: or edx, dword ptr [0x150afd54] */
     _cf = 0;
@@ -2619,7 +2619,7 @@ L_150B02C0:
     edx = edx | MEM32(0x2); /* 0x150B02CE: or edx, dword ptr [2] */
     _cf = 0;
     _flag_k = FK_TEST;
-    _st[0] += *(double*)ADDR(edx); /* 0x150B02D4: fadd qword ptr [edx] */
+    { g_st_i64[0] = 0; /* invalidate FILD shadow */ _st[0] += *(double*)ADDR(edx); /* 0x150B02D4: fadd qword ptr [edx] */ }
     _flag_a = (uint32_t)((edx | MEM32(0x150AFD54))); _flag_b = (uint32_t)((edx | MEM32(0x150AFD54)));
     edx = edx | MEM32(0x150AFD54); /* 0x150B02D6: or edx, dword ptr [0x150afd54] */
     _cf = 0;
@@ -2796,7 +2796,7 @@ void sub_150B1648(void) {
     RECOMP_ENTER(0x150B1648u);
 
 L_150B1648:
-    _st[7] /= _st[0]; /* 0x150B1648: fdiv st(7), st(0) */
+    { g_st_i64[7] = 0; /* invalidate FILD shadow */ _st[7] /= _st[0]; /* 0x150B1648: fdiv st(7), st(0) */ }
     RECOMP_ITAIL(0x150B164Au); { RECOMP_REGS_OUT(); return; } /* falls through */
     RECOMP_REGS_OUT();
 }

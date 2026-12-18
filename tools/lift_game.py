@@ -108,8 +108,8 @@ class CheckedLifter(Lifter):
         if mnemonic in ("fprem", "fprem1"):
             if instruction.operands:
                 return [f'void_lift_trap(0x{instruction.address:08X}u, "unsupported FPREM operands");']
-            return [f"void_fpu_remainder(0x{instruction.address:08X}u, {int(mnemonic == 'fprem1')}); "
-                    f"/* 0x{instruction.address:08X}: {instruction.mnemonic} {instruction.op_str} */"]
+            return [f"{{ g_st_i64[0] = 0; /* invalidate FILD shadow */ void_fpu_remainder(0x{instruction.address:08X}u, {int(mnemonic == 'fprem1')}); "
+                    f"/* 0x{instruction.address:08X}: {instruction.mnemonic} {instruction.op_str} */ }}"]
         if mnemonic in ("movsb", "movsw", "movsd"):
             prefixes = []
             for byte in instruction.bytes:

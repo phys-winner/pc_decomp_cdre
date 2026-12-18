@@ -255,7 +255,8 @@ def main():
     adb("push", fixture / "audio.config", STORE + "/config/audio.config")
     shell("touch", PROFILE + "/menu-debug")
     shell("rm", "-f", PROFILE + "/verbose", PROFILE + "/count-thunks")
-    preference = (b'<map><boolean name="gamepadIntroSeen" value="true"/><string name="language">english</string>'
+    preference = (b'<map><boolean name="gamepadIntroSeen" value="true"/>'
+                  b'<boolean name="playerNamePrompted" value="true"/><string name="language">english</string>'
                   b'<int name="upscaler" value="0"/><boolean name="aspectCorrection" value="false"/>'
                   b'<boolean name="instantSteering" value="false"/></map>\n')
     subprocess.run(["adb", "-s", args.serial, "shell", "run-as", PACKAGE, "sh", "-c",

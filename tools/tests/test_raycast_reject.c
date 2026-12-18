@@ -1,6 +1,7 @@
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 static unsigned char memory[0xC00000], initial[0x90020], expected[0x90020];
 #define VOID_GUEST_BASE ((uintptr_t)memory)
@@ -10,6 +11,8 @@ uint32_t g_eax,g_ebx,g_ecx,g_edx,g_esi,g_edi,g_esp,g_ebp;
 uint32_t g_flag_k,g_flag_a,g_flag_b,g_flag_cf,g_backedges,g_cur_func,g_mxcsr;
 uint64_t g_fp_round_mask=~0ull,g_fp_store_mask=~0ull;
 double g_st[8]; int64_t g_st_i64[8]; int g_fp_top; uint16_t g_fpu_cw=0x37F;
+uint16_t g_fpu_sw,g_fpu_tw=0xFFFF; unsigned g_fpu_top_bias; int void_fpu_cmp=1;
+void void_lift_trap(uint32_t a,const char *s) { fprintf(stderr,"trap %08X %s\n",a,s); abort(); }
 xmm_t g_xmm[8];
 void (*recomp_yield_hook)(void);
 #undef RECOMP_ENTER
@@ -36,14 +39,18 @@ static void handover(void) { ++handovers; }
 static uint32_t next(void) { seed^=seed<<13;seed^=seed>>17;seed^=seed<<5;return seed; }
 static float random_coord(void) { return (int)(next()%4001-2000)*0.03125f; }
 enum { OBJECT=0x10000,MESH=0x11000,QUERY=0x12000,START=0x13000,END=0x13020,VERTICES=0x20000,FACES=0x40000,STACK=0x90000 };
-typedef struct { uint32_t regs[8], flags[4]; xmm_t xmm[8]; double st[8]; int top; } state;
+typedef struct { uint32_t regs[8], flags[4]; xmm_t xmm[8]; double st[8]; int top; uint32_t fpu[4]; } state;
 static state capture(void) {
-    state s={{eax,ebx,ecx,edx,esi,edi,esp,ebp},{g_flag_k,g_flag_a,g_flag_b,g_flag_cf}};
+    state s;memset(&s,0,sizeof s);
+    const uint32_t r[8]={eax,ebx,ecx,edx,esi,edi,esp,ebp},f[4]={g_flag_k,g_flag_a,g_flag_b,g_flag_cf};
+    const uint32_t fpu[4]={g_fpu_sw,g_fpu_tw,g_fpu_top_bias,(uint32_t)void_fpu_cmp};
+    memcpy(s.regs,r,sizeof r);memcpy(s.flags,f,sizeof f);memcpy(s.fpu,fpu,sizeof fpu);
     memcpy(s.xmm,g_xmm,sizeof s.xmm);memcpy(s.st,g_st,sizeof s.st);s.top=g_fp_top;return s;
 }
 static void registers(void) {
     eax=0xA111;ebx=0xB222;ecx=0xC333;edx=0xD444;esi=0xE555;edi=0xF666;ebp=0xABCD;esp=STACK;
     memset(g_xmm,0x59,sizeof g_xmm);memset(g_st,0,sizeof g_st);g_fp_top=0;
+    memset(g_st_i64,0,sizeof g_st_i64);g_fpu_sw=0;g_fpu_tw=0xFFFF;g_fpu_top_bias=0;void_fpu_cmp=1;
     g_flag_k=0;g_flag_a=0;g_flag_b=0;g_flag_cf=0;g_backedges=0;
 }
 static void identity(uint32_t p) { for(unsigned i=0;i<16;++i) MEMF(p+i*4)=i%5==0?1.0f:0.0f; }

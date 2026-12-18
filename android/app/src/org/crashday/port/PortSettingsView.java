@@ -8,7 +8,7 @@ import android.view.MotionEvent;
 import android.view.View;
 
 final class PortSettingsView extends View {
-    private static final int ROWS = 16;
+    private static final int ROWS = 17;
     private final GameActivity activity;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private boolean entry, entrySelected, controllerPage, full, help, swiping;
@@ -80,6 +80,7 @@ final class PortSettingsView extends View {
             case 3: activity.calibrateTilt(); break;
             case 4: activity.openTouchEditor(); break;
             case 12: activity.openGestureHelp(); break;
+            case 16: activity.editPlayerName(); break;
             default: change(x < getWidth() * .60f ? -1 : 1); break;
         }
         invalidate();
@@ -200,7 +201,7 @@ final class PortSettingsView extends View {
         int color = selected == index ? 0xFF161616 : 0xFFD0D0D0;
         String shown = fit(value, size, right - left - h * 2);
         text(canvas, shown, (left + right - paint.measureText(shown)) / 2, y + h * .64f, size, color, false);
-        if (index != 3 && index != 4 && index != 12) {
+        if (index != 3 && index != 4 && index != 12 && index != 16) {
             text(canvas, "‹", left + h * .45f, y + h * .64f, size, color, false);
             text(canvas, "›", right - h * .65f, y + h * .64f, size, color, false);
         }
@@ -259,6 +260,7 @@ final class PortSettingsView extends View {
             row(canvas, 13, activity.tr("Steering sensitivity", "Чувствительность поворота"), (activity.turnSensitivity * 10) + "%");
             row(canvas, 14, activity.tr("Controller vibration", "Вибрация геймпада"), activity.controllerVibration ? "On" : "Off");
             row(canvas, 15, activity.tr("Device vibration", "Вибрация устройства"), activity.deviceVibration ? "On" : "Off");
+            row(canvas, 16, activity.tr("Profile name", "Имя профиля"), activity.playerName);
             canvas.restoreToCount(clip);
             float visible = bottom() - top(), content = ROWS * rowHeight();
             if (content > visible) {

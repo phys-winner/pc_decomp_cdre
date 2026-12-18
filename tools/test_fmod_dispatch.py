@@ -10,6 +10,7 @@ from unicorn import Uc, UC_ARCH_X86, UC_MODE_32, UC_HOOK_CODE
 from unicorn.x86_const import UC_X86_REG_ESP
 
 from test_render_thread_cores import ROOT, function
+from test_fsincos import x87_helpers
 from tests.host_environment import CLANG, environment
 
 OUT = ROOT / "build/tests/fmod-dispatch"
@@ -32,8 +33,12 @@ class FmodDispatchTest(unittest.TestCase):
         generated = (ROOT / "generated/msvcr120/functions_0040.c").read_text(encoding="utf-8")
         header = (ROOT / "android/runtime/recomp_types.h").read_text(encoding="utf-8")
         core = (ROOT / "android/host/core.c").read_text(encoding="utf-8")
-        helpers = function(header, "static inline void fp_push_impl(") + "\n"
-        helpers += function(header, "static inline double fp_pop_impl(") + "\n"
+        helpers = x87_helpers(header, "static inline double fp_pop_impl(")
+        instruction_math = (ROOT / "android/runtime/instruction_math.h").read_text(encoding="utf-8")
+        for name in ("unsigned lift32_top(", "uint16_t lift32_status_at(", "uint16_t lift32_status(", "void lift32_occupy("):
+            helpers += function(instruction_math, "static inline " + name) + "\n"
+        helpers += next(line for line in instruction_math.splitlines() if line.startswith("#define fp_occupy(")) + "\n"
+        helpers += next(line for line in header.splitlines() if line.startswith("#define SET_LO16(")) + "\n"
         helpers += function(core, "void void_fpu_remainder(") + "\n"
         bodies = "\n".join(function(generated, f"void sub_{address:08X}(")
                            for address in (0x100461C8, 0x1003679A))
@@ -44,10 +49,11 @@ class FmodDispatchTest(unittest.TestCase):
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
-static double g_st[8];static int64_t g_st_i64[8];static int g_fp_top,void_fpu_cmp;
+static double g_st[8];static int64_t g_st_i64[8];static int g_fp_top,void_fpu_cmp;static uint16_t g_fpu_cw=0x027F;
 static uint32_t eax,esp;
 static void void_lift_trap(uint32_t a,const char *s){fprintf(stderr,"trap %x %s",a,s);abort();}
 #define _st g_st
+#define _fp_top g_fp_top
 #define _fpu_cmp void_fpu_cmp
 #define FK_NONE 0
 #define FK_EFLAGS 1
@@ -58,16 +64,16 @@ static void void_lift_trap(uint32_t a,const char *s){fprintf(stderr,"trap %x %s"
 #define RECOMP_BACKEDGE()
 #define fp_push(v) fp_push_impl(g_st,&g_fp_top,(v))
 #define fp_pop() fp_pop_impl(g_st,&g_fp_top)
-#define fp_xch(i) do { double x=g_st[0];g_st[0]=g_st[i];g_st[i]=x;int64_t y=g_st_i64[0];g_st_i64[0]=g_st_i64[i];g_st_i64[i]=y; } while(0)
+#define fp_xch(i) do { double x=g_st[0];g_st[0]=g_st[i];g_st[i]=x;int64_t y=g_st_i64[0];g_st_i64[0]=g_st_i64[i];g_st_i64[i]=y;lift32_clear_c1(); } while(0)
 /* HELPERS */
 /* BODIES */
 int main(void){
 double pairs[][2]={ /* PAIRS */ };
 for(unsigned i=0;i<sizeof pairs/sizeof *pairs;++i){
 int initial_top=i==2?-52:3;
-g_st[0]=pairs[i][1];g_st[1]=pairs[i][0];g_st[2]=9.125;g_fp_top=initial_top;esp=0x1000;eax=0;
+g_st[0]=pairs[i][1];g_st[1]=pairs[i][0];g_st[2]=9.125;g_fp_top=x87_enter(initial_top,3);esp=0x1000;eax=0;
 if(pairs[i][0]==0)sub_100461C8();else sub_1003679A();
-assert(g_fp_top==initial_top-1 && esp==0x1004 && g_st[1]==9.125);printf("%.17g\n",g_st[0]);
+assert(g_fp_top==initial_top-1 && x87_live()==2 && esp==0x1004 && g_st[1]==9.125);printf("%.17g\n",g_st[0]);
 }}
 '''.replace("/* HELPERS */", helpers).replace("/* BODIES */", bodies)
         source = source.replace("/* PAIRS */", ",".join(f"{{{x!r},{y!r}}}" for x, y in PAIRS))

@@ -136,7 +136,7 @@ class RaycastRejectTest(unittest.TestCase):
         (out / "oracle.c").write_text(harness)
         env, linker = environment("x64")
         commands = ([str(CLANG), "/nologo", "/O2", "/std:c11", "/w", "/clang:-ffp-contract=off",
-                     "/clang:-fno-strict-aliasing", "/c", "oracle.c", f"/I{ROOT / 'android/host'}", "/Fooracle.obj"],
+                     "/clang:-fno-strict-aliasing", "/c", "oracle.c", f"/I{ROOT / 'android/host'}", f"/I{ROOT / 'android/runtime'}", "/Fooracle.obj"],
                     [str(linker), "/nologo", "oracle.obj", "/OUT:oracle.exe"],
                     [str(out / "oracle.exe"), "constants.bin"])
         for command in commands:
@@ -145,7 +145,7 @@ class RaycastRejectTest(unittest.TestCase):
         print(result.stdout.strip())
         arm = [str(CLANG.with_name("clang.exe")), "--target=aarch64-linux-android30", "-O2",
                "-ffp-contract=off", "-fno-strict-aliasing", "-fwrapv", "-w", "oracle.c",
-               f"-I{ROOT / 'android/host'}", "-o", "oracle-arm64", "-lm"]
+               f"-I{ROOT / 'android/host'}", f"-I{ROOT / 'android/runtime'}", "-o", "oracle-arm64", "-lm"]
         result = subprocess.run(arm, cwd=out, env=env, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         print(f"ARM64 oracle compiled: {out / 'oracle-arm64'} (execution requires the coordinated test device)")

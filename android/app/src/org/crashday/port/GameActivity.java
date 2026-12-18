@@ -115,7 +115,8 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
     private boolean hardwareInput, profileClick;
     private android.app.AlertDialog nameDialog;
     private android.app.AlertDialog inputDialog;
-    private boolean inputPrompted, externalInputAttached;
+    private boolean inputPrompted, externalInputAttached, playerNameChecked;
+    String playerName = "";
     private final GamepadInput gamepad = new GamepadInput();
     private GameVibration vibration;
     private final Runnable vibrationPoll = new Runnable() {
@@ -177,6 +178,7 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
                 status.setVisibility(View.GONE);
                 syncMenu();
                 launch.firstFrame(root);
+                offerPlayerName();
                 offerTouchVisibility();
             } else if (result != Integer.MIN_VALUE) {
                 gameReady = false;
@@ -548,12 +550,34 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         touchMenu.onPortSettings();
         drivingControls.setVisibility(View.GONE);
         driveButton.setVisibility(View.GONE);
+        refreshPlayerName();
         portSettings.open();
         nativeMenuOverlay(true);
     }
 
+    private void refreshPlayerName() {
+        playerName = new String(nativePlayerNameGet(), java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    /** Asks once for a name when the main menu first appears and the player still has the default one. */
+    private void offerPlayerName() {
+        if (playerNameChecked || !gameReady || !surfaceReady || !activityResumed || touchEditor || textEditorActive ||
+            nameDialog != null || inputDialog != null || portSettings.isFull()) return;
+        if (preferences.getBoolean("playerNamePrompted", false)) { playerNameChecked = true; return; }
+        if (nativeUiScene() != 0) return;
+        playerNameChecked = true;
+        refreshPlayerName();
+        if (ProfileStorage.isDefaultPlayerName(playerName)) showPlayerName(true);
+    }
+
     void editPlayerName() {
-        if (nameDialog != null || inputDialog != null || nativeUiScene() != 0) return;
+        if (nameDialog != null || inputDialog != null || !portSettings.isFull() && nativeUiScene() != 0) return;
+        refreshPlayerName();
+        showPlayerName(false);
+    }
+
+    /** Title (or error), then field and buttons in one row: a landscape keyboard leaves only about 100 dp above it. */
+    private void showPlayerName(boolean firstLaunch) {
         cancelInput();
         android.widget.EditText field = new android.widget.EditText(this);
         field.setSingleLine(true);
@@ -561,40 +585,79 @@ public final class GameActivity extends Activity implements SurfaceHolder.Callba
         field.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE |
             android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI | android.view.inputmethod.EditorInfo.IME_FLAG_NO_FULLSCREEN |
             android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
-        field.setText(new String(nativePlayerNameGet(), java.nio.charset.StandardCharsets.UTF_8));
-        field.selectAll();
-        int padding = Math.round(24 * getResources().getDisplayMetrics().density);
-        FrameLayout container = new FrameLayout(this);
-        container.setPadding(padding, 0, padding, 0);
-        container.addView(field);
-        nameDialog = new android.app.AlertDialog.Builder(this)
-            .setTitle(tr("Player name", "Имя игрока"))
-            .setView(container)
-            .setNegativeButton(tr("Cancel", "Отмена"), null)
-            .setPositiveButton(tr("Save", "Сохранить"), null).create();
-        nameDialog.setOnDismissListener(dialog -> { nameDialog = null; immersive(); });
-        nameDialog.setOnShowListener(dialog -> nameDialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
-            String value = ProfileStorage.validPlayerName(field.getText().toString());
-            if (value == null) {
-                field.setError(tr("Enter a shorter name without line breaks or control characters", "Введите непустое короткое имя без переносов строк и управляющих символов"));
+        field.setFilters(new android.text.InputFilter[] {new android.text.InputFilter.LengthFilter(64)});
+        field.setHint(playerName);
+        if (!firstLaunch) {
+            field.setText(playerName);
+            field.selectAll();
+        }
+        float density = getResources().getDisplayMetrics().density;
+        int padding = Math.round(16 * density), gap = Math.round(6 * density);
+        TextView title = new TextView(this);
+        title.setText(firstLaunch ? tr("Enter your profile name", "Введите имя профиля") : tr("Profile name", "Имя профиля"));
+        title.setTextSize(16);
+        title.setTextColor(0xFFFFFFFF);
+        android.widget.Button cancel = new android.widget.Button(this, null, android.R.attr.borderlessButtonStyle);
+        cancel.setText(firstLaunch ? tr("Not now", "Не сейчас") : tr("Cancel", "Отмена"));
+        android.widget.Button save = new android.widget.Button(this, null, android.R.attr.borderlessButtonStyle);
+        save.setText(tr("Save", "Сохранить"));
+        android.widget.LinearLayout row = new android.widget.LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(field, new android.widget.LinearLayout.LayoutParams(0, WindowManager.LayoutParams.WRAP_CONTENT, 1));
+        row.addView(cancel);
+        row.addView(save);
+        android.widget.LinearLayout container = new android.widget.LinearLayout(this);
+        container.setOrientation(android.widget.LinearLayout.VERTICAL);
+        container.setPadding(padding, gap, padding, gap);
+        container.addView(title);
+        container.addView(row);
+        if (firstLaunch) {
+            TextView note = new TextView(this);
+            note.setText(tr("You can change it later in the additional settings.", "Позже его можно изменить в дополнительных настройках."));
+            container.addView(note);
+        }
+        nameDialog = new android.app.AlertDialog.Builder(this).setView(container).create();
+        nameDialog.setOnDismissListener(dialog -> {
+            nameDialog = null;
+            if (firstLaunch) preferences.edit().putBoolean("playerNamePrompted", true).apply();
+            portSettings.invalidate();
+            immersive();
+        });
+        cancel.setOnClickListener(view -> nameDialog.dismiss());
+        save.setOnClickListener(view -> {
+            String value = ProfileStorage.normalizePlayerName(field.getText().toString());
+            String problem = ProfileStorage.playerNameProblem(value);
+            if (problem != null) {
+                title.setTextColor(0xFFFF8A80);
+                title.setText("empty".equals(problem) ? tr("Enter a name", "Введите имя") : "long".equals(problem) ?
+                    tr("Too long: up to 32 English or 31 other letters", "Слишком длинное: до 32 латинских или 31 русской буквы") :
+                    tr("The game cannot show some of these characters", "Игра не может показать некоторые из этих символов"));
                 return;
             }
             try {
                 ProfileStorage.savePlayerName(this, value);
                 nativePlayerName(value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                playerName = value;
                 nameDialog.dismiss();
             } catch (java.io.IOException error) {
-                field.setError(tr("Could not save the name", "Не удалось сохранить имя"));
+                title.setTextColor(0xFFFF8A80);
+                title.setText(tr("Could not save the name", "Не удалось сохранить имя"));
             }
-        }));
+        });
         field.setOnEditorActionListener((view, action, event) -> {
             if (action != android.view.inputmethod.EditorInfo.IME_ACTION_DONE) return false;
-            nameDialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).performClick();
+            save.performClick();
             return true;
         });
+        android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
+        background.setColor(0xFF303030);
+        nameDialog.getWindow().setBackgroundDrawable(background);
+        nameDialog.getWindow().setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         nameDialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE |
             WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         nameDialog.show();
+        nameDialog.getWindow().setLayout(Math.min(Math.round(640 * density), getResources().getDisplayMetrics().widthPixels * 9 / 10),
+            WindowManager.LayoutParams.WRAP_CONTENT);
         field.requestFocus();
     }
 

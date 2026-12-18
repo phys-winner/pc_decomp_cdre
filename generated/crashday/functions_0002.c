@@ -7034,7 +7034,9 @@ L_0040AF27:
     _flag_k = FK_ADD;
     eax = eax + eax * 2; /* 0x0040AF59: lea eax, [eax + eax*2] */
     eax = (int32_t)(int16_t)MEM16(ecx + eax * 2 + 0xC); /* 0x0040AF5C: movsx eax, word ptr [ecx + eax*2 + 0xc] */
-    eax = (uint32_t)((int32_t)eax * (int32_t)0xF4u); /* 0x0040AF61: imul eax, eax, 0xf4 */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(eax), (uint32_t)(0xF4u), 32, &_ov); /* 0x0040AF61: imul eax, eax, 0xf4 */
+      eax = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     _xmm[0].u64[0] = MEM32(eax + ecx + 0xD98C); _xmm[0].u64[1] = 0; /* 0x0040AF67: movss xmm0, dword ptr [eax + ecx + 0xd98c] */
     eax = ebp + (-0x28); /* 0x0040AF70: lea eax, [ebp - 0x28] */
     PUSH32(esp, eax); /* 0x0040AF73: push eax */

@@ -6996,9 +6996,7 @@ L_1007CD05:
     edx = 0; /* 0x1007CD05: xor edx, edx */
     _cf = 0;
     _flag_k = FK_TEST;
-    { uint64_t _dividend = ((uint64_t)edx << 32) | eax; uint32_t _dv = (uint32_t)MEM32(ebp + 0x10); /* 0x1007CD07: div dword ptr [ebp + 0x10] */
-      if (_dv) { eax = (uint32_t)(_dividend / _dv); edx = (uint32_t)(_dividend % _dv); }
-      else { eax = 0; edx = 0; } }
+    lift32_divide(&eax, &edx, (uint32_t)(lift32_read(ADDR(ebp + 0x10), 4)), 4, 0, 0x1007CD07u); /* 0x1007CD07: div dword ptr [ebp + 0x10] */
     /* cmp edx, 9 */ /* 0x1007CD0A: cmp edx, 9 */
     _flag_a = (uint32_t)(edx); _flag_b = (uint32_t)(9);
     _cf = (uint32_t)CMP_B(_flag_a, _flag_b);

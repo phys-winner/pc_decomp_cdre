@@ -753,9 +753,16 @@ FUNCTION_START = re.compile(rb'^void (sub_[0-9A-F]{8})\(void\) \{\r?$', re.M)
 FUNCTION_END = re.compile(rb'\n\}\r?\n')
 COMMENT_ADDR = re.compile(rb'/\* 0x([0-9A-F]{8}): ')
 LABEL_LINE = re.compile(rb'^L_([0-9A-F]{8}):')
-TOKEN = re.compile(rb'fp_push_i64\(|fp_push\(|fp_pop\(\)|fp_xch\(|_st\[(\d+)\]|g_st_i64\[(\d+)\]'
+COMMENT_RE = re.compile(rb'/\*.*?\*/')
+# `lift32_*` and `g_fpu_*`: the status helpers have forms for locals, the rest of the physical
+# register state (tags, TOP, environment) exists only for the window.
+TOKEN = re.compile(rb'/\*.*?\*/|\bfp_occupy\((\d+)\)|\blift32_status\(\)|\blift32_fist_status\(|'
+                   rb'fp_push_i64\(|fp_push\(|fp_pop\(\)|fp_xch\(|_st\[(\d+)\]|g_st_i64\[(\d+)\]'
                    rb'|\b(?:g_st|_st|g_st_i64|_fp_top|g_fp_top|g_fp_sp|g_st_win|g_st_i64_win|fp_window_\w+|'
+                   rb'fp_occupy|lift32_(?:env|fninit|tags|top|status|occupy|store_register)|g_fpu_tw|g_fpu_top_bias|'
                    rb'void_fpu_remainder|void_fpu_state|fp_push_impl|fp_pop_impl)\b')
+# Assignments of the condition word that can set C1 (a comparison never does).
+SETS_C1 = re.compile(rb'\b(?:void_fpu_cmp|_fpu_cmp)\s*=(?!=)(?!\s*FPU_CMP\()')
 CALL_START = re.compile(rb'RECOMP_(?:CALL|ICALL)\(')
 SKIP_BODY = (b'RECOMP_EH_ENTER', b'void_fpu_remainder', b'void_fpu_state')
 
@@ -787,6 +794,12 @@ class Rewriter:
     def __init__(self, low):
         self.low = low          # lowest slot index that exists (-c)
         self.used = set()
+        self.c1_clear = False   # C1 is known to be 0 here
+
+    def clear_c1(self):
+        """Whether this instruction has to clear C1; it is 0 afterwards."""
+        needed, self.c1_clear = not self.c1_clear, True
+        return needed
 
     def use(self, n):
         if n < self.low:
@@ -802,13 +815,28 @@ class Rewriter:
                 break
             out.append(text[pos:m.start()])
             tok = m.group(0)
-            if tok in (b'fp_push(', b'fp_push_i64('):
+            if tok.startswith(b'/*'):
+                out.append(tok)
+                pos = m.end()
+            elif m.group(1) is not None:                # fst/fstp st(i): the register is known to be live
+                self.use(depth - 1 - int(m.group(1)))
+                out.append(b'lift32_clear_c1()' if self.clear_c1() else b'((void)0)')
+                pos = m.end()
+            elif tok == b'lift32_status()':
+                out.append(b'X87_STATUS(%d)' % (depth - self.low))
+                pos = m.end()
+            elif tok == b'lift32_fist_status(':
+                out.append(b'X87_FIST_STATUS(%d, ' % (depth - self.low))
+                self.c1_clear = False
+                pos = m.end()
+            elif tok in (b'fp_push(', b'fp_push_i64('):
                 if not allow_stack:
                     raise Unsupported('push inside an operand')
                 end = matching(text, m.end())
                 inner, _ = self.code(text[m.end():end - 1], depth, allow_stack=False)
                 n = self.use(depth)
                 macro = b'X87_SET' if tok == b'fp_push(' else b'X87_SET_I64'
+                macro += b'_C1' if self.clear_c1() else b''
                 out.append(b'%s(%s, %s, (%s))' % (macro, slot(n), islot(n), inner))
                 depth += 1
                 pos = end
@@ -823,13 +851,14 @@ class Rewriter:
                 end = matching(text, m.end())
                 k = int(text[m.end():end - 1])
                 a, b = self.use(depth - 1), self.use(depth - 1 - k)
-                out.append(b'X87_XCH(%s, %s, %s, %s)' % (slot(a), islot(a), slot(b), islot(b)))
+                macro = b'X87_XCH_C1' if self.clear_c1() else b'X87_XCH'
+                out.append(b'%s(%s, %s, %s, %s)' % (macro, slot(a), islot(a), slot(b), islot(b)))
                 pos = end
-            elif m.group(1) is not None:
-                out.append(slot(self.use(depth - 1 - int(m.group(1)))))
-                pos = m.end()
             elif m.group(2) is not None:
-                out.append(islot(self.use(depth - 1 - int(m.group(2)))))
+                out.append(slot(self.use(depth - 1 - int(m.group(2)))))
+                pos = m.end()
+            elif m.group(3) is not None:
+                out.append(islot(self.use(depth - 1 - int(m.group(3)))))
                 pos = m.end()
             else:
                 raise Unsupported('global x87 state: ' + tok.decode())
@@ -841,7 +870,7 @@ def transform_function(name, body, info):
     """Rewrite one body; raise Unsupported to leave it on the window."""
     if any(marker in body for marker in SKIP_BODY):
         raise Unsupported('excluded body')
-    if not TOKEN.search(body) and not info.get('calls'):
+    if not TOKEN.search(COMMENT_RE.sub(b'', body)) and not info.get('calls'):
         return None
     c, p = info['c'], info['p']
     depths = {int(a, 16): v for a, v in info.get('depth', {}).items()}
@@ -867,14 +896,15 @@ def transform_function(name, body, info):
             current = None
         if lm:
             depth = depths.get(int(lm.group(1), 16), 0)
+            rw.c1_clear = False
         if cm:
             address = int(cm.group(1), 16)
             depth = depths.get(address, 0)
             current, start_depth = address, depth
         else:
             address = None
-        cut = line.find(b'/*')
-        code, tail = (line, b'') if cut < 0 else (line[:cut], line[cut:])
+        # An instruction's text can continue after a comment, so the whole line is rewritten.
+        code, bare = line, COMMENT_RE.sub(b'', line)
         call = CALL_START.search(code)
         if call and address in calls:
             cg, pg = calls[address]
@@ -886,12 +916,18 @@ def transform_function(name, body, info):
                              for k in range(before - cg, before))
             fill = b''.join(b' X87_GPOP(%s, %s);' % (slot(rw.use(k)), islot(k))
                             for k in range(before - cg + pg - 1, before - cg - 1, -1))
-            code = pre + spill + code[call.start():stmt_end] + fill + code[stmt_end:]
-            depth = before - cg + pg
+            rw.c1_clear = False
+            rest, depth = rw.code(code[stmt_end:], before - cg + pg)
+            code = pre + spill + code[call.start():stmt_end] + fill + rest
         else:
             code, depth = rw.code(code, depth)
-        line = code + tail
-        if b'return;' in line and cm is not None and b': ret' in tail:
+        # C1 stays known only across straight-line code.
+        if (call or SETS_C1.search(bare) or re.search(rb'\bif\s*\(', bare)
+                or bare.count(b'{') != bare.count(b'}')):
+            rw.c1_clear = False
+        returns = cm is not None and b'return;' in line and b': ret' in line[cm.start():]
+        line = code
+        if returns:
             if depth != net:
                 raise Unsupported('return depth')
             push = b''.join(b'X87_GPUSH(%s, %s); ' % (slot(rw.use(k)), islot(k)) for k in range(-c, net))

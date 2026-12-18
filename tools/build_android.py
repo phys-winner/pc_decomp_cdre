@@ -11,6 +11,34 @@ import sys
 from game_optimizations import flag_independent_entries, omit_unused_call_flags
 from native_math import native_math
 
+# LF-a local-status probe macros. Production uses the x87 window, not these bodies.
+FPU_LOCAL = (b"#undef _st\n#undef _fp_top\n#define _st l_st\n#define _fp_top l_fp_top\n"
+             b"#undef fp_occupy\n#define fp_occupy(i) lift32_occupy(&l_fpu_tw, &l_fp_top, &g_fpu_top_bias, (i))\n"
+             b"#undef lift32_status\n"
+             b"#define lift32_status() ((uint16_t)((lift32_status() & ~0x3800u) | "
+             b"(((g_fpu_top_bias - (unsigned)l_fp_top) & 7u) << 11)))\n"
+             b"#undef fp_push\n#undef fp_pop\n#undef fp_xch\n"
+             b"#define fp_push(v) fp_push_tagged_local_impl(l_st, l_st_i64, &l_fp_top, &l_fpu_tw, &g_fpu_top_bias, (v))\n"
+             b"#define fp_pop() fp_pop_tagged_local_impl(l_st, l_st_i64, &l_fp_top, &l_fpu_tw, &g_fpu_top_bias)\n"
+             b"#define fp_xch(i) (fp_xch_local_impl(l_st, l_st_i64, (i)), lift32_clear_c1())\n"
+             b"#undef RECOMP_FP_OUT\n#undef RECOMP_FP_IN\n"
+             b"#define RECOMP_FP_OUT() (memcpy(g_st, l_st, sizeof l_st), "
+             b"memcpy(g_st_i64, l_st_i64, sizeof l_st_i64), g_fp_top = l_fp_top, "
+             b"g_fpu_tw = l_fpu_tw)\n"
+             b"#define RECOMP_FP_IN() (memcpy(l_st, g_st, sizeof l_st), "
+             b"memcpy(l_st_i64, g_st_i64, sizeof l_st_i64), l_fp_top = g_fp_top, l_fpu_tw = g_fpu_tw)\n")
+FPU_GLOBAL = (b"#undef _st\n#undef _fp_top\n#define _st g_st\n#define _fp_top g_fp_top\n"
+              b"#undef fp_occupy\n#define fp_occupy(i) lift32_occupy(&g_fpu_tw, &g_fp_top, &g_fpu_top_bias, (i))\n"
+              b"#undef lift32_status\n"
+              b"#undef RECOMP_FP_DEPTH\n#undef RECOMP_FP_EMPTY_WORD\n#undef RECOMP_FP_TAG_WORD\n"
+              b"#undef fp_push\n#undef fp_pop\n#undef fp_xch\n"
+              b"#define fp_push(v) fp_push_impl(_st, &_fp_top, (v))\n"
+              b"#define fp_pop() fp_pop_impl(_st, &_fp_top)\n"
+              b"#define fp_xch(i) do { double _t = _st[0]; _st[0] = _st[i]; _st[i] = _t; "
+              b"int64_t _ti = g_st_i64[0]; g_st_i64[0] = g_st_i64[i]; g_st_i64[i] = _ti; lift32_clear_c1(); } while (0)\n"
+              b"#undef RECOMP_FP_OUT\n#undef RECOMP_FP_IN\n"
+              b"#define RECOMP_FP_OUT() ((void)0)\n#define RECOMP_FP_IN() ((void)0)\n")
+
 ROOT = Path(__file__).resolve().parents[1]
 SDK = Path(os.environ.get("ANDROID_SDK_ROOT", Path.home() / "AppData/Local/Android/Sdk"))
 NDK = Path(os.environ.get("ANDROID_NDK_HOME", SDK / "ndk/30.0.16248370"))
@@ -164,6 +192,8 @@ def main():
     profiles.add_argument("--pgo-use", type=Path, default=ROOT / "config/heavy-v1.profdata",
                           help="LLVM gameplay profile (default: the pinned heavy-v1 profile)")
     profiles.add_argument("--no-pgo", action="store_true", help="Build without the gameplay profile (A/B control)")
+    profiles.add_argument("--pgo-generate", action="store_true",
+                          help="Instrumented build that records the gameplay profile (see tools/record_pgo.py)")
     parser.add_argument("--no-fast-rep-movs", action="store_true",
                         help="Compile the lifted rep movs loops as generated (A/B control)")
     parser.add_argument("--no-x87-locals", action="store_true",
@@ -191,8 +221,12 @@ def main():
     lifted, pinned = generated_sources(generated, excluded_names)
     modules = json.loads((ROOT / "config/modules.json").read_text(encoding="utf-8"))["modules"]
     excluded = [module for module in modules if module["name"] in excluded_names]
-    profile = None if args.no_pgo else args.pgo_use.resolve()
+    if args.pgo_generate and not args.shared:
+        parser.error("--pgo-generate needs --shared: the replay hook is in the Android app")
+    profile = None if args.no_pgo or args.pgo_generate else args.pgo_use.resolve()
     game_flags = ["-flto=thin"]
+    if args.pgo_generate:
+        game_flags += ["-fprofile-instr-generate"]
     if profile is not None:
         if not profile.is_file():
             parser.error("Gameplay profile is missing; supply --pgo-use or --no-pgo")
@@ -242,6 +276,8 @@ def main():
         flags = common + ["-std=gnu11", "-Wall", "-Wno-unused-function", "-Wno-unused-variable"]
         if args.shared and name in {"main.c", "input.c", "android_main.c", "android_assets.c"}:
             flags.append("-DCRASHDAY_ANDROID_APP")
+        if args.pgo_generate and name == "android_main.c":
+            flags.append("-DCRASHDAY_PGO_TRAINING")
         if args.shared and name in {"main.c", "pe.c", "d3dx9.c", "d3d9_shader.c", "cdr_shaderlib.c"}:
             flags.append("-DCRASHDAY_STOCK_SHADERS")
         if native_d3dx and name in {"pe.c", "d3dx9.c", "d3dx_math.c"}:
@@ -337,7 +373,8 @@ def main():
         "-Wl,--thinlto-jobs=" + str(args.jobs),
         "-Wl,--thinlto-cache-dir=" + str(out.parent / "thinlto-cache"), "-Wl,-z,max-page-size=16384",
         "-Wl,-z,defs", "-Wl,--build-id=sha1", *size_link_flags,
-        *(["-shared"] if args.shared else []), "@" + str(response),
+        *(["-shared"] if args.shared else []),
+        *(["-fprofile-instr-generate"] if args.pgo_generate else []), "@" + str(response),
         "-o", str(out), "-lm", "-ldl", "-llog", "-landroid", "-lEGL", "-lGLESv3", "-laaudio", "-lOpenSLES", "-lz",
     ], cwd=ROOT, check=True)
     receipt = {
@@ -352,6 +389,7 @@ def main():
         "game_cflags": game_flags, "game_native_math": True, "flag_independent_entries": len(independent),
         "x87_locals": x87_receipt,
         "profile_sha256": pinned[profile] if profile is not None else None,
+        "pgo_training": args.pgo_generate,
         "whole_game": "NOT YET VERIFIED",
     }
     out.with_suffix(".json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")

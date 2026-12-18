@@ -29332,7 +29332,7 @@ L_1603971A:
     { int _zc = (TEST_NZ(_flag_a, _flag_b)); if (--ecx != 0 && _zc) goto L_160396FD; } /* 0x1603971C: loopne 0x160396fd */
     goto L_1603971E; /* falls through past a gap */
 L_1603971D:
-    void_lift_trap(0x1603971Du, "fisttp word ptr [esi + edx]");
+    { uint64_t _q = lift32_fist_status(_st[0], g_st_i64[0], 16, _fpu_cw, 1); lift32_write(ADDR(esi + edx), _q, 2); (void)fp_pop(); } /* 0x1603971D: fisttp word ptr [esi + edx] */
     goto L_16039720; /* falls through past a gap */
 L_1603971E:
     _flag_a = (uint32_t)((LO8(eax) | 0x16u)) << 24; _flag_b = (uint32_t)((LO8(eax) | 0x16u)) << 24;

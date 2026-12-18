@@ -14699,7 +14699,9 @@ L_15041CEE:
     ebx = MEM32(ebp + 0xC); /* 0x15041CFE: mov ebx, dword ptr [ebp + 0xc] */
     eax = ebx; /* 0x15041D01: mov eax, ebx */
     edi = MEM32(ebp + 0x10); /* 0x15041D03: mov edi, dword ptr [ebp + 0x10] */
-    eax = (uint32_t)((int32_t)eax * (int32_t)edi); /* 0x15041D06: imul eax, edi */
+    { uint32_t _ov; uint64_t _r = lift32_imul((uint32_t)(eax), (uint32_t)(edi), 32, &_ov); /* 0x15041D06: imul eax, edi */
+      eax = (uint32_t)_r;
+      _flag_k = FK_EFLAGS; _flag_a = _ov ? 0x801u : 0u; _flag_b = 0; _cf = _ov; }
     esi = MEM32(ebp + 0x8); /* 0x15041D09: mov esi, dword ptr [ebp + 8] */
     _flag_a = (uint32_t)(esi); _flag_b = (uint32_t)(eax);
     _cf = (uint32_t)((uint32_t)(_flag_a + _flag_b) < (uint32_t)_flag_a);
